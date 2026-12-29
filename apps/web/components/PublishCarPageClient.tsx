@@ -576,11 +576,13 @@ export default function PublishCarPageClient() {
                         htmlFor="host-year"
                         className="block text-xs font-medium text-[#0F1E36]"
                       >
-                        Año
+                        Año (mín. 2018)
                       </label>
                       <input
                         id="host-year"
                         type="number"
+                        min={2018}
+                        max={2027}
                         value={form.year}
                         onChange={(e) =>
                           setForm({ ...form, year: e.target.value })

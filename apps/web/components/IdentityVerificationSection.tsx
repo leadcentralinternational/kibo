@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { createBrowserSupabaseClient } from '@kibo/db';
 import { calculateAgeFromIsoDate, getLocalTodayIso } from '@kibo/types';
 import { uploadPrivateKycDocument } from '@/lib/storage-client';
+import { ALL_COUNTRIES } from '@/lib/countries';
 import LiveSelfieCapture from '@/components/LiveSelfieCapture';
 import {
   CheckCircle2,
@@ -47,6 +48,8 @@ export interface DbClientKycSnapshot {
   driver_license_number?: string | null;
   driver_license_grade?: string | null;
   driver_license_expires_at?: string | null;
+  is_international_license?: boolean | null;
+  license_country?: string | null;
   medical_cert_number?: string | null;
   medical_cert_expires_at?: string | null;
   identity_status?: string | null;
@@ -231,6 +234,14 @@ export default function IdentityVerificationSection({
     (dbClient?.driver_license_grade as DriverLicenseStep['grade'] | null) ??
       identity.license.grade
   );
+  const [isInternational, setIsInternational] = useState<boolean>(
+    Boolean(dbClient?.is_international_license) ||
+      dbClient?.driver_license_grade === 'Internacional' ||
+      Boolean(identity.license.isInternational)
+  );
+  const [licCountry, setLicCountry] = useState<string>(
+    dbClient?.license_country ?? identity.license.country ?? ''
+  );
   const [licExpiry, setLicExpiry] = useState(
     dbClient?.driver_license_expires_at ?? identity.license.expiryDate
   );
@@ -291,6 +302,13 @@ export default function IdentityVerificationSection({
     if (dbClient.driver_license_grade) {
       const grade = dbClient.driver_license_grade as DriverLicenseStep['grade'];
       setLicGrade((prev) => (isLicAllLocked ? grade : prev || grade));
+      if (grade === 'Internacional') setIsInternational(true);
+    }
+    if (typeof dbClient.is_international_license === 'boolean') {
+      setIsInternational(dbClient.is_international_license);
+    }
+    if (dbClient.license_country) {
+      setLicCountry((prev) => (isLicAllLocked || !prev ? dbClient.license_country ?? '' : prev));
     }
     if (dbClient.driver_license_expires_at) {
       setLicExpiry((prev) =>
@@ -518,6 +536,8 @@ export default function IdentityVerificationSection({
       backFileName: isLicBackLocked ? licBackFile || 'aprobado.jpg' : licBackFile,
       frontMimeType: licFrontRawFile?.type,
       backMimeType: licBackRawFile?.type,
+      isInternational,
+      country: licCountry,
     });
 
     if (needFrontUpload && !licFrontRawFile) {
@@ -545,8 +565,10 @@ export default function IdentityVerificationSection({
         .from('clients')
         .update({
           driver_license_number: licNumber.trim(),
-          driver_license_grade: licGrade,
+          driver_license_grade: isInternational ? 'Internacional' : licGrade,
           driver_license_expires_at: licExpiry,
+          is_international_license: isInternational,
+          license_country: isInternational ? licCountry.trim() : 'Venezuela',
           updated_at: new Date().toISOString(),
         })
         .eq('id', data.user.id);
@@ -571,7 +593,9 @@ export default function IdentityVerificationSection({
 
       onSubmitLicense({
         licenseNumber: licNumber.trim(),
-        grade: licGrade,
+        grade: isInternational ? 'Internacional' : licGrade,
+        isInternational,
+        country: isInternational ? licCountry.trim() : 'Venezuela',
         expiryDate: licExpiry,
         fileName: licFrontFile,
         backFileName: licBackFile,
@@ -1134,16 +1158,50 @@ export default function IdentityVerificationSection({
               <select
                 id="lic-grade"
                 disabled={isLicAllLocked}
-                value={licGrade}
-                onChange={(e) => setLicGrade(e.target.value as DriverLicenseStep['grade'])}
+                value={isInternational ? 'Internacional' : licGrade}
+                onChange={(e) => {
+                  const next = e.target.value as DriverLicenseStep['grade'];
+                  setLicGrade(next);
+                  setIsInternational(next === 'Internacional');
+                }}
                 className="mt-1.5 w-full min-h-[42px] px-3 py-2 text-sm text-[#0F1E36] bg-white border border-[#CBD5E1] rounded-lg focus:outline-none focus:border-[#2B4C7E] disabled:bg-[#F8FAFC] disabled:text-[#64748B]"
               >
                 <option value="3er grado">3er grado (Particular)</option>
                 <option value="4to grado">4to grado</option>
                 <option value="5to grado">5to grado</option>
-                <option value="Internacional">Permiso internacional</option>
+                <option value="Internacional">Licencia internacional</option>
               </select>
             </div>
+
+            {isInternational && (
+              <div className="sm:col-span-3">
+                <label
+                  htmlFor="lic-country"
+                  className="block text-xs font-medium text-[#0F1E36]"
+                >
+                  País de emisión (Licencia internacional · Certificado médico no obligatorio)
+                </label>
+                <select
+                  id="lic-country"
+                  disabled={isLicAllLocked}
+                  value={licCountry}
+                  onChange={(e) => setLicCountry(e.target.value)}
+                  className="mt-1.5 w-full min-h-[42px] px-3 py-2 text-sm text-[#0F1E36] bg-white border border-[#CBD5E1] rounded-lg focus:outline-none focus:border-[#2B4C7E] disabled:bg-[#F8FAFC] disabled:text-[#64748B]"
+                >
+                  <option value="">Selecciona un país...</option>
+                  {ALL_COUNTRIES.map((countryName) => (
+                    <option key={countryName} value={countryName}>
+                      {countryName}
+                    </option>
+                  ))}
+                </select>
+                {licErrors.country && (
+                  <p role="alert" className="mt-1 text-xs text-red-700">
+                    {licErrors.country}
+                  </p>
+                )}
+              </div>
+            )}
 
             <div>
               <label htmlFor="lic-expiry" className="block text-xs font-medium text-[#0F1E36]">
@@ -1291,7 +1349,8 @@ export default function IdentityVerificationSection({
           </div>
         </form>
 
-        {/* 04. Certificado médico vial vigente */}
+        {/* 04. Certificado médico vial vigente (no obligatorio para licencia internacional) */}
+        {!isInternational && (
         <form
           id="doc-medical_cert"
           onSubmit={handleMedicalSubmit}
@@ -1419,6 +1478,7 @@ export default function IdentityVerificationSection({
             </button>
           </div>
         </form>
+        )}
       </section>
     </div>
   );

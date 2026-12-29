@@ -79,30 +79,42 @@ interface HostPayoutMethodConfig {
   updated_at?: string;
 }
 
-const DEFAULT_ENABLED_PAYMENTS = ['Tarjeta', 'Zelle', 'Binance Pay', 'Pago Móvil'];
+const DEFAULT_ENABLED_PAYMENTS = [
+  'Cuenta bancaria',
+  'Pago Móvil',
+  'Zelle',
+  'Binance Pay',
+];
 
 function getDefaultHostFieldsForMethod(
   methodName: string,
   adminMethods: SystemPaymentMethodOption[]
 ): { label: string; value: string }[] {
+  const key = methodName.trim().toLowerCase();
+  if (key.includes('móvil') || key.includes('movil')) {
+    return [
+      { label: 'Número de teléfono', value: '' },
+      { label: 'Cédula', value: '' },
+      { label: 'Banco', value: '' },
+    ];
+  }
+  if (key.includes('cuenta') || key.includes('banco') || key.includes('transfer')) {
+    return [
+      { label: 'Número de cuenta', value: '' },
+      { label: 'Cédula', value: '' },
+      { label: 'Banco', value: '' },
+    ];
+  }
   const matched = adminMethods.find(
-    (m) => m.name.trim().toLowerCase() === methodName.trim().toLowerCase()
+    (m) => m.name.trim().toLowerCase() === key
   );
   if (matched && matched.fields_json.length > 0) {
     return matched.fields_json.map((f) => ({ label: f.label, value: '' }));
   }
-  const key = methodName.trim().toLowerCase();
   if (key.includes('zelle')) {
     return [
       { label: 'Correo / Teléfono Zelle', value: '' },
       { label: 'Titular', value: '' },
-    ];
-  }
-  if (key.includes('móvil') || key.includes('movil')) {
-    return [
-      { label: 'Banco', value: '' },
-      { label: 'Teléfono', value: '' },
-      { label: 'Cédula / RIF', value: '' },
     ];
   }
   if (key.includes('binance')) {
@@ -112,8 +124,9 @@ function getDefaultHostFieldsForMethod(
     ];
   }
   return [
-    { label: 'Nro de cuenta', value: '' },
-    { label: 'Titular', value: '' },
+    { label: 'Número de cuenta', value: '' },
+    { label: 'Cédula', value: '' },
+    { label: 'Banco', value: '' },
   ];
 }
 
@@ -191,7 +204,7 @@ export default function ProfilePageClient() {
         supabase
           .from('clients')
           .select(
-            'kyc_status, kyc_rejection_reason, identity_status, identity_rejection_reason, driving_status, driving_rejection_reason, first_name, last_name, full_name, phone_whatsapp, birth_date, national_id_type, national_id_number, national_id_expires_at, driver_license_number, driver_license_grade, driver_license_expires_at, medical_cert_number, medical_cert_expires_at, payout_method_json'
+            'kyc_status, kyc_rejection_reason, identity_status, identity_rejection_reason, driving_status, driving_rejection_reason, first_name, last_name, full_name, phone_whatsapp, birth_date, national_id_type, national_id_number, national_id_expires_at, driver_license_number, driver_license_grade, driver_license_expires_at, is_international_license, license_country, medical_cert_number, medical_cert_expires_at, payout_method_json'
           )
           .eq('id', user.id)
           .maybeSingle(),
@@ -556,7 +569,8 @@ export default function ProfilePageClient() {
         dbDocStatuses['license_front'] === 'pending_review') &&
         (dbDocStatuses['license_back'] === 'approved' ||
           dbDocStatuses['license_back'] === 'pending_review')),
-    dbDrivingStatus === 'approved' ||
+    Boolean(dbClient?.is_international_license) ||
+      dbDrivingStatus === 'approved' ||
       dbDocStatuses['medical_cert'] === 'approved' ||
       dbDocStatuses['medical_cert'] === 'pending_review',
   ].filter(Boolean).length;
@@ -794,6 +808,33 @@ export default function ProfilePageClient() {
               <span>Datos de cuenta</span>
             </button>
           </div>
+
+          {/* Persistent bank/Pago Móvil reminder for hosts with registered vehicles */}
+          {myVehicles.length > 0 && !savedPayoutMethod && (
+            <div
+              role="alert"
+              className="mt-6 rounded-2xl border border-amber-300 bg-amber-50 px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+            >
+              <div className="flex items-start gap-3">
+                <Wallet className="w-5 h-5 text-amber-700 shrink-0 mt-0.5" aria-hidden="true" />
+                <div>
+                  <p className="text-sm font-bold text-amber-950">
+                    Registra tu cuenta bancaria o Pago Móvil
+                  </p>
+                  <p className="text-xs text-amber-800 mt-0.5">
+                    Ya tienes vehículos registrados. Para recibir tus pagos, agrega una cuenta bancaria (número de cuenta, cédula y banco) o Pago Móvil (teléfono, cédula y banco).
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setActiveTab('datos')}
+                className="min-h-[40px] px-4 py-2 rounded-xl bg-amber-900 hover:bg-amber-950 text-white text-xs font-semibold whitespace-nowrap shrink-0 transition-colors"
+              >
+                Registrar ahora
+              </button>
+            </div>
+          )}
 
           {/* Active tab content */}
           <div className="mt-8">

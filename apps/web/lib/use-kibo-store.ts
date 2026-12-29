@@ -3,6 +3,7 @@
 import { useMemo, useSyncExternalStore, useCallback, useEffect, useState } from 'react';
 import { createBrowserSupabaseClient } from '@kibo/db';
 import {
+  calculatePublicVehicleRate,
   isVehicleAvailableWithBuffer,
   normalizeFuelType,
   resolveVehiclePhotoUrl,
@@ -167,7 +168,7 @@ export function useKiboStore() {
             category,
             city: String(v.city ?? 'Caracas'),
             airportDelivery: Boolean(v.airport_delivery_available),
-            dailyRate: Number(v.daily_rate_usd ?? 0),
+            dailyRate: calculatePublicVehicleRate(Number(v.daily_rate_usd ?? 0)),
             depositAmount: Number(v.security_deposit_usd ?? 0),
             rating: 5.0,
             tripsCount: 0,

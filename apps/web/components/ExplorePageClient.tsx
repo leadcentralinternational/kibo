@@ -9,6 +9,7 @@ import VehicleGrid from '@/components/VehicleGrid';
 import VehicleBookingModal from '@/components/VehicleBookingModal';
 import { useKiboStore } from '@/lib/use-kibo-store';
 import { VEHICLE_CATEGORIES } from '@/lib/catalog';
+import { useTranslation } from '@/lib/LanguageContext';
 import {
   calculateTripDays,
   filterAndSortVehicles,
@@ -19,6 +20,7 @@ import {
 } from '@/lib/rental-logic';
 
 export default function ExplorePageClient() {
+  const { t } = useTranslation();
   const searchParams = useSearchParams();
   const defaultDates = useMemo(() => getDefaultTripDates(), []);
   const { allVehicles, isVehicleAvailable, favoriteIds, toggleFavorite, addBooking } =
@@ -73,7 +75,7 @@ export default function ExplorePageClient() {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (tripDays < 1) {
-      setDateError('La fecha de devolución debe ser posterior a la de retiro.');
+      setDateError(t('hero.dateError'));
       return;
     }
     setDateError(null);
@@ -96,11 +98,10 @@ export default function ExplorePageClient() {
         <section className="bg-[#F8FAFC] border-b border-[#E2E8F0] py-8 sm:py-10">
           <div className="max-w-[1200px] mx-auto px-4 sm:px-6">
             <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[#0F1E36]">
-              Explorar flota verificada
+              {t('explore.title')}
             </h1>
             <p className="mt-1.5 text-sm text-[#64748B]">
-              Encuentra carros disponibles por ciudad, aeropuerto o categoría y
-              reserva con pago protegido.
+              {t('explore.subtitle')}
             </p>
 
             <form
@@ -115,14 +116,14 @@ export default function ExplorePageClient() {
                     aria-hidden="true"
                   />
                   <label htmlFor="explore-location" className="sr-only">
-                    Ciudad, aeropuerto o modelo
+                    {t('hero.wherePlaceholder')}
                   </label>
                   <input
                     id="explore-location"
                     type="text"
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}
-                    placeholder="Ciudad, aeropuerto o modelo"
+                    placeholder={t('hero.wherePlaceholder')}
                     className="w-full min-h-[40px] bg-transparent text-sm text-[#0F1E36] placeholder:text-[#64748B] focus:outline-none"
                   />
                   {query && (
@@ -148,7 +149,7 @@ export default function ExplorePageClient() {
                         htmlFor="explore-start"
                         className="block text-[11px] font-semibold text-[#64748B]"
                       >
-                        Desde
+                        {t('hero.fromLabel')}
                       </label>
                       <input
                         id="explore-start"
@@ -169,7 +170,7 @@ export default function ExplorePageClient() {
                         htmlFor="explore-end"
                         className="block text-[11px] font-semibold text-[#64748B]"
                       >
-                        Hasta
+                        {t('hero.toLabel')}
                       </label>
                       <input
                         id="explore-end"
@@ -188,7 +189,7 @@ export default function ExplorePageClient() {
                     className="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-[#00B4D8] hover:bg-[#00A2C4] text-[#0F1E36] font-semibold text-sm inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap"
                   >
                     <Search className="w-4 h-4 shrink-0" aria-hidden="true" />
-                    <span>Aplicar</span>
+                    <span>{t('explore.apply')}</span>
                   </button>
                 </div>
               </div>

@@ -4,6 +4,7 @@ import { useState, useRef, useEffect } from 'react';
 import Image from 'next/image';
 import { Search, MapPin, Calendar, X } from 'lucide-react';
 import { POPULAR_CITIES } from '@/lib/catalog';
+import { useTranslation } from '@/lib/LanguageContext';
 
 interface HeroSearchProps {
   query: string;
@@ -28,6 +29,7 @@ export default function HeroSearch({
 }: HeroSearchProps) {
   const [showSuggestions, setShowSuggestions] = useState(false);
   const locationWrapperRef = useRef<HTMLDivElement>(null);
+  const { t } = useTranslation();
 
   useEffect(() => {
     function handleOutsideClick(event: MouseEvent) {
@@ -61,11 +63,10 @@ export default function HeroSearch({
         {/* Headline & value proposition */}
         <div className="max-w-4xl">
           <h1 className="font-display text-[clamp(2rem,3.3vw,3.1rem)] leading-[1.1] font-bold tracking-tight text-[#0F1E36] text-balance">
-            Alquila el carro exacto que necesitas, directo de su dueño
+            {t('hero.headline')}
           </h1>
           <p className="mt-3 text-base sm:text-[17px] text-[#64748B] leading-relaxed max-w-2xl">
-            Sin filas en agencias ni cargos ocultos. Reserva vehículos
-            verificados directo con sus dueños.
+            {t('hero.subheadline')}
           </p>
         </div>
 
@@ -85,7 +86,7 @@ export default function HeroSearch({
                 htmlFor="search-location"
                 className="block text-xs font-semibold text-[#0F1E36]"
               >
-                Dónde
+                {t('hero.whereLabel')}
               </label>
               <div className="mt-1 flex items-center gap-2">
                 <MapPin
@@ -101,7 +102,7 @@ export default function HeroSearch({
                     onQueryChange(e.target.value);
                     setShowSuggestions(true);
                   }}
-                  placeholder="Ciudad, aeropuerto o modelo"
+                  placeholder={t('hero.wherePlaceholder')}
                   autoComplete="off"
                   className="w-full bg-transparent text-sm text-[#0F1E36] placeholder:text-[#64748B] focus:outline-none"
                 />
@@ -154,7 +155,7 @@ export default function HeroSearch({
                     htmlFor="search-start-desktop"
                     className="block text-xs font-semibold text-[#0F1E36]"
                   >
-                    Desde
+                    {t('hero.fromLabel')}
                   </label>
                   <div className="mt-1 flex items-center gap-2">
                     <Calendar
@@ -175,7 +176,7 @@ export default function HeroSearch({
                     htmlFor="search-end-desktop"
                     className="block text-xs font-semibold text-[#0F1E36]"
                   >
-                    Hasta
+                    {t('hero.toLabel')}
                   </label>
                   <div className="mt-1 flex items-center gap-2">
                     <Calendar
@@ -201,7 +202,7 @@ export default function HeroSearch({
                   htmlFor="search-start-mobile"
                   className="block text-xs font-semibold text-[#0F1E36]"
                 >
-                  Desde
+                  {t('hero.fromLabel')}
                 </label>
                 <input
                   id="search-start-mobile"
@@ -216,7 +217,7 @@ export default function HeroSearch({
                   htmlFor="search-end-mobile"
                   className="block text-xs font-semibold text-[#0F1E36]"
                 >
-                  Hasta
+                  {t('hero.toLabel')}
                 </label>
                 <input
                   id="search-end-mobile"
@@ -235,7 +236,7 @@ export default function HeroSearch({
                 className="w-full min-h-[48px] px-5 py-3 rounded-xl bg-[#00B4D8] hover:bg-[#00A2C4] text-[#0F1E36] font-semibold text-sm inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F1E36]"
               >
                 <Search className="w-4 h-4 shrink-0" aria-hidden="true" />
-                <span>Buscar</span>
+                <span>{t('hero.searchButton')}</span>
               </button>
             </div>
           </div>
@@ -249,23 +250,24 @@ export default function HeroSearch({
 
         {/* Quiet unboxed trust metadata line */}
         <div className="mt-3.5 flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-x-3 gap-y-1 text-xs sm:text-sm text-[#64748B]">
-          <span>Vehículos verificados</span>
+          <span>{t('hero.trust1')}</span>
           <span aria-hidden="true" className="hidden sm:inline">·</span>
-          <span>Trato directo con dueños locales</span>
+          <span>{t('hero.trust2')}</span>
           <span aria-hidden="true" className="hidden sm:inline">·</span>
-          <span>Entrega en aeropuerto o ciudad</span>
+          <span>{t('hero.trust3')}</span>
         </div>
 
-        {/* Clean 16:9 editorial hero visual */}
-        <div className="mt-6 relative aspect-[16/9] max-h-[380px] w-full overflow-hidden rounded-2xl border border-[#E2E8F0] bg-[#F8FAFC]">
+        {/* Clean editorial hero visual */}
+        <div className="mt-6 relative h-[240px] sm:h-[320px] md:h-[400px] w-full overflow-hidden rounded-2xl border border-[#E2E8F0] bg-[#F8FAFC]">
           <Image
             src="/images/hero_coastal_suv.jpg"
             alt="SUV blanca estacionada frente a la costa lista para alquilar en KIBO"
             fill
             priority
+            unoptimized
             sizes="(max-width: 1200px) 100vw, 1200px"
             referrerPolicy="no-referrer"
-            className="object-cover object-center"
+            className="object-cover object-[center_68%]"
           />
         </div>
       </div>

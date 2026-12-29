@@ -2,51 +2,33 @@
 
 import { useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
-import {
-  MARGARITA_COAST_PATH,
-  MARGARITA_HUBS,
-  MARGARITA_PRIMARY_ROADS,
-  MARGARITA_ROAD_ROUTES,
-  MARGARITA_SECONDARY_ROADS,
-} from '@/lib/margarita-gis';
-
-const VENEZUELA_CITIES = [
-  'Caracas',
-  'Margarita Island',
-  'Maiquetía Airport',
-  'Lechería',
-  'Valencia',
-  'El Tigre',
-  'Maturín',
-];
+import { VENEZUELA_CITY_MAPS } from '@/lib/venezuela-gis';
 
 const LEG_DURATION_MS = 4500;
 const FADE_DURATION_MS = 1800;
 
 export default function ComingSoonView() {
+  const [cityIndex, setCityIndex] = useState<number | null>(null);
   const [step, setStep] = useState(0);
   const [prevStep, setPrevStep] = useState<number | null>(null);
   const [progress, setProgress] = useState(0);
   const [fadeOpacity, setFadeOpacity] = useState(0);
   const [dotPos, setDotPos] = useState<{ x: number; y: number } | null>(null);
-  const [cityTick, setCityTick] = useState(0);
   const activePathRef = useRef<SVGPathElement | null>(null);
 
   useEffect(() => {
-    const initial = Math.floor(Math.random() * MARGARITA_ROAD_ROUTES.length);
-    setStep(initial);
-
-    // Bottom Venezuela cities highlight every 10 seconds
-    const cityTimer = setInterval(() => {
-      setCityTick((prev) => (prev + 1) % VENEZUELA_CITIES.length);
-    }, 10000);
-
-    return () => {
-      clearInterval(cityTimer);
-    };
+    const randomCity = Math.floor(Math.random() * VENEZUELA_CITY_MAPS.length);
+    const cityRoutes = VENEZUELA_CITY_MAPS[randomCity].routes;
+    setCityIndex(randomCity);
+    setStep(Math.floor(Math.random() * cityRoutes.length));
   }, []);
 
+  const currentCity =
+    cityIndex !== null ? VENEZUELA_CITY_MAPS[cityIndex] : null;
+  const routes = currentCity?.routes ?? [];
+
   useEffect(() => {
+    if (!currentCity || routes.length === 0) return;
     let rafId = 0;
     const startTime = performance.now();
 
@@ -70,7 +52,7 @@ export default function ComingSoonView() {
         setFadeOpacity(0.75);
         setDotPos(null);
         setPrevStep(step);
-        setStep((step + 1) % MARGARITA_ROAD_ROUTES.length);
+        setStep((step + 1) % routes.length);
         return;
       }
 
@@ -79,14 +61,27 @@ export default function ComingSoonView() {
 
     rafId = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(rafId);
-  }, [step, prevStep]);
+  }, [cityIndex, currentCity, routes.length, step, prevStep]);
 
-  const activeRoute = MARGARITA_ROAD_ROUTES[step];
-  const fadingRoute = prevStep !== null ? MARGARITA_ROAD_ROUTES[prevStep] : null;
-  const { fromIdx, toIdx } = activeRoute;
-  const fromHub = MARGARITA_HUBS[fromIdx];
-  const toHub = MARGARITA_HUBS[toIdx];
-  const activeCityIndex = cityTick;
+  const handleSelectCity = (idx: number) => {
+    if (idx === cityIndex) return;
+    setCityIndex(idx);
+    setStep(0);
+    setPrevStep(null);
+    setProgress(0);
+    setFadeOpacity(0);
+    setDotPos(null);
+  };
+
+  const activeRoute = currentCity ? currentCity.routes[step % routes.length] : null;
+  const fadingRoute =
+    currentCity && prevStep !== null
+      ? currentCity.routes[prevStep % routes.length]
+      : null;
+  const fromIdx = activeRoute?.fromIdx ?? -1;
+  const toIdx = activeRoute?.toIdx ?? -1;
+  const fromHub = currentCity && fromIdx >= 0 ? currentCity.hubs[fromIdx] : null;
+  const toHub = currentCity && toIdx >= 0 ? currentCity.hubs[toIdx] : null;
 
   return (
     <main className="relative min-h-screen w-full overflow-hidden bg-[#0A1628] text-white flex flex-col justify-between select-none">
@@ -120,125 +115,133 @@ export default function ComingSoonView() {
             ))}
           </g>
 
-          {/* Monochrome secondary & tertiary city streets */}
-          <path
-            d={MARGARITA_SECONDARY_ROADS}
-            fill="none"
-            stroke="#1E3A5F"
-            strokeOpacity="0.65"
-            strokeWidth="0.85"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-
-          {/* Monochrome primary avenues & highways */}
-          <path
-            d={MARGARITA_PRIMARY_ROADS}
-            fill="none"
-            stroke="#2B4C7E"
-            strokeOpacity="0.85"
-            strokeWidth="1.6"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-
-          {/* Monochrome coastline */}
-          <path
-            d={MARGARITA_COAST_PATH}
-            fill="none"
-            stroke="#3B629B"
-            strokeOpacity="0.7"
-            strokeWidth="1.6"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-
-          {/* Margarita hubs */}
-          {MARGARITA_HUBS.map((hub, idx) => {
-            const isEndpoint = idx === fromIdx || idx === toIdx;
-            return (
-              <g key={hub.name}>
-                <circle
-                  cx={hub.x}
-                  cy={hub.y}
-                  r={isEndpoint ? 5.5 : 3}
-                  fill={isEndpoint ? '#05D69E' : '#64748B'}
-                  stroke="#0A1628"
-                  strokeWidth="1.5"
-                />
-                <text
-                  x={hub.x + 9}
-                  y={hub.y + 4}
-                  fontSize="11"
-                  fontWeight={isEndpoint ? '700' : '600'}
-                  fill={isEndpoint ? '#FFFFFF' : '#94A3B8'}
-                >
-                  {hub.name}
-                </text>
-              </g>
-            );
-          })}
-
-          {/* Previous trail gently fading out while next route is already moving */}
-          {fadingRoute && fadeOpacity > 0.01 && (
-            <path
-              d={fadingRoute.d}
-              fill="none"
-              stroke="#05D69E"
-              strokeWidth="2.6"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              opacity={fadeOpacity}
-            />
-          )}
-
-          {/* Animated Mint-Green Vehicle Route (#05D69E) — smooth continuous circuit */}
-          <g filter="url(#kibo-glow)">
-            {/* Origin pulse */}
-            <circle
-              cx={fromHub.x}
-              cy={fromHub.y}
-              r={4 + Math.sin(progress * Math.PI) * 6}
-              fill="#05D69E"
-              opacity={0.35 + (1 - progress) * 0.55}
-            />
-
-            {/* Road-following animated route connecting origin -> destination */}
-            <path
-              ref={activePathRef}
-              d={activeRoute.d}
-              fill="none"
-              stroke="#05D69E"
-              strokeWidth="3.2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeDasharray={activeRoute.length}
-              strokeDashoffset={activeRoute.length * (1 - progress)}
-            />
-
-            {/* Moving vehicle dot */}
-            <circle
-              cx={dotPos?.x ?? fromHub.x}
-              cy={dotPos?.y ?? fromHub.y}
-              r="5.5"
-              fill="#05D69E"
-              stroke="#FFFFFF"
-              strokeWidth="1.8"
-            />
-
-            {/* Destination arrival ring */}
-            {progress > 0.78 && (
-              <circle
-                cx={toHub.x}
-                cy={toHub.y}
-                r={5 + ((progress - 0.78) / 0.22) * 18}
+          {currentCity && (
+            <>
+              {/* Monochrome secondary & tertiary city streets */}
+              <path
+                d={currentCity.secondaryRoads}
                 fill="none"
-                stroke="#05D69E"
-                strokeWidth="2.4"
-                opacity={1 - (progress - 0.78) / 0.22}
+                stroke="#1E3A5F"
+                strokeOpacity="0.65"
+                strokeWidth="0.85"
+                strokeLinecap="round"
+                strokeLinejoin="round"
               />
-            )}
-          </g>
+
+              {/* Monochrome primary avenues & highways */}
+              <path
+                d={currentCity.primaryRoads}
+                fill="none"
+                stroke="#2B4C7E"
+                strokeOpacity="0.85"
+                strokeWidth="1.6"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+
+              {/* Monochrome coastline (when present) */}
+              {currentCity.coastPath && (
+                <path
+                  d={currentCity.coastPath}
+                  fill="none"
+                  stroke="#3B629B"
+                  strokeOpacity="0.7"
+                  strokeWidth="1.6"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              )}
+
+              {/* City hubs */}
+              {currentCity.hubs.map((hub, idx) => {
+                const isEndpoint = idx === fromIdx || idx === toIdx;
+                return (
+                  <g key={`${currentCity.id}-${hub.name}`}>
+                    <circle
+                      cx={hub.x}
+                      cy={hub.y}
+                      r={isEndpoint ? 5.5 : 3}
+                      fill={isEndpoint ? '#05D69E' : '#64748B'}
+                      stroke="#0A1628"
+                      strokeWidth="1.5"
+                    />
+                    <text
+                      x={hub.x + 9}
+                      y={hub.y + 4}
+                      fontSize="11"
+                      fontWeight={isEndpoint ? '700' : '600'}
+                      fill={isEndpoint ? '#FFFFFF' : '#94A3B8'}
+                    >
+                      {hub.name}
+                    </text>
+                  </g>
+                );
+              })}
+
+              {/* Previous trail gently fading out while next route is already moving */}
+              {fadingRoute && fadeOpacity > 0.01 && (
+                <path
+                  d={fadingRoute.d}
+                  fill="none"
+                  stroke="#05D69E"
+                  strokeWidth="2.6"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  opacity={fadeOpacity}
+                />
+              )}
+
+              {/* Animated Mint-Green Vehicle Route (#05D69E) — smooth continuous circuit */}
+              {activeRoute && fromHub && toHub && (
+                <g filter="url(#kibo-glow)">
+                  {/* Origin pulse */}
+                  <circle
+                    cx={fromHub.x}
+                    cy={fromHub.y}
+                    r={4 + Math.sin(progress * Math.PI) * 6}
+                    fill="#05D69E"
+                    opacity={0.35 + (1 - progress) * 0.55}
+                  />
+
+                  {/* Road-following animated route connecting origin -> destination */}
+                  <path
+                    ref={activePathRef}
+                    d={activeRoute.d}
+                    fill="none"
+                    stroke="#05D69E"
+                    strokeWidth="3.2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeDasharray={activeRoute.length}
+                    strokeDashoffset={activeRoute.length * (1 - progress)}
+                  />
+
+                  {/* Moving vehicle dot */}
+                  <circle
+                    cx={dotPos?.x ?? fromHub.x}
+                    cy={dotPos?.y ?? fromHub.y}
+                    r="5.5"
+                    fill="#05D69E"
+                    stroke="#FFFFFF"
+                    strokeWidth="1.8"
+                  />
+
+                  {/* Destination arrival ring */}
+                  {progress > 0.78 && (
+                    <circle
+                      cx={toHub.x}
+                      cy={toHub.y}
+                      r={5 + ((progress - 0.78) / 0.22) * 18}
+                      fill="none"
+                      stroke="#05D69E"
+                      strokeWidth="2.4"
+                      opacity={1 - (progress - 0.78) / 0.22}
+                    />
+                  )}
+                </g>
+              )}
+            </>
+          )}
         </svg>
       </div>
 
@@ -272,26 +275,29 @@ export default function ComingSoonView() {
         </div>
       </section>
 
-      {/* Bottom 10-second Cities Ticker */}
+      {/* Bottom Interactive City Selector */}
       <footer className="relative z-10 w-full border-t border-[#1E3A5F]/80 bg-[#0F1E36]/85 backdrop-blur-md">
         <div className="max-w-[1200px] mx-auto px-4 sm:px-6 py-3.5 flex items-center justify-center">
           <div className="flex flex-wrap items-center justify-center gap-2">
-            {VENEZUELA_CITIES.map((city, idx) => {
-              const isActive = idx === activeCityIndex;
+            {VENEZUELA_CITY_MAPS.map((city, idx) => {
+              const isActive = idx === cityIndex;
               return (
-                <span
-                  key={city}
-                  className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold transition-all duration-500 ${
+                <button
+                  key={city.id}
+                  type="button"
+                  onClick={() => handleSelectCity(idx)}
+                  aria-pressed={isActive}
+                  className={`cursor-pointer inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold transition-all duration-300 ${
                     isActive
                       ? 'bg-[#05D69E] text-[#0F1E36] shadow-xs'
-                      : 'text-slate-300 bg-[#172A45]/80'
+                      : 'text-slate-300 bg-[#172A45]/80 hover:bg-[#1E3A5F] hover:text-white'
                   }`}
                 >
                   {isActive && (
                     <span className="w-1.5 h-1.5 rounded-full bg-[#0F1E36]" />
                   )}
-                  {city}
-                </span>
+                  {city.name}
+                </button>
               );
             })}
           </div>

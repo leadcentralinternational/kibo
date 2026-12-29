@@ -20,7 +20,7 @@ export default function Footer() {
           <div className="md:col-span-4">
             <Link href="/" aria-label="KIBO inicio" className="inline-block">
               <Image
-                src="/assets/aistudio/ruedalo_plano_2fbc8cad.png"
+                src="/brand/kibo-logo-light.svg"
                 alt="KIBO"
                 width={136}
                 height={32}

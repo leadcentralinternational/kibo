@@ -96,7 +96,7 @@ function AdminLoginContent() {
       <div className="w-full max-w-[420px] bg-white border border-[#E2E8F0] rounded-2xl p-7 sm:p-8 shadow-sm">
         <div className="flex items-center justify-between gap-3 mb-6">
           <Image
-            src="/assets/aistudio/ruedalo_plano_2fbc8cad.png"
+            src="/brand/kibo-logo-light.svg"
             alt="KIBO"
             width={132}
             height={30}

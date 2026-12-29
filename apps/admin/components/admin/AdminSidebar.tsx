@@ -158,7 +158,7 @@ export default function AdminSidebar({
           className="flex items-center shrink-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#00B4D8] rounded"
         >
           <Image
-            src="/assets/aistudio/ruedalo_plano_2fbc8cad.png"
+            src="/brand/kibo-wordmark.svg"
             alt="KIBO"
             width={132}
             height={30}

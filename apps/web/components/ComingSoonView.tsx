@@ -264,20 +264,16 @@ export default function ComingSoonView() {
           <Image
             src="/brand/kibo-logo-dark.svg"
             alt="KIBO"
-            width={300}
-            height={150}
+            width={320}
+            height={160}
             priority
-            className="h-24 sm:h-32 w-auto mx-auto object-contain"
+            className="h-28 sm:h-36 w-auto mx-auto object-contain"
           />
 
-          <div className="mt-4 inline-flex items-center gap-2 rounded-full bg-[#05D69E] text-[#0F1E36] px-4 py-1 text-[11px] font-extrabold tracking-widest uppercase">
-            <span className="w-1.5 h-1.5 rounded-full bg-[#0F1E36]" />
+          <div className="mt-6 inline-flex items-center gap-2.5 rounded-full bg-[#05D69E] text-[#0F1E36] px-6 py-2 text-sm sm:text-base font-extrabold tracking-widest uppercase">
+            <span className="w-2 h-2 rounded-full bg-[#0F1E36]" />
             Coming Soon
           </div>
-
-          <p className="mt-3.5 text-xs sm:text-sm text-slate-300 leading-relaxed max-w-[230px] sm:max-w-[260px]">
-            Alquiler de carros entre particulares en Venezuela, directo con sus dueños.
-          </p>
         </div>
       </section>
 

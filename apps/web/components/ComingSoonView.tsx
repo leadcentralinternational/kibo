@@ -4,11 +4,16 @@ import { useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import { VENEZUELA_CITY_MAPS } from '@/lib/venezuela-gis';
 
+const DEFAULT_CITY_INDEX = Math.max(
+  0,
+  VENEZUELA_CITY_MAPS.findIndex((city) => city.id === 'margarita')
+);
+
 const LEG_DURATION_MS = 4500;
 const FADE_DURATION_MS = 1800;
 
 export default function ComingSoonView() {
-  const [cityIndex, setCityIndex] = useState<number | null>(null);
+  const [cityIndex, setCityIndex] = useState<number>(DEFAULT_CITY_INDEX);
   const [step, setStep] = useState(0);
   const [prevStep, setPrevStep] = useState<number | null>(null);
   const [progress, setProgress] = useState(0);
@@ -17,15 +22,12 @@ export default function ComingSoonView() {
   const activePathRef = useRef<SVGPathElement | null>(null);
 
   useEffect(() => {
-    const randomCity = Math.floor(Math.random() * VENEZUELA_CITY_MAPS.length);
-    const cityRoutes = VENEZUELA_CITY_MAPS[randomCity].routes;
-    setCityIndex(randomCity);
+    const cityRoutes = VENEZUELA_CITY_MAPS[DEFAULT_CITY_INDEX].routes;
     setStep(Math.floor(Math.random() * cityRoutes.length));
   }, []);
 
-  const currentCity =
-    cityIndex !== null ? VENEZUELA_CITY_MAPS[cityIndex] : null;
-  const routes = currentCity?.routes ?? [];
+  const currentCity = VENEZUELA_CITY_MAPS[cityIndex] ?? VENEZUELA_CITY_MAPS[0];
+  const routes = currentCity.routes;
 
   useEffect(() => {
     if (!currentCity || routes.length === 0) return;

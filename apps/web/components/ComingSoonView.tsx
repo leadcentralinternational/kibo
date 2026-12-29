@@ -56,8 +56,8 @@ export default function ComingSoonView() {
   const activeCityIndex = cityTick;
 
   return (
-    <main className="relative min-h-screen w-full overflow-hidden bg-[#F8FAFC] text-[#0F1E36] flex flex-col justify-between select-none">
-      {/* Detailed Monochrome GIS City Map (Isla de Margarita) */}
+    <main className="relative min-h-screen w-full overflow-hidden bg-[#0A1628] text-white flex flex-col justify-between select-none">
+      {/* Detailed Monochrome Navy GIS City Map (Isla de Margarita) */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 flex items-center justify-center"
@@ -69,7 +69,7 @@ export default function ComingSoonView() {
         >
           <defs>
             <filter id="kibo-glow" x="-30%" y="-30%" width="160%" height="160%">
-              <feGaussianBlur stdDeviation="3.5" result="blur" />
+              <feGaussianBlur stdDeviation="4" result="blur" />
               <feMerge>
                 <feMergeNode in="blur" />
                 <feMergeNode in="SourceGraphic" />
@@ -78,7 +78,7 @@ export default function ComingSoonView() {
           </defs>
 
           {/* Subtle GIS coordinate grid */}
-          <g stroke="#E2E8F0" strokeOpacity="0.65" strokeWidth="0.75">
+          <g stroke="#172A45" strokeOpacity="0.6" strokeWidth="0.75">
             {[150, 300, 450, 600, 750].map((y) => (
               <line key={`lat-${y}`} x1="0" y1={y} x2="1200" y2={y} />
             ))}
@@ -91,9 +91,9 @@ export default function ComingSoonView() {
           <path
             d={MARGARITA_SECONDARY_ROADS}
             fill="none"
-            stroke="#CBD5E1"
+            stroke="#1E3A5F"
             strokeOpacity="0.65"
-            strokeWidth="0.8"
+            strokeWidth="0.85"
             strokeLinecap="round"
             strokeLinejoin="round"
           />
@@ -102,9 +102,9 @@ export default function ComingSoonView() {
           <path
             d={MARGARITA_PRIMARY_ROADS}
             fill="none"
-            stroke="#94A3B8"
-            strokeOpacity="0.75"
-            strokeWidth="1.5"
+            stroke="#2B4C7E"
+            strokeOpacity="0.85"
+            strokeWidth="1.6"
             strokeLinecap="round"
             strokeLinejoin="round"
           />
@@ -113,8 +113,8 @@ export default function ComingSoonView() {
           <path
             d={MARGARITA_COAST_PATH}
             fill="none"
-            stroke="#64748B"
-            strokeOpacity="0.6"
+            stroke="#3B629B"
+            strokeOpacity="0.7"
             strokeWidth="1.6"
             strokeLinecap="round"
             strokeLinejoin="round"
@@ -129,8 +129,8 @@ export default function ComingSoonView() {
                   cx={hub.x}
                   cy={hub.y}
                   r={isEndpoint ? 5.5 : 3}
-                  fill={isEndpoint ? '#05D69E' : '#475569'}
-                  stroke="#FFFFFF"
+                  fill={isEndpoint ? '#05D69E' : '#64748B'}
+                  stroke="#0A1628"
                   strokeWidth="1.5"
                 />
                 <text
@@ -138,7 +138,7 @@ export default function ComingSoonView() {
                   y={hub.y + 4}
                   fontSize="11"
                   fontWeight={isEndpoint ? '700' : '600'}
-                  fill={isEndpoint ? '#0F1E36' : '#64748B'}
+                  fill={isEndpoint ? '#FFFFFF' : '#94A3B8'}
                 >
                   {hub.name}
                 </text>
@@ -239,10 +239,10 @@ export default function ComingSoonView() {
 
       {/* Top subtle status bar */}
       <header className="relative z-10 w-full max-w-[1200px] mx-auto px-6 pt-5 flex items-center justify-between text-xs">
-        <span className="font-mono tracking-wider uppercase px-3 py-1 rounded-full bg-white/90 border border-[#CBD5E1] text-[#0F1E36] font-semibold shadow-2xs">
+        <span className="font-mono tracking-wider uppercase px-3 py-1 rounded-full bg-[#0F1E36]/85 border border-[#2B4C7E]/60 text-slate-200 font-semibold backdrop-blur-sm">
           kibovenezuela.com
         </span>
-        <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#0F1E36] text-white font-semibold shadow-2xs">
+        <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#0F1E36]/85 border border-[#2B4C7E]/60 text-white font-semibold backdrop-blur-sm">
           <span className="w-2 h-2 rounded-full bg-[#05D69E] animate-pulse" />
           Launching Soon in Venezuela
         </span>
@@ -250,7 +250,7 @@ export default function ComingSoonView() {
 
       {/* Centered Circular Navy KIBO Badge */}
       <section className="relative z-10 flex-1 flex flex-col items-center justify-center px-6 py-6 text-center">
-        <div className="rounded-full aspect-square w-[310px] sm:w-[390px] bg-[#0F1E36]/95 backdrop-blur-md border-2 border-[#05D69E]/35 p-8 sm:p-11 shadow-[0_28px_80px_-16px_rgba(15,30,54,0.5)] flex flex-col items-center justify-center">
+        <div className="rounded-full aspect-square w-[310px] sm:w-[390px] bg-[#0F1E36]/92 backdrop-blur-md border-2 border-[#05D69E]/45 p-8 sm:p-11 shadow-[0_0_90px_-10px_rgba(5,214,158,0.22),0_28px_80px_-16px_rgba(0,0,0,0.65)] flex flex-col items-center justify-center">
           <Image
             src="/brand/kibo-logo-dark.svg"
             alt="KIBO"
@@ -268,7 +268,7 @@ export default function ComingSoonView() {
       </section>
 
       {/* Bottom 10-second Cities Ticker */}
-      <footer className="relative z-10 w-full border-t border-[#CBD5E1]/80 bg-white/90 backdrop-blur-md">
+      <footer className="relative z-10 w-full border-t border-[#1E3A5F]/80 bg-[#0F1E36]/85 backdrop-blur-md">
         <div className="max-w-[1200px] mx-auto px-4 sm:px-6 py-3.5 flex flex-col sm:flex-row items-center justify-between gap-3">
           <div className="flex flex-wrap items-center justify-center gap-2">
             {VENEZUELA_CITIES.map((city, idx) => {
@@ -278,23 +278,23 @@ export default function ComingSoonView() {
                   key={city}
                   className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold transition-all duration-500 ${
                     isActive
-                      ? 'bg-[#0F1E36] text-white shadow-xs'
-                      : 'text-[#64748B] bg-[#F1F5F9]'
+                      ? 'bg-[#05D69E] text-[#0F1E36] shadow-xs'
+                      : 'text-slate-300 bg-[#172A45]/80'
                   }`}
                 >
                   {isActive && (
-                    <span className="w-1.5 h-1.5 rounded-full bg-[#05D69E]" />
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#0F1E36]" />
                   )}
                   {city}
                 </span>
               );
             })}
           </div>
-          <p className="text-xs font-medium text-[#64748B] whitespace-nowrap">
+          <p className="text-xs font-medium text-slate-400 whitespace-nowrap">
             Active route:{' '}
-            <span className="font-bold text-[#0F1E36]">{fromHub.name}</span>{' '}
+            <span className="font-bold text-white">{fromHub.name}</span>{' '}
             <span className="text-[#05D69E] font-bold">→</span>{' '}
-            <span className="font-bold text-[#0F1E36]">{toHub.name}</span>
+            <span className="font-bold text-white">{toHub.name}</span>
           </p>
         </div>
       </footer>

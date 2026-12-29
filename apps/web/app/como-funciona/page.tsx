@@ -1,28 +1,9 @@
 import Link from 'next/link';
-import { ArrowRight, Check } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
 import HowItWorksSection from '@/components/HowItWorksSection';
 import FaqAccordion from '@/components/FaqAccordion';
-import { PROTECTION_PLANS, type ProtectionPlanId } from '@/lib/rental-logic';
-
-const PLAN_DETAILS: Record<ProtectionPlanId, string[]> = {
-  basica: [
-    'Responsabilidad civil básica incluida',
-    'Asistencia vial y grúa 24/7',
-    'Custodia del pago y depósito por KIBO',
-  ],
-  estandar: [
-    'Todo lo incluido en Básica',
-    'Deducible reducido por daños accidentales',
-    'Atención prioritaria en carretera',
-  ],
-  total: [
-    'Cero deducible en incidentes cubiertos',
-    'Reposición inmediata de vehículo equivalente',
-    'Cobertura de parabrisas y neumáticos',
-  ],
-};
 
 export default function ComoFuncionaPage() {
   return (
@@ -47,57 +28,6 @@ export default function ComoFuncionaPage() {
         </section>
 
         <HowItWorksSection />
-
-        {/* Protection plans */}
-        <section className="bg-white py-16">
-          <div className="max-w-[1200px] mx-auto px-4 sm:px-6">
-            <h2 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[#0F1E36]">
-              Planes de protección para cada viaje
-            </h2>
-            <p className="mt-2 text-sm sm:text-base text-[#64748B] max-w-2xl">
-              Elige el nivel de respaldo directamente al reservar cualquier
-              vehículo del catálogo.
-            </p>
-
-            <div className="mt-8 grid grid-cols-1 md:grid-cols-3 gap-6">
-              {(Object.keys(PROTECTION_PLANS) as ProtectionPlanId[]).map(
-                (key) => {
-                  const plan = PROTECTION_PLANS[key];
-                  return (
-                    <div
-                      key={plan.id}
-                      className="rounded-2xl border border-[#E2E8F0] p-6 flex flex-col justify-between bg-white"
-                    >
-                      <div>
-                        <div className="flex items-baseline justify-between gap-2">
-                          <h3 className="font-display text-lg font-bold text-[#0F1E36]">
-                            {plan.label}
-                          </h3>
-                          <span className="font-display text-base font-bold text-[#2B4C7E] tabular-nums">
-                            {plan.dailyRate === 0
-                              ? 'Incluida'
-                              : `+$${plan.dailyRate} / día`}
-                          </span>
-                        </div>
-                        <ul className="mt-5 space-y-2.5 text-sm text-[#64748B]">
-                          {PLAN_DETAILS[key].map((item) => (
-                            <li key={item} className="flex items-start gap-2.5">
-                              <Check
-                                className="w-4 h-4 text-[#0086A8] mt-0.5 shrink-0"
-                                aria-hidden="true"
-                              />
-                              <span>{item}</span>
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
-                    </div>
-                  );
-                }
-              )}
-            </div>
-          </div>
-        </section>
 
         {/* FAQs */}
         <section className="bg-[#F8FAFC] border-t border-[#E2E8F0] py-16">

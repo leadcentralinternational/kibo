@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
-import { createSignedPrivateUrl } from '@ruedalo/db';
-import { SUPABASE_PRIVATE_BUCKETS } from '@ruedalo/types';
+import { createSignedPrivateUrl } from '@kibo/db';
+import { SUPABASE_PRIVATE_BUCKETS } from '@kibo/types';
 import { requireActiveAdmin } from '@/lib/server-admin-auth';
 
 const ALLOWED_BUCKETS = new Set<string>([

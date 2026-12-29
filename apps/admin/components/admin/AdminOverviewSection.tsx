@@ -152,7 +152,7 @@ export default function AdminOverviewSection({
             {formatCurrencyUsd(kpis.totalGmvUsd)}
           </p>
           <p className="mt-2 text-xs text-[#64748B] tabular-nums">
-            Ingreso neto RUEDALO:{' '}
+            Ingreso neto KIBO:{' '}
             <span className="font-semibold text-[#0F1E36]">
               {formatCurrencyUsd(kpis.platformRevenueUsd)}
             </span>
@@ -236,7 +236,7 @@ export default function AdminOverviewSection({
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
               <h2 className="font-display text-base font-bold text-[#0F1E36]">
-                Evolución de volumen y comisión RUEDALO
+                Evolución de volumen y comisión KIBO
               </h2>
               <p className="text-xs text-[#64748B] mt-0.5">
                 Selecciona una barra para inspeccionar el desglose del período
@@ -285,7 +285,7 @@ export default function AdminOverviewSection({
               </strong>
             </span>
             <span className="text-[#64748B] tabular-nums">
-              Ingreso RUEDALO:{' '}
+              Ingreso KIBO:{' '}
               <strong className="text-[#0086A8] font-mono">
                 {formatCurrencyUsd(activePoint.platformRevenueUsd)}
               </strong>
@@ -388,7 +388,7 @@ export default function AdminOverviewSection({
                 className="w-2.5 h-2.5 rounded-xs bg-[#00B4D8]"
                 aria-hidden="true"
               />
-              Ingreso neto RUEDALO
+              Ingreso neto KIBO
             </span>
           </div>
         </div>
@@ -489,8 +489,10 @@ export default function AdminOverviewSection({
                     <div className="flex items-center gap-2 text-xs text-[#64748B]">
                       <span className="font-medium text-[#2B4C7E]">
                         {item.kind === 'identidad'
-                          ? 'Identidad KYC'
-                          : 'Vehículo INTT'}
+                          ? 'Nivel 1 · Identidad'
+                          : item.kind === 'conduccion'
+                            ? 'Nivel 2 · Conducción'
+                            : 'Vehículo INTT'}
                       </span>
                       <span aria-hidden="true">·</span>
                       <span>{item.city}</span>

@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo, useSyncExternalStore, useCallback, useEffect, useState } from 'react';
-import { createBrowserSupabaseClient } from '@ruedalo/db';
+import { createBrowserSupabaseClient } from '@kibo/db';
 import {
   isVehicleAvailableWithBuffer,
   normalizeFuelType,
@@ -12,9 +12,9 @@ import {
 } from '@/lib/rental-logic';
 
 export const STORAGE_KEYS = {
-  favorites: 'ruedalo_favorites_v1',
-  bookings: 'ruedalo_bookings_v1',
-  customVehicles: 'ruedalo_custom_vehicles_v1',
+  favorites: 'kibo_favorites_v1',
+  bookings: 'kibo_bookings_v1',
+  customVehicles: 'kibo_custom_vehicles_v1',
 };
 
 const EMPTY_SERIALIZED = '[]';
@@ -92,7 +92,7 @@ export function useStoredList<T>(
   return [items, update];
 }
 
-export function useRuedaloStore() {
+export function useKiboStore() {
   const [favoriteIds, setFavoriteIds] = useStoredList<string>(
     STORAGE_KEYS.favorites
   );
@@ -184,7 +184,7 @@ export function useRuedaloStore() {
             instantBook: false,
             pickupZone: String(v.zone ?? v.city ?? 'Caracas'),
             description: String(v.description ?? ''),
-            features: ['Verificado en RUEDALO'],
+            features: ['Verificado en KIBO'],
           };
         });
         setDbVehicles(mapped);

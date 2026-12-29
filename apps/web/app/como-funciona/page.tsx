@@ -10,7 +10,7 @@ const PLAN_DETAILS: Record<ProtectionPlanId, string[]> = {
   basica: [
     'Responsabilidad civil básica incluida',
     'Asistencia vial y grúa 24/7',
-    'Custodia del pago y depósito por RUEDALO',
+    'Custodia del pago y depósito por KIBO',
   ],
   estandar: [
     'Todo lo incluido en Básica',
@@ -35,7 +35,7 @@ export default function ComoFuncionaPage() {
           <div className="max-w-[1200px] mx-auto px-4 sm:px-6">
             <div className="max-w-3xl">
               <h1 className="font-display text-[clamp(2rem,3.6vw,3rem)] leading-[1.1] font-bold tracking-tight text-[#0F1E36] text-balance">
-                Cómo funciona RUEDALO
+                Cómo funciona KIBO
               </h1>
               <p className="mt-4 text-base sm:text-lg text-[#64748B] leading-relaxed">
                 Un modelo directo entre propietarios verificados y conductores,

@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
-import { createAdminServiceClient, isR2Configured } from '@ruedalo/db';
-import type { HealthCheckResult } from '@ruedalo/types';
+import { createAdminServiceClient, isR2Configured } from '@kibo/db';
+import type { HealthCheckResult } from '@kibo/types';
 
 export async function GET() {
   const timestamp = new Date().toISOString();

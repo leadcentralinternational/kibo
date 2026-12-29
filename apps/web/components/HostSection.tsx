@@ -49,8 +49,8 @@ export default function HostSection() {
               </h2>
               <p className="mt-3 text-base text-[#64748B] leading-relaxed">
                 Tú decides la tarifa y el calendario disponible. Recibes el 80%
-                neto de cada alquiler mientras RUEDALO gestiona la verificación,
-                cobros y custodia de garantía.
+                neto de cada alquiler mientras KIBO gestiona la verificación
+                y los cobros.
               </p>
 
               {/* Vehicle type selector */}
@@ -161,7 +161,7 @@ export default function HostSection() {
                 </div>
                 <div className="flex items-center justify-between">
                   <span className="text-white/75">
-                    Gestión y protección RUEDALO (20%)
+                    Gestión y protección KIBO (20%)
                   </span>
                   <span className="text-white/80">
                     -${earnings.platformFeeMonthly.toLocaleString('es-VE')}

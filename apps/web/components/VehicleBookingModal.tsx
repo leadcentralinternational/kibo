@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useMemo, useRef } from 'react';
 import Link from 'next/link';
-import { getLocalTodayIso } from '@ruedalo/types';
+import { getLocalTodayIso } from '@kibo/types';
 import {
   X,
   Star,
@@ -20,10 +20,19 @@ import {
   Upload,
   CreditCard,
   Trash2,
+  QrCode,
 } from 'lucide-react';
-import { createBrowserSupabaseClient } from '@ruedalo/db';
+import { createBrowserSupabaseClient } from '@kibo/db';
 import { uploadPaymentReceipt } from '@/lib/storage-client';
 import { useAuthStore } from '@/lib/use-auth-store';
+import {
+  isBinanceMethodName,
+  resolveBinanceQrDisplay,
+  type BinancePaymentConfig,
+} from '@/lib/binance-pay';
+import { isStripeMethodName } from '@/lib/stripe-checkout';
+import BinanceQrCard from '@/components/BinanceQrCard';
+import StripeEmbeddedCheckoutPanel from '@/components/StripeEmbeddedCheckoutPanel';
 import ImageLightbox, { type LightboxImageItem } from '@/components/ImageLightbox';
 import {
   PROTECTION_PLANS,
@@ -39,6 +48,7 @@ import {
 
 const PAYMENT_METHODS: PaymentMethod[] = [
   'Tarjeta',
+  'Stripe',
   'Zelle',
   'Binance Pay',
   'Pago Móvil',
@@ -60,14 +70,20 @@ export default function VehicleBookingModal({
   onConfirmBooking,
 }: VehicleBookingModalProps) {
   const { user } = useAuthStore();
-  const [kycStatus, setKycStatus] = useState<string | null>(null);
+  const [identityStatus, setIdentityStatus] = useState<string | null>(null);
+  const [drivingStatus, setDrivingStatus] = useState<string | null>(null);
   const [startDate, setStartDate] = useState(initialStartDate);
   const [endDate, setEndDate] = useState(initialEndDate);
   const [protectionPlan, setProtectionPlan] =
     useState<ProtectionPlanId>('basica');
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('Zelle');
   const [dbMethods, setDbMethods] = useState<
-    { id: string; name: string; fields_json: { label: string; value: string }[] }[]
+    {
+      id: string;
+      name: string;
+      fields_json: { label: string; value: string }[];
+      config_json?: BinancePaymentConfig | null;
+    }[]
   >([]);
   const [enabledPaymentNames, setEnabledPaymentNames] = useState<string[]>(PAYMENT_METHODS);
   const [selectedMethodName, setSelectedMethodName] = useState<string>('Zelle');
@@ -86,6 +102,21 @@ export default function VehicleBookingModal({
   const [lightboxInitialIdx, setLightboxInitialIdx] = useState(0);
   const [showPaymentDetailsModal, setShowPaymentDetailsModal] = useState(false);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
+  const [binanceOrder, setBinanceOrder] = useState<{
+    bookingId: string;
+    bookingCode: string;
+    totalDueUsd: number;
+    currency: string;
+    daysCount: number;
+    tripTotalUsd: number;
+    refundableDepositUsd: number;
+    autoVerifyAvailable: boolean;
+  } | null>(null);
+  const [binanceOrderIdInput, setBinanceOrderIdInput] = useState('');
+  const [binanceInitLoading, setBinanceInitLoading] = useState(false);
+  const [binanceVerifying, setBinanceVerifying] = useState(false);
+  const [binanceStatusMsg, setBinanceStatusMsg] = useState<string | null>(null);
+  const [binanceErrorMsg, setBinanceErrorMsg] = useState<string | null>(null);
   const dischargeSectionRef = useRef<HTMLDivElement | null>(null);
 
   const gallery = useMemo(() => {
@@ -194,7 +225,8 @@ export default function VehicleBookingModal({
 
   useEffect(() => {
     if (!user?.id) {
-      setKycStatus(null);
+      setIdentityStatus(null);
+      setDrivingStatus(null);
       return;
     }
     setDriverName((prev) => prev || user.fullName);
@@ -208,12 +240,14 @@ export default function VehicleBookingModal({
         Promise.all([
           supabase
             .from('clients')
-            .select('kyc_status, full_name, phone_whatsapp, driver_license_number')
+            .select(
+              'identity_status, driving_status, kyc_status, full_name, phone_whatsapp, driver_license_number'
+            )
             .eq('id', user.id)
             .maybeSingle(),
           supabase
             .from('payment_methods')
-            .select('id, name, fields_json')
+            .select('id, name, fields_json, config_json')
             .eq('is_active', true)
             .order('created_at', { ascending: true }),
           supabase
@@ -226,7 +260,8 @@ export default function VehicleBookingModal({
       .then(([profRes, methodsRes, settingsRes]) => {
       if (!active) return;
       const clientProfile = profRes.data;
-      setKycStatus(clientProfile?.kyc_status ?? 'not_submitted');
+      setIdentityStatus(clientProfile?.identity_status ?? 'not_submitted');
+      setDrivingStatus(clientProfile?.driving_status ?? 'not_submitted');
       if (clientProfile?.full_name) setDriverName((prev) => prev || clientProfile.full_name);
       if (clientProfile?.phone_whatsapp) setDriverPhone((prev) => prev || clientProfile.phone_whatsapp);
       if (clientProfile?.driver_license_number) {
@@ -236,6 +271,7 @@ export default function VehicleBookingModal({
         id: string;
         name: string;
         fields_json: { label: string; value: string }[];
+        config_json?: BinancePaymentConfig | null;
       }[];
       setDbMethods(methods);
 
@@ -264,6 +300,141 @@ export default function VehicleBookingModal({
     protectionPlan,
     depositAmount: vehicle.depositAmount,
   });
+
+  const handleInitBinanceAutoOrder = async () => {
+    setBinanceErrorMsg(null);
+    setBinanceStatusMsg(null);
+    setBinanceInitLoading(true);
+    try {
+      const res = await fetch('/api/payments/binance/init-payment', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          vehicleId: vehicle.id,
+          startDate,
+          endDate,
+          protectionPlan,
+        }),
+      });
+      const data = (await res.json()) as {
+        ok?: boolean;
+        error?: string;
+        bookingId?: string;
+        bookingCode?: string;
+        totalDueUsd?: number;
+        currency?: string;
+        daysCount?: number;
+        tripTotalUsd?: number;
+        refundableDepositUsd?: number;
+        autoVerifyAvailable?: boolean;
+      };
+      if (!res.ok || !data.ok || !data.bookingId || !data.bookingCode) {
+        setBinanceErrorMsg(data.error ?? 'No se pudo iniciar la orden de pago con Binance.');
+        return;
+      }
+      setAcceptedTerms(true);
+      setBinanceOrder({
+        bookingId: data.bookingId,
+        bookingCode: data.bookingCode,
+        totalDueUsd: Number(data.totalDueUsd ?? pricing.totalDueNow),
+        currency: data.currency ?? 'USDT',
+        daysCount: Number(data.daysCount ?? Math.max(1, rawDays)),
+        tripTotalUsd: Number(data.tripTotalUsd ?? pricing.tripTotal),
+        refundableDepositUsd: Number(data.refundableDepositUsd ?? pricing.refundableDeposit),
+        autoVerifyAvailable: Boolean(data.autoVerifyAvailable),
+      });
+      setBinanceStatusMsg(
+        data.autoVerifyAvailable
+          ? 'Orden creada. Escanea el QR, envía el monto exacto en USDT y verificaremos el pago automáticamente.'
+          : 'Orden creada. Realiza el pago y carga el comprobante manual si aún no está activa la verificación automática.'
+      );
+    } catch {
+      setBinanceErrorMsg('Error de red al iniciar la orden de Binance Pay.');
+    } finally {
+      setBinanceInitLoading(false);
+    }
+  };
+
+  const handleVerifyBinancePayment = async (silent = false) => {
+    if (!binanceOrder || binanceVerifying) return;
+    if (!silent) {
+      setBinanceErrorMsg(null);
+    }
+    setBinanceVerifying(true);
+    try {
+      const res = await fetch('/api/payments/binance/verify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          bookingId: binanceOrder.bookingId,
+          orderId: binanceOrderIdInput.trim() || undefined,
+        }),
+      });
+      const data = (await res.json()) as {
+        ok?: boolean;
+        confirmed?: boolean;
+        bookingCode?: string;
+        message?: string;
+        error?: string;
+      };
+      if (!res.ok || !data.ok) {
+        if (!silent) {
+          setBinanceErrorMsg(data.error ?? 'No se pudo consultar Binance en este momento.');
+        }
+        return;
+      }
+      if (data.confirmed) {
+        const record: BookingRecord = {
+          id: binanceOrder.bookingId,
+          code: data.bookingCode ?? binanceOrder.bookingCode,
+          vehicleId: vehicle.id,
+          vehicleTitle: vehicle.title,
+          vehicleImage: vehicle.imageUrl,
+          city: vehicle.city,
+          hostName: vehicle.hostName,
+          pickupZone: vehicle.pickupZone,
+          startDate,
+          endDate,
+          days: binanceOrder.daysCount,
+          protectionPlan,
+          paymentMethod: 'Binance Pay',
+          driverName: driverName.trim() || user?.fullName || 'Conductor',
+          driverEmail: driverEmail.trim() || user?.email || '',
+          driverPhone: driverPhone.trim() || user?.phone || '',
+          driverLicense: driverLicense.trim(),
+          tripTotal: binanceOrder.tripTotalUsd,
+          refundableDeposit: binanceOrder.refundableDepositUsd,
+          totalDueNow: binanceOrder.totalDueUsd,
+          status: 'Confirmada',
+          createdAt: new Date().toISOString(),
+        };
+        setShowPaymentDetailsModal(false);
+        setBinanceOrder(null);
+        onConfirmBooking(record);
+        setConfirmedBooking(record);
+        return;
+      }
+      if (!silent && data.message) {
+        setBinanceStatusMsg(data.message);
+      }
+    } catch {
+      if (!silent) {
+        setBinanceErrorMsg('Error de red al verificar el pago en Binance.');
+      }
+    } finally {
+      setBinanceVerifying(false);
+    }
+  };
+
+  // Auto-polling cada 7s mientras el modal de pago Binance tiene orden pendiente activa
+  useEffect(() => {
+    if (!showPaymentDetailsModal || !binanceOrder || !binanceOrder.autoVerifyAvailable) return;
+    const interval = window.setInterval(() => {
+      void handleVerifyBinancePayment(true);
+    }, 7000);
+    return () => window.clearInterval(interval);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [showPaymentDetailsModal, binanceOrder?.bookingId, binanceOrderIdInput]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -439,7 +610,7 @@ export default function VehicleBookingModal({
                   Tu viaje en {confirmedBooking.vehicleTitle} está reservado
                 </h3>
                 <p className="mt-2 text-sm text-[#64748B] leading-relaxed">
-                  Hemos registrado tu solicitud bajo custodia de RUEDALO.
+                  Hemos registrado tu solicitud bajo custodia de KIBO.
                   Enviamos el comprobante a{' '}
                   <span className="font-medium text-[#0F1E36]">
                     {confirmedBooking.driverEmail}
@@ -504,11 +675,11 @@ export default function VehicleBookingModal({
               </Link>
             </div>
           </div>
-        ) : user && kycStatus === null ? (
+        ) : user && (identityStatus === null || drivingStatus === null) ? (
           <div className="p-10 text-center text-sm text-[#64748B]">
-            Verificando estado de identidad...
+            Verificando estado de identidad y conducción...
           </div>
-        ) : !user || kycStatus !== 'approved' ? (
+        ) : !user || identityStatus !== 'approved' || drivingStatus !== 'approved' ? (
           <div className="p-6 sm:p-10 max-w-lg mx-auto text-center space-y-4">
             <div className="w-12 h-12 rounded-2xl bg-[#F8FAFC] border border-[#E2E8F0] flex items-center justify-center mx-auto text-[#2B4C7E]">
               <ShieldCheck className="w-6 h-6" aria-hidden="true" />
@@ -516,12 +687,18 @@ export default function VehicleBookingModal({
             <h3 className="font-display text-xl font-bold text-[#0F1E36]">
               {!user
                 ? 'Inicia sesión para alquilar este vehículo'
-                : 'Validación de identidad requerida (KYC)'}
+                : identityStatus === 'approved'
+                  ? 'Validación de Conducción requerida (Nivel 2)'
+                  : 'Validación de Identidad y Conducción requerida'}
             </h3>
             <p className="text-sm text-[#64748B] leading-relaxed">
               {!user
-                ? 'Para solicitar un alquiler en RUEDALO debes iniciar sesión (con Google o tu correo) y completar tu verificación de identidad.'
-                : 'Tu cuenta aún no tiene la validación de identidad aprobada. Sube tus documentos en Mi Perfil o espera la aprobación del administrador para poder reservar.'}
+                ? 'Para solicitar un alquiler en KIBO debes iniciar sesión (con Google o tu correo) y completar tu verificación de Identidad (Nivel 1) y Conducción (Nivel 2).'
+                : identityStatus === 'approved'
+                  ? drivingStatus === 'pending_review'
+                    ? 'Ya tienes aprobado el Nivel 1 (Identidad) y tus documentos de conducción (Nivel 2) están en revisión. Apenas un administrador los apruebe podrás reservar.'
+                    : 'Ya tienes aprobado el Nivel 1 (Identidad) para publicar vehículos, pero para alquilar necesitas completar la Etapa 2 (Nivel 2): Licencia de conducir (ambos lados) y Certificado médico vial.'
+                  : 'Para alquilar vehículos debes aprobar tanto la Etapa 1 (Identidad: Cédula + Selfie en vivo) como la Etapa 2 (Conducción: Licencia vigente y Certificado médico vial) en Mi Perfil.'}
             </p>
             <div className="pt-2 flex flex-col sm:flex-row justify-center gap-3">
               {!user ? (
@@ -543,11 +720,13 @@ export default function VehicleBookingModal({
                 </>
               ) : (
                 <Link
-                  href="/perfil"
+                  href={identityStatus === 'approved' ? '/perfil#nivel-2' : '/perfil#nivel-1'}
                   onClick={onClose}
                   className="min-h-[44px] px-5 py-2.5 rounded-xl bg-[#00B4D8] hover:bg-[#00A2C4] text-[#0F1E36] text-sm font-semibold inline-flex items-center justify-center"
                 >
-                  Ir a Mi perfil / Validación
+                  {identityStatus === 'approved'
+                    ? 'Completar Nivel 2 (Conducción)'
+                    : 'Ir a Mi perfil / Validación'}
                 </Link>
               )}
             </div>
@@ -856,7 +1035,11 @@ export default function VehicleBookingModal({
                         if (PAYMENT_METHODS.includes(methodName as PaymentMethod)) {
                           setPaymentMethod(methodName as PaymentMethod);
                         }
-                        setShowPaymentDetailsModal(true);
+                        if (isStripeMethodName(methodName)) {
+                          setShowPaymentDetailsModal(false);
+                        } else {
+                          setShowPaymentDetailsModal(true);
+                        }
                       }}
                       className={`min-h-[42px] px-2.5 py-2 text-xs font-semibold rounded-lg border transition-colors whitespace-nowrap ${
                         selectedMethodName === methodName
@@ -869,6 +1052,52 @@ export default function VehicleBookingModal({
                   ))}
                 </div>
 
+                {isStripeMethodName(selectedMethodName) ? (
+                  <div className="space-y-3">
+                    <label className="flex items-start gap-2 text-xs text-[#0F1E36] cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={acceptedTerms}
+                        onChange={(e) => {
+                          setAcceptedTerms(e.target.checked);
+                          if (e.target.checked) {
+                            setErrors((prev) => {
+                              if (!prev.terms) return prev;
+                              const next = { ...prev };
+                              delete next.terms;
+                              return next;
+                            });
+                          }
+                        }}
+                        className="mt-0.5 h-4 w-4 rounded border-[#CBD5E1]"
+                      />
+                      <span>
+                        Acepto los <strong>Términos y Condiciones</strong> de alquiler para
+                        proceder al pago seguro con Stripe.
+                      </span>
+                    </label>
+                    {errors.terms && (
+                      <p role="alert" className="text-xs text-red-700">
+                        {errors.terms}
+                      </p>
+                    )}
+                    <StripeEmbeddedCheckoutPanel
+                      vehicleId={vehicle.id}
+                      startDate={startDate}
+                      endDate={endDate}
+                      protectionPlan={protectionPlan}
+                      totalDueUsd={pricing.totalDueNow}
+                      termsAccepted={acceptedTerms}
+                      onRequireTerms={() =>
+                        setErrors((prev) => ({
+                          ...prev,
+                          terms: 'Debes aceptar los Términos y Condiciones antes de pagar con Stripe.',
+                        }))
+                      }
+                    />
+                  </div>
+                ) : (
+                  <>
                 <div className="rounded-xl border border-[#CBD5E1] bg-[#F8FAFC] p-3.5 flex flex-wrap items-center justify-between gap-3">
                   <div className="min-w-0 text-xs">
                     <p className="font-semibold text-[#0F1E36] flex items-center gap-1.5">
@@ -888,8 +1117,17 @@ export default function VehicleBookingModal({
                     onClick={() => setShowPaymentDetailsModal(true)}
                     className="min-h-[36px] px-3 py-1.5 rounded-lg bg-white border border-[#0F1E36] text-[#0F1E36] hover:bg-[#0F1E36] hover:text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors shrink-0"
                   >
-                    <Copy className="w-3.5 h-3.5" aria-hidden="true" />
-                    <span>Ver y copiar datos de pago</span>
+                    {isBinanceMethodName(selectedMethodName) ? (
+                      <>
+                        <QrCode className="w-3.5 h-3.5" aria-hidden="true" />
+                        <span>Ver QR y datos de pago</span>
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="w-3.5 h-3.5" aria-hidden="true" />
+                        <span>Ver y copiar datos de pago</span>
+                      </>
+                    )}
                   </button>
                 </div>
 
@@ -898,9 +1136,12 @@ export default function VehicleBookingModal({
                   El equipo administrativo cuenta con una ventana máxima de{' '}
                   <strong>6 horas hábiles</strong> para su validación.
                 </div>
+                  </>
+                )}
               </div>
 
-              {/* Payment discharge fields */}
+              {/* Payment discharge fields (solo para métodos manuales; Stripe concilia automáticamente) */}
+              {!isStripeMethodName(selectedMethodName) && (
               <div
                 ref={dischargeSectionRef}
                 id="payment-discharge-section"
@@ -1077,6 +1318,7 @@ export default function VehicleBookingModal({
                   </p>
                 )}
               </div>
+              )}
 
               {/* Driver verification details */}
               <div className="space-y-3 pt-2 border-t border-[#E2E8F0]">
@@ -1191,7 +1433,7 @@ export default function VehicleBookingModal({
                   </div>
                 )}
                 <div className="flex justify-between text-[#64748B]">
-                  <span>Gestión y verificación RUEDALO</span>
+                  <span>Gestión y verificación KIBO</span>
                   <span className="text-[#0F1E36]">${pricing.serviceFee}</span>
                 </div>
                 <div className="flex justify-between text-[#64748B]">
@@ -1219,6 +1461,7 @@ export default function VehicleBookingModal({
                 </p>
               )}
 
+              {!isStripeMethodName(selectedMethodName) && (
               <button
                 type="submit"
                 disabled={isSubmitting}
@@ -1226,6 +1469,7 @@ export default function VehicleBookingModal({
               >
                 {isSubmitting ? 'Subiendo comprobante y enviando...' : 'Reportar pago y solicitar reserva'}
               </button>
+              )}
             </form>
           </div>
         )}
@@ -1243,9 +1487,9 @@ export default function VehicleBookingModal({
             role="dialog"
             aria-modal="true"
             aria-labelledby="payment-details-modal-title"
-            className="w-full max-w-md rounded-2xl bg-white border border-[#E2E8F0] shadow-2xl overflow-hidden"
+            className="w-full max-w-md max-h-[90vh] overflow-y-auto rounded-2xl bg-white border border-[#E2E8F0] shadow-2xl"
           >
-            <div className="px-5 py-4 bg-[#0F1E36] text-white flex items-center justify-between gap-3">
+            <div className="sticky top-0 z-10 px-5 py-4 bg-[#0F1E36] text-white flex items-center justify-between gap-3">
               <div>
                 <p className="text-[11px] uppercase tracking-wider text-[#00B4D8] font-semibold">
                   Datos para realizar tu pago
@@ -1275,7 +1519,10 @@ export default function VehicleBookingModal({
                     Monto exacto a transferir
                   </p>
                   <p className="font-display text-2xl font-bold text-[#0F1E36] tabular-nums">
-                    ${pricing.totalDueNow} USD
+                    ${pricing.totalDueNow}{' '}
+                    {isBinanceMethodName(selectedMethodName)
+                      ? selectedDbMethod?.config_json?.currency || 'USDT'
+                      : 'USD'}
                   </p>
                 </div>
                 <button
@@ -1301,12 +1548,131 @@ export default function VehicleBookingModal({
                 </button>
               </div>
 
+              {/* Binance QR Card + Auto-verification against Binance Pay API */}
+              {isBinanceMethodName(selectedMethodName) && (
+                <div className="space-y-3">
+                  <BinanceQrCard
+                    display={resolveBinanceQrDisplay({
+                      amountUsd: binanceOrder?.totalDueUsd ?? pricing.totalDueNow,
+                      fields: selectedDbMethod?.fields_json ?? [],
+                      config: selectedDbMethod?.config_json,
+                    })}
+                    onZoomImage={(src, caption) => {
+                      setLightboxInitialIdx(0);
+                      setLightboxItems([{ src, alt: caption, caption }]);
+                    }}
+                  />
+
+                  <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-3.5 space-y-2.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-xs font-bold text-[#0F1E36]">
+                        Confirmación automática con Binance
+                      </p>
+                      {binanceOrder && (
+                        <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-mono font-semibold">
+                          {binanceOrder.bookingCode}
+                        </span>
+                      )}
+                    </div>
+
+                    {!binanceOrder ? (
+                      <div className="space-y-2">
+                        <p className="text-[11px] text-[#475569] leading-relaxed">
+                          Genera tu código de reserva para que al pagar exactamente{' '}
+                          <strong>
+                            ${pricing.totalDueNow}{' '}
+                            {selectedDbMethod?.config_json?.currency || 'USDT'}
+                          </strong>{' '}
+                          el sistema confirme tu pago automáticamente en segundos.
+                        </p>
+                        <button
+                          type="button"
+                          disabled={binanceInitLoading}
+                          onClick={() => void handleInitBinanceAutoOrder()}
+                          className="w-full min-h-[40px] px-3 py-2 rounded-lg bg-[#0F1E36] hover:bg-[#2B4C7E] disabled:opacity-60 text-white text-xs font-semibold transition-colors"
+                        >
+                          {binanceInitLoading
+                            ? 'Generando orden de pago...'
+                            : 'Activar confirmación automática de pago'}
+                        </button>
+                      </div>
+                    ) : (
+                      <div className="space-y-2.5">
+                        <div className="rounded-lg bg-white border border-emerald-200 px-3 py-2 flex items-center justify-between gap-2">
+                          <div className="min-w-0">
+                            <p className="text-[10px] font-semibold text-[#64748B] uppercase">
+                              Nota / Concepto en Binance Pay
+                            </p>
+                            <p className="font-mono text-sm font-bold text-[#0F1E36]">
+                              {binanceOrder.bookingCode}
+                            </p>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              void copyToClipboard('binance-code', binanceOrder.bookingCode)
+                            }
+                            className={`min-h-[32px] px-2.5 py-1 rounded-md text-xs font-semibold inline-flex items-center gap-1 ${
+                              copiedKey === 'binance-code'
+                                ? 'bg-emerald-600 text-white'
+                                : 'bg-[#F8FAFC] border border-[#CBD5E1] text-[#0F1E36]'
+                            }`}
+                          >
+                            {copiedKey === 'binance-code' ? (
+                              <>
+                                <Check className="w-3 h-3" aria-hidden="true" />
+                                <span>Copiado</span>
+                              </>
+                            ) : (
+                              <>
+                                <Copy className="w-3 h-3" aria-hidden="true" />
+                                <span>Copiar código</span>
+                              </>
+                            )}
+                          </button>
+                        </div>
+
+                        <input
+                          type="text"
+                          value={binanceOrderIdInput}
+                          onChange={(e) => setBinanceOrderIdInput(e.target.value)}
+                          placeholder="ID de orden Binance (opcional para acelerar búsqueda)"
+                          className="w-full rounded-lg border border-[#CBD5E1] bg-white px-3 py-1.5 text-xs text-[#0F1E36]"
+                        />
+
+                        <button
+                          type="button"
+                          disabled={binanceVerifying}
+                          onClick={() => void handleVerifyBinancePayment(false)}
+                          className="w-full min-h-[40px] px-3 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white text-xs font-semibold transition-colors"
+                        >
+                          {binanceVerifying
+                            ? 'Consultando Binance...'
+                            : 'Ya pagué · Verificar confirmación ahora'}
+                        </button>
+                      </div>
+                    )}
+
+                    {binanceStatusMsg && (
+                      <p className="text-[11px] text-emerald-900 leading-relaxed">
+                        {binanceStatusMsg}
+                      </p>
+                    )}
+                    {binanceErrorMsg && (
+                      <p role="alert" className="text-[11px] text-red-700 font-medium">
+                        {binanceErrorMsg}
+                      </p>
+                    )}
+                  </div>
+                </div>
+              )}
+
               {/* Dynamic fields from Admin Finanzas -> Métodos de pago */}
               {selectedDbMethod && selectedDbMethod.fields_json.length > 0 ? (
                 <div className="space-y-2">
                   <div className="flex items-center justify-between gap-2">
                     <p className="text-xs font-semibold text-[#0F1E36]">
-                      Cuenta receptora RUEDALO
+                      Cuenta receptora KIBO
                     </p>
                     <button
                       type="button"

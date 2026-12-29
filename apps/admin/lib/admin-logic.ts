@@ -5,7 +5,7 @@ import {
   type Vehicle,
   type VehicleCategory,
 } from './rental-logic';
-import type { UserMode } from '@ruedalo/types';
+import type { UserMode } from '@kibo/types';
 export type UserRole = UserMode;
 export type VerificationStatus = 'pendiente' | 'en_revision' | 'verificado';
 
@@ -81,7 +81,8 @@ export interface AdminVehicle extends Vehicle {
 
 export interface KycReviewItem {
   id: string;
-  kind: 'identidad' | 'vehiculo';
+  entityId?: string;
+  kind: 'identidad' | 'conduccion' | 'vehiculo';
   applicantName: string;
   applicantEmail: string;
   city: string;
@@ -100,6 +101,14 @@ export interface KycReviewItem {
     docStatus?: string;
     reviewerNote?: string;
     expiresAt?: string;
+    metadata?: {
+      capture_source?: string;
+      captured_at_iso?: string;
+      captured_at_local?: string;
+      timezone?: string;
+      camera_label?: string;
+      resolution?: string;
+    } | null;
     fileName: string;
     bucket?: string;
     storagePath?: string;
@@ -114,6 +123,8 @@ export interface AdminUserRecord {
   city: string;
   role: UserRole;
   kycStatus: AdminDecisionStatus;
+  identityStatus?: AdminDecisionStatus;
+  drivingStatus?: AdminDecisionStatus;
   accountStatus: 'Activa' | 'Suspendida';
   tripsCompleted: number;
   vehiclesCount: number;
@@ -543,7 +554,7 @@ export function validateAdminVehicleForm(
     errors.hostName = 'Indica el nombre completo del anfitrión.';
   }
   if (form.insuranceProvider.trim().length < 2) {
-    errors.insuranceProvider = 'Indica la aseguradora o cobertura RUEDALO.';
+    errors.insuranceProvider = 'Indica la aseguradora o cobertura KIBO.';
   }
 
   return errors;
@@ -601,7 +612,7 @@ export function serializeBookingsToCsv(bookings: AdminBooking[]): string {
     'MetodoPago',
     'TotalViajeUSD',
     'PagoAnfitrionUSD',
-    'IngresoRuedaloUSD',
+    'IngresoKiboUSD',
     'DepositoUSD',
     'EstadoReserva',
     'EstadoDeposito',

@@ -1,5 +1,11 @@
-import RuedaloMarketplace from '@/components/RuedaloMarketplace';
+import KiboMarketplace from '@/components/KiboMarketplace';
+import ComingSoonView from '@/components/ComingSoonView';
+
+export const dynamic = 'force-dynamic';
 
 export default function HomePage() {
-  return <RuedaloMarketplace />;
+  if (process.env.NEXT_PUBLIC_COMING_SOON === 'true') {
+    return <ComingSoonView />;
+  }
+  return <KiboMarketplace />;
 }

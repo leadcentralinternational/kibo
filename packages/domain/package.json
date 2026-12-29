@@ -1,5 +1,5 @@
 {
-  "name": "@ruedalo/domain",
+  "name": "@kibo/domain",
   "version": "0.1.0",
   "private": true,
   "main": "./src/index.ts",

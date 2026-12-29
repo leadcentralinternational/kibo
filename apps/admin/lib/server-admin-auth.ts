@@ -1,7 +1,7 @@
 import { cookies } from 'next/headers';
 import { NextResponse } from 'next/server';
-import { createAdminServiceClient, createServerSupabaseClient } from '@ruedalo/db';
-import type { AdminRole } from '@ruedalo/types';
+import { createAdminServiceClient, createServerSupabaseClient } from '@kibo/db';
+import type { AdminRole } from '@kibo/types';
 
 export interface AuthenticatedAdminContext {
   adminClient: ReturnType<typeof createAdminServiceClient>;

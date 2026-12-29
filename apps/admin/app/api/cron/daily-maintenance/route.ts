@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { createAdminServiceClient } from '@ruedalo/db';
+import { createAdminServiceClient } from '@kibo/db';
 
 export const dynamic = 'force-dynamic';
 

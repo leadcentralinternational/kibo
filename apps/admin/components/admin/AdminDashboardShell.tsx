@@ -137,7 +137,7 @@ export default function AdminDashboardShell({ adminUser }: AdminDashboardShellPr
               className="flex items-center gap-1.5 text-sm min-w-0"
             >
               <span className="text-[#64748B] whitespace-nowrap hidden sm:inline">
-                RUEDALO Admin
+                KIBO Admin
               </span>
               <ChevronRight
                 className="w-4 h-4 text-[#CBD5E1] shrink-0 hidden sm:inline"

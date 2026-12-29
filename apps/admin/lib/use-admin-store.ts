@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
-import { createBrowserSupabaseClient } from '@ruedalo/db';
+import { createBrowserSupabaseClient } from '@kibo/db';
 import {
   DEFAULT_PLATFORM_SETTINGS,
   transitionBookingStatus,
@@ -16,11 +16,11 @@ import {
 import type { UserRole } from './admin-logic';
 
 const ADMIN_STORAGE_KEYS = {
-  bookings: 'ruedalo_admin_bookings_v1',
-  vehicles: 'ruedalo_admin_vehicles_v1',
-  verifications: 'ruedalo_admin_verifications_v1',
-  users: 'ruedalo_admin_users_v1',
-  settings: 'ruedalo_admin_settings_v1',
+  bookings: 'kibo_admin_bookings_v1',
+  vehicles: 'kibo_admin_vehicles_v1',
+  verifications: 'kibo_admin_verifications_v1',
+  users: 'kibo_admin_users_v1',
+  settings: 'kibo_admin_settings_v1',
 };
 
 const listeners = new Map<string, Set<() => void>>();
@@ -353,10 +353,15 @@ export function useAdminStore() {
       } else if (documentId) {
         const statuses = nextChecklist.map((d) => d.docStatus ?? d.value);
         const hasRejected = statuses.includes('rejected');
+        const minDocsRequired =
+          targetItem.kind === 'identidad'
+            ? 2
+            : targetItem.kind === 'conduccion'
+              ? 3
+              : 1;
         const allApproved =
-          statuses.length > 0 &&
-          statuses.every((s) => s === 'approved') &&
-          (targetItem.kind !== 'identidad' || statuses.length >= 3);
+          statuses.length >= minDocsRequired &&
+          statuses.every((s) => s === 'approved');
         computedGlobalDecision = hasRejected
           ? 'rechazado'
           : allApproved
@@ -385,7 +390,7 @@ export function useAdminStore() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          itemId,
+          itemId: targetItem.entityId ?? itemId,
           kind: targetItem.kind,
           decision,
           reviewerNote,
@@ -398,9 +403,22 @@ export function useAdminStore() {
       });
 
       if (targetItem.kind === 'identidad') {
+        const clientUid = targetItem.entityId ?? itemId;
         setUsers((prev) =>
           prev.map((u) =>
-            u.id === itemId ? { ...u, kycStatus: computedGlobalDecision } : u
+            u.id === clientUid
+              ? { ...u, identityStatus: computedGlobalDecision }
+              : u
+          )
+        );
+      }
+      if (targetItem.kind === 'conduccion') {
+        const clientUid = targetItem.entityId ?? itemId.replace(/^driving:/, '');
+        setUsers((prev) =>
+          prev.map((u) =>
+            u.id === clientUid
+              ? { ...u, drivingStatus: computedGlobalDecision }
+              : u
           )
         );
       }

@@ -10,7 +10,7 @@ const FAQS = [
   },
   {
     q: '¿Le pago directamente al dueño del carro?',
-    a: 'No. Todos los pagos se realizan a RUEDALO (Tarjeta, Zelle, Binance Pay o Pago Móvil). Nosotros custodiamos los fondos hasta confirmar la entrega satisfactoria.',
+    a: 'No. Todos los pagos se realizan a KIBO (Tarjeta, Zelle, Binance Pay o Pago Móvil). Nosotros custodiamos los fondos hasta confirmar la entrega satisfactoria.',
   },
   {
     q: '¿Cuándo me devuelven el depósito de garantía?',
@@ -22,7 +22,7 @@ const FAQS = [
   },
   {
     q: '¿Cuánto gana el propietario por alquilar su vehículo?',
-    a: 'El dueño define su tarifa diaria y recibe el 80% neto de cada alquiler. RUEDALO retiene el 20% por verificación de usuarios, gestión de cobros y soporte.',
+    a: 'El dueño define su tarifa diaria y recibe el 80% neto de cada alquiler. KIBO retiene el 20% por verificación de usuarios, gestión de cobros y soporte.',
   },
 ];
 

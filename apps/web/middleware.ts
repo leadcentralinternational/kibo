@@ -1,7 +1,15 @@
 import { NextResponse, type NextRequest } from 'next/server';
-import { createServerSupabaseClient } from '@ruedalo/db';
+import { createServerSupabaseClient } from '@kibo/db';
 
 export async function middleware(request: NextRequest) {
+  if (
+    process.env.NEXT_PUBLIC_COMING_SOON === 'true' &&
+    request.nextUrl.pathname !== '/' &&
+    !request.nextUrl.pathname.startsWith('/api/')
+  ) {
+    return NextResponse.redirect(new URL('/', request.url));
+  }
+
   let response = NextResponse.next({
     request: { headers: request.headers },
   });

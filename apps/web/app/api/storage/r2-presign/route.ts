@@ -4,7 +4,7 @@ import {
   createR2PresignedPutUrl,
   createServerSupabaseClient,
   isR2Configured,
-} from '@ruedalo/db';
+} from '@kibo/db';
 
 const ALLOWED_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
 

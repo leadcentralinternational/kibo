@@ -1,5 +1,5 @@
 {
-  "name": "ruedalo-monorepo",
+  "name": "kibo-monorepo",
   "version": "0.1.0",
   "private": true,
   "workspaces": [
@@ -7,10 +7,13 @@
     "packages/*"
   ],
   "scripts": {
-    "dev:web": "npm --workspace=@ruedalo/web run dev",
-    "dev:admin": "npm --workspace=@ruedalo/admin run dev",
-    "typecheck": "npm --workspace=@ruedalo/types run typecheck && npm --workspace=@ruedalo/domain run typecheck && npm --workspace=@ruedalo/db run typecheck && npm --workspace=@ruedalo/web run typecheck && npm --workspace=@ruedalo/admin run typecheck",
-    "test": "npm --workspace=@ruedalo/db test && npm --workspace=@ruedalo/web test && npm --workspace=@ruedalo/admin test"
+    "dev:web": "npm --workspace=@kibo/web run dev",
+    "dev:admin": "npm --workspace=@kibo/admin run dev",
+    "db:clean": "tsx scripts/database/clean-database.ts",
+    "db:clean:stats": "tsx scripts/database/clean-database.ts --stats",
+    "db:clean:dry": "tsx scripts/database/clean-database.ts --dry-run",
+    "typecheck": "npm --workspace=@kibo/types run typecheck && npm --workspace=@kibo/domain run typecheck && npm --workspace=@kibo/db run typecheck && npm --workspace=@kibo/web run typecheck && npm --workspace=@kibo/admin run typecheck",
+    "test": "npm --workspace=@kibo/db test && npm --workspace=@kibo/web test && npm --workspace=@kibo/admin test && tsx --test scripts/database/clean-database.test.ts"
   },
   "engines": {
     "node": ">=18.19.0"

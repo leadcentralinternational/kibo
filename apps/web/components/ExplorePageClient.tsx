@@ -7,7 +7,7 @@ import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
 import VehicleGrid from '@/components/VehicleGrid';
 import VehicleBookingModal from '@/components/VehicleBookingModal';
-import { useRuedaloStore } from '@/lib/use-ruedalo-store';
+import { useKiboStore } from '@/lib/use-kibo-store';
 import { VEHICLE_CATEGORIES } from '@/lib/catalog';
 import {
   calculateTripDays,
@@ -22,7 +22,7 @@ export default function ExplorePageClient() {
   const searchParams = useSearchParams();
   const defaultDates = useMemo(() => getDefaultTripDates(), []);
   const { allVehicles, isVehicleAvailable, favoriteIds, toggleFavorite, addBooking } =
-    useRuedaloStore();
+    useKiboStore();
 
   const initialCity = searchParams.get('ciudad') ?? '';
   const rawCategory = searchParams.get('categoria') as VehicleCategory | null;

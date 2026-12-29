@@ -154,12 +154,12 @@ export default function AdminSidebar({
         <button
           type="button"
           onClick={() => handleSelect('resumen')}
-          aria-label="Ir al resumen de RUEDALO Admin"
+          aria-label="Ir al resumen de KIBO Admin"
           className="flex items-center shrink-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#00B4D8] rounded"
         >
           <Image
-            src="/assets/aistudio/ruedalo_plano_2fbc8cad.png"
-            alt="RUEDALO"
+            src="/brand/kibo-wordmark.svg"
+            alt="KIBO"
             width={132}
             height={30}
             priority
@@ -190,7 +190,7 @@ export default function AdminSidebar({
       {/* Footer link to public marketplace + operator info */}
       <div className="p-4 border-t border-[#E2E8F0] space-y-3 shrink-0">
         <a
-          href={process.env.NEXT_PUBLIC_WEB_URL || 'https://ruedalo-web-pink.vercel.app'}
+          href={process.env.NEXT_PUBLIC_WEB_URL || 'https://kibovenezuela.com'}
           target="_blank"
           rel="noreferrer"
           className="w-full min-h-[40px] px-3 py-2 rounded-lg border border-[#E2E8F0] text-xs font-medium text-[#0F1E36] hover:bg-[#F8FAFC] transition-colors flex items-center justify-between gap-2 whitespace-nowrap"
@@ -201,7 +201,7 @@ export default function AdminSidebar({
 
         <div className="px-1">
           <p className="text-xs font-semibold text-[#0F1E36] truncate">
-            {adminUser?.fullName || 'Operaciones RUEDALO'}
+            {adminUser?.fullName || 'Operaciones KIBO'}
           </p>
           <p className="text-xs text-[#64748B] truncate">
             {adminUser ? `${adminUser.role} · ${adminUser.email}` : 'Administración general'}

@@ -14,7 +14,7 @@ import {
   Camera,
   Clock,
 } from 'lucide-react';
-import { createBrowserSupabaseClient } from '@ruedalo/db';
+import { createBrowserSupabaseClient } from '@kibo/db';
 import CameraCaptureInput from '@/components/CameraCaptureInput';
 import ImageLightbox, { type LightboxImageItem } from '@/components/ImageLightbox';
 import { useNotifications } from '@/components/NotificationsProvider';
@@ -943,7 +943,7 @@ export default function TripExecutionPanel({ userId }: { userId: string }) {
                     {isHost && (
                       <p className="text-[#0086A8]">
                         Se generó automáticamente tu orden de liquidación pendiente en el panel de
-                        Finanzas RUEDALO. Asegúrate de tener tu método de cobro configurado en Mi
+                        Finanzas KIBO. Asegúrate de tener tu método de cobro configurado en Mi
                         Perfil → Datos de cuenta.
                       </p>
                     )}

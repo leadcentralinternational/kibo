@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { getR2Object, isR2Configured } from '@ruedalo/db';
+import { getR2Object, isR2Configured } from '@kibo/db';
 
 export const runtime = 'nodejs';
 
@@ -18,11 +18,10 @@ export async function GET(
     const { key } = await context.params;
     const objectKey = (key ?? []).join('/');
 
-    if (
-      !objectKey.startsWith('vehicles/') ||
-      objectKey.includes('..') ||
-      objectKey.includes('\\')
-    ) {
+    const isAllowedPrefix =
+      objectKey.startsWith('vehicles/') || objectKey.startsWith('payment-methods/');
+
+    if (!isAllowedPrefix || objectKey.includes('..') || objectKey.includes('\\')) {
       return NextResponse.json({ ok: false, error: 'Ruta de imagen inválida.' }, { status: 400 });
     }
 

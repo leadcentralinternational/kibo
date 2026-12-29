@@ -4,11 +4,10 @@ import { useState, useMemo } from 'react';
 import Navbar from '@/components/Navbar';
 import HeroSearch from '@/components/HeroSearch';
 import VehicleGrid from '@/components/VehicleGrid';
-import HowItWorksSection from '@/components/HowItWorksSection';
 import HostSection from '@/components/HostSection';
 import Footer from '@/components/Footer';
 import VehicleBookingModal from '@/components/VehicleBookingModal';
-import { useRuedaloStore } from '@/lib/use-ruedalo-store';
+import { useKiboStore } from '@/lib/use-kibo-store';
 import {
   calculateTripDays,
   filterAndSortVehicles,
@@ -18,10 +17,10 @@ import {
   type VehicleCategory,
 } from '@/lib/rental-logic';
 
-export default function RuedaloMarketplace() {
+export default function KiboMarketplace() {
   const defaultDates = useMemo(() => getDefaultTripDates(), []);
   const { allVehicles, isVehicleAvailable, favoriteIds, toggleFavorite, addBooking } =
-    useRuedaloStore();
+    useKiboStore();
 
   const [query, setQuery] = useState('');
   const [startDate, setStartDate] = useState(defaultDates.startDate);
@@ -124,8 +123,6 @@ export default function RuedaloMarketplace() {
           onSelectVehicle={(vehicle) => setSelectedVehicle(vehicle)}
           onClearFilters={handleClearFilters}
         />
-
-        <HowItWorksSection />
 
         <HostSection />
       </main>

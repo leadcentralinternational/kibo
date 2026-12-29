@@ -11,7 +11,7 @@ const STEPS = [
     number: '02.',
     title: 'Verificación ágil y pago en custodia',
     description:
-      'Validamos licencia e identidad en menos de 24 horas. El pago se realiza a RUEDALO, nunca directo al propietario.',
+      'Validamos licencia e identidad en menos de 24 horas. El pago se realiza a KIBO, nunca directo al propietario.',
   },
   {
     number: '03.',
@@ -26,7 +26,7 @@ const GUARANTEES = [
     icon: Lock,
     title: 'Custodia de pagos y depósito',
     detail:
-      'RUEDALO resguarda el alquiler y la garantía hasta completar la devolución con inspección fotográfica.',
+      'KIBO resguarda el alquiler y la garantía hasta completar la devolución con inspección fotográfica.',
   },
   {
     icon: ShieldCheck,

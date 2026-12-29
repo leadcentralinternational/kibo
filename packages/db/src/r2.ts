@@ -32,7 +32,7 @@ function getR2Client() {
 }
 
 function getBucketName(): string {
-  return process.env.R2_BUCKET_NAME ?? 'ruedalo-preview';
+  return process.env.R2_BUCKET_NAME ?? 'kibo-preview';
 }
 
 export function resolveR2PublicUrl(objectKey: string): string {
@@ -85,6 +85,31 @@ export async function getR2Object(objectKey: string) {
     Key: objectKey,
   });
   return client.send(command);
+}
+
+/**
+ * Sube un objeto directamente desde el servidor hacia Cloudflare R2
+ * (ej. imagen de código QR configurada por un administrador).
+ */
+export async function putR2Object(params: {
+  objectKey: string;
+  body: Buffer | Uint8Array;
+  contentType: string;
+  cacheControl?: string;
+}) {
+  const client = getR2Client();
+  const command = new PutObjectCommand({
+    Bucket: getBucketName(),
+    Key: params.objectKey,
+    Body: params.body,
+    ContentType: params.contentType,
+    CacheControl: params.cacheControl ?? 'public, max-age=31536000, immutable',
+  });
+  await client.send(command);
+  return {
+    objectKey: params.objectKey,
+    publicUrl: resolveR2PublicUrl(params.objectKey),
+  };
 }
 
 /**

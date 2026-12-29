@@ -1021,7 +1021,7 @@ export default function ProfilePageClient() {
                             className="min-h-[34px] px-3.5 py-1.5 rounded-lg border border-[#CBD5E1] bg-white hover:bg-[#F8FAFC] text-[#0F1E36] text-xs font-semibold inline-flex items-center gap-1.5 transition-colors"
                           >
                             <Pencil className="w-3.5 h-3.5 text-[#2B4C7E]" aria-hidden="true" />
-                            <span>Editar vehículo y fotos</span>
+                            <span>{t('profile.editVehiclePhotos')}</span>
                           </button>
                           {veh.status === 'approved' && (
                             <button
@@ -1107,7 +1107,7 @@ export default function ProfilePageClient() {
                                 className="min-h-[32px] px-3 py-1 rounded-lg border border-[#CBD5E1] bg-white hover:bg-[#F8FAFC] text-[#0F1E36] text-xs font-semibold inline-flex items-center gap-1.5"
                               >
                                 <Pencil className="w-3.5 h-3.5 text-[#2B4C7E]" aria-hidden="true" />
-                                <span>Editar y fotos ({veh.vehicle_photos?.length ?? 0})</span>
+                                <span>{t('profile.editAndPhotos')} ({veh.vehicle_photos?.length ?? 0})</span>
                               </button>
                               <span
                                 className={`text-xs font-semibold px-3 py-1 rounded-full ${veh.status === 'approved'
@@ -1301,7 +1301,7 @@ export default function ProfilePageClient() {
                     className="rounded-xl bg-[#F8FAFC] border border-[#00B4D8]/40 px-4 py-3 text-xs font-medium text-[#0F1E36] flex items-center gap-2"
                   >
                     <CheckCircle2 className="w-4 h-4 text-[#0086A8]" aria-hidden="true" />
-                    <span>Cambios guardados en tu perfil.</span>
+                    <span>{t('profile.savedProfileMsg')}</span>
                   </div>
                 )}
 
@@ -1311,7 +1311,7 @@ export default function ProfilePageClient() {
                       htmlFor="prof-first-name"
                       className="block text-xs font-medium text-[#0F1E36]"
                     >
-                      Nombres
+                      {t('kyc.firstName')}
                     </label>
                     <input
                       id="prof-first-name"
@@ -1330,7 +1330,7 @@ export default function ProfilePageClient() {
                       htmlFor="prof-last-name"
                       className="block text-xs font-medium text-[#0F1E36]"
                     >
-                      Apellidos
+                      {t('kyc.lastName')}
                     </label>
                     <input
                       id="prof-last-name"
@@ -1349,7 +1349,7 @@ export default function ProfilePageClient() {
                       htmlFor="prof-phone"
                       className="block text-xs font-medium text-[#0F1E36]"
                     >
-                      Teléfono / WhatsApp
+                      {t('profile.phoneLabel')}
                     </label>
                     <input
                       id="prof-phone"
@@ -1370,7 +1370,7 @@ export default function ProfilePageClient() {
                       htmlFor="prof-city"
                       className="block text-xs font-medium text-[#0F1E36]"
                     >
-                      Ciudad principal
+                      {t('profile.cityLabel')}
                     </label>
                     <input
                       id="prof-city"
@@ -1389,7 +1389,7 @@ export default function ProfilePageClient() {
                       htmlFor="prof-role"
                       className="block text-xs font-medium text-[#0F1E36]"
                     >
-                      Perfil en KIBO
+                      {t('profile.roleLabel')}
                     </label>
                     <select
                       id="prof-role"
@@ -1400,9 +1400,9 @@ export default function ProfilePageClient() {
                       }}
                       className="mt-1.5 w-full min-h-[44px] px-3.5 py-2 text-sm text-[#0F1E36] bg-white border border-[#CBD5E1] rounded-lg focus:outline-none focus:border-[#2B4C7E]"
                     >
-                      <option value="conductor">Conductor (Alquilar)</option>
-                      <option value="anfitrion">Anfitrión (Publicar carros)</option>
-                      <option value="ambos">Conductor y Anfitrión</option>
+                      <option value="conductor">{t('profile.roleDriver')}</option>
+                      <option value="anfitrion">{t('profile.roleHost')}</option>
+                      <option value="ambos">{t('profile.roleBoth')}</option>
                     </select>
                   </div>
                 </div>

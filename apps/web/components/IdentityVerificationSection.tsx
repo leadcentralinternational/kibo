@@ -760,7 +760,7 @@ export default function IdentityVerificationSection({
           </div>
           {!level2Approved && (
             <p className="text-[11px] text-[#64748B]">
-              Si solo vas a publicar tu carro, puedes completar esta etapa más adelante.
+              {t('kyc.stage2OptionalNote')}
             </p>
           )}
         </div>
@@ -775,10 +775,10 @@ export default function IdentityVerificationSection({
             <ShieldCheck className="w-5 h-5 text-[#0086A8]" aria-hidden="true" />
             <div>
               <h3 className="font-display text-lg font-bold text-[#0F1E36]">
-                Etapa 1 — Validación de Identidad (Nivel 1)
+                {t('kyc.stage1SectionTitle')}
               </h3>
               <p className="text-xs text-[#64748B]">
-                Completa estos 2 pasos para habilitar la publicación de vehículos en KIBO.
+                {t('kyc.stage1SectionDesc')}
               </p>
             </div>
           </div>
@@ -799,10 +799,10 @@ export default function IdentityVerificationSection({
               </div>
               <div>
                 <h4 className="font-display text-base font-bold text-[#0F1E36]">
-                  01. Documento de identidad (Cédula o Pasaporte)
+                  {t('kyc.docTitle')}
                 </h4>
                 <p className="text-xs text-[#64748B] mt-0.5">
-                  Foto nítida o PDF del documento oficial vigente.
+                  {t('kyc.docDesc')}
                 </p>
               </div>
             </div>
@@ -969,14 +969,14 @@ export default function IdentityVerificationSection({
               }`}
             >
               {submittingStep === 'document'
-                ? 'Enviando...'
+                ? t('kyc.sending')
                 : docStatus === 'verificado'
-                  ? 'Aprobado'
+                  ? t('profile.approved')
                   : docStatus === 'en_revision'
-                    ? 'Enviado (en revisión)'
+                    ? t('kyc.sentInReview')
                     : isDocRejected
-                      ? 'Reenviar documento'
-                      : 'Enviar documento'}
+                      ? t('kyc.resendDoc')
+                      : t('kyc.sendDoc')}
             </button>
           </div>
         </form>
@@ -995,11 +995,10 @@ export default function IdentityVerificationSection({
               </div>
               <div>
                 <h4 className="font-display text-base font-bold text-[#0F1E36]">
-                  02. Selfie en vivo sosteniendo tu documento de identidad
+                  {t('kyc.selfieTitle')}
                 </h4>
                 <p className="text-xs text-[#64748B] mt-0.5">
-                  Tómala en caliente con la cámara del dispositivo. No se permiten fotos cargadas
-                  desde la galería; se capturan metadatos automáticos de fecha y hora.
+                  {t('kyc.selfieDesc')}
                 </p>
               </div>
             </div>

@@ -3,8 +3,9 @@
 import { useState, useEffect, Suspense } from 'react';
 import Image from 'next/image';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Chrome, Lock, Mail, ShieldCheck } from 'lucide-react';
+import { Chrome, Lock, Mail } from 'lucide-react';
 import { createBrowserSupabaseClient } from '@kibo/db';
+import AdminGisMapBackground from '@/components/AdminGisMapBackground';
 
 function AdminLoginContent() {
   const router = useRouter();
@@ -92,9 +93,10 @@ function AdminLoginContent() {
   };
 
   return (
-    <main className="min-h-screen grid place-items-center bg-[#F8FAFC] text-[#0F1E36] px-4 py-10">
-      <div className="w-full max-w-[420px] bg-white border border-[#E2E8F0] rounded-2xl p-7 sm:p-8 shadow-sm">
-        <div className="flex flex-col items-center text-center gap-3 mb-7">
+    <main className="relative min-h-screen overflow-hidden grid place-items-center bg-[#0A1628] text-[#0F1E36] px-4 py-10">
+      <AdminGisMapBackground />
+      <div className="relative z-10 w-full max-w-[420px] bg-white/95 backdrop-blur-md border border-[#2B4C7E]/40 rounded-2xl p-7 sm:p-8 shadow-[0_28px_80px_-16px_rgba(0,0,0,0.65)]">
+        <div className="flex flex-col items-center text-center mb-6">
           <Image
             src="/brand/kibo-logo-light.svg"
             alt="KIBO"
@@ -103,19 +105,11 @@ function AdminLoginContent() {
             priority
             className="h-20 w-auto object-contain mx-auto"
           />
-          <span className="inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1 rounded-full bg-[#F1F5F9] text-[#2B4C7E]">
-            <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>Backoffice</span>
-          </span>
         </div>
 
         <h1 className="font-display text-xl font-bold text-[#0F1E36]">
           Acceso Administrativo
         </h1>
-        <p className="mt-1 text-xs text-[#64748B] leading-relaxed">
-          Panel operativo exclusivo para administradores registrados en{' '}
-          <code className="font-mono text-[#0F1E36]">users</code>.
-        </p>
 
         {canBootstrap && (
           <div className="mt-4 rounded-xl border border-[#00B4D8]/40 bg-[#F0FDFA] p-3.5 text-xs text-[#0F1E36] leading-relaxed">

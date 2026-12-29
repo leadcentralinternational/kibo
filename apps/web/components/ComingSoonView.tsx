@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import {
   MARGARITA_COAST_PATH,
@@ -20,22 +20,21 @@ const VENEZUELA_CITIES = [
   'Maturín',
 ];
 
+const LEG_DURATION_MS = 4500;
+const FADE_DURATION_MS = 1800;
+
 export default function ComingSoonView() {
   const [step, setStep] = useState(0);
   const [prevStep, setPrevStep] = useState<number | null>(null);
+  const [progress, setProgress] = useState(0);
+  const [fadeOpacity, setFadeOpacity] = useState(0);
+  const [dotPos, setDotPos] = useState<{ x: number; y: number } | null>(null);
   const [cityTick, setCityTick] = useState(0);
+  const activePathRef = useRef<SVGPathElement | null>(null);
 
   useEffect(() => {
     const initial = Math.floor(Math.random() * MARGARITA_ROAD_ROUTES.length);
     setStep(initial);
-
-    // Continuous chained routes (no dead pause between legs)
-    const routeTimer = setInterval(() => {
-      setStep((current) => {
-        setPrevStep(current);
-        return (current + 1) % MARGARITA_ROAD_ROUTES.length;
-      });
-    }, 5500);
 
     // Bottom Venezuela cities highlight every 10 seconds
     const cityTimer = setInterval(() => {
@@ -43,10 +42,44 @@ export default function ComingSoonView() {
     }, 10000);
 
     return () => {
-      clearInterval(routeTimer);
       clearInterval(cityTimer);
     };
   }, []);
+
+  useEffect(() => {
+    let rafId = 0;
+    const startTime = performance.now();
+
+    const tick = (now: number) => {
+      const elapsed = now - startTime;
+      const p = Math.min(1, elapsed / LEG_DURATION_MS);
+      setProgress(p);
+      setFadeOpacity(
+        prevStep !== null ? Math.max(0, 1 - elapsed / FADE_DURATION_MS) * 0.75 : 0
+      );
+
+      const pathEl = activePathRef.current;
+      if (pathEl) {
+        const total = pathEl.getTotalLength();
+        const pt = pathEl.getPointAtLength(p * total);
+        setDotPos({ x: pt.x, y: pt.y });
+      }
+
+      if (elapsed >= LEG_DURATION_MS) {
+        setProgress(0);
+        setFadeOpacity(0.75);
+        setDotPos(null);
+        setPrevStep(step);
+        setStep((step + 1) % MARGARITA_ROAD_ROUTES.length);
+        return;
+      }
+
+      rafId = requestAnimationFrame(tick);
+    };
+
+    rafId = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(rafId);
+  }, [step, prevStep]);
 
   const activeRoute = MARGARITA_ROAD_ROUTES[step];
   const fadingRoute = prevStep !== null ? MARGARITA_ROAD_ROUTES[prevStep] : null;
@@ -147,45 +180,32 @@ export default function ComingSoonView() {
           })}
 
           {/* Previous trail gently fading out while next route is already moving */}
-          {fadingRoute && (
+          {fadingRoute && fadeOpacity > 0.01 && (
             <path
-              key={`fade-${prevStep}-${step}`}
               d={fadingRoute.d}
               fill="none"
               stroke="#05D69E"
               strokeWidth="2.6"
               strokeLinecap="round"
               strokeLinejoin="round"
-            >
-              <animate
-                attributeName="opacity"
-                values="0.75;0"
-                dur="1.8s"
-                fill="freeze"
-              />
-            </path>
+              opacity={fadeOpacity}
+            />
           )}
 
-          {/* Animated Mint-Green Vehicle Route (#05D69E) — continuous, never stops */}
-          <g key={`active-${step}`} filter="url(#kibo-glow)">
+          {/* Animated Mint-Green Vehicle Route (#05D69E) — smooth continuous circuit */}
+          <g filter="url(#kibo-glow)">
             {/* Origin pulse */}
-            <circle cx={fromHub.x} cy={fromHub.y} r="5" fill="#05D69E">
-              <animate
-                attributeName="r"
-                values="3;16;5"
-                dur="1.8s"
-                fill="freeze"
-              />
-              <animate
-                attributeName="opacity"
-                values="0.2;1;0.4"
-                dur="5.5s"
-                fill="freeze"
-              />
-            </circle>
+            <circle
+              cx={fromHub.x}
+              cy={fromHub.y}
+              r={4 + Math.sin(progress * Math.PI) * 6}
+              fill="#05D69E"
+              opacity={0.35 + (1 - progress) * 0.55}
+            />
 
             {/* Road-following animated route connecting origin -> destination */}
             <path
+              ref={activePathRef}
               d={activeRoute.d}
               fill="none"
               stroke="#05D69E"
@@ -193,46 +213,31 @@ export default function ComingSoonView() {
               strokeLinecap="round"
               strokeLinejoin="round"
               strokeDasharray={activeRoute.length}
-              strokeDashoffset={activeRoute.length}
-            >
-              <animate
-                attributeName="stroke-dashoffset"
-                values={`${activeRoute.length};0`}
-                dur="5.2s"
-                fill="freeze"
-              />
-            </path>
+              strokeDashoffset={activeRoute.length * (1 - progress)}
+            />
 
             {/* Moving vehicle dot */}
-            <circle r="5.5" fill="#05D69E" stroke="#FFFFFF" strokeWidth="1.8">
-              <animateMotion dur="5.2s" fill="freeze" path={activeRoute.d} />
-            </circle>
+            <circle
+              cx={dotPos?.x ?? fromHub.x}
+              cy={dotPos?.y ?? fromHub.y}
+              r="5.5"
+              fill="#05D69E"
+              stroke="#FFFFFF"
+              strokeWidth="1.8"
+            />
 
             {/* Destination arrival ring */}
-            <circle
-              cx={toHub.x}
-              cy={toHub.y}
-              r="5"
-              fill="none"
-              stroke="#05D69E"
-              strokeWidth="2.4"
-              opacity="0"
-            >
-              <animate
-                attributeName="opacity"
-                values="0;0;1;0"
-                keyTimes="0;0.75;0.9;1"
-                dur="5.4s"
-                fill="freeze"
+            {progress > 0.78 && (
+              <circle
+                cx={toHub.x}
+                cy={toHub.y}
+                r={5 + ((progress - 0.78) / 0.22) * 18}
+                fill="none"
+                stroke="#05D69E"
+                strokeWidth="2.4"
+                opacity={1 - (progress - 0.78) / 0.22}
               />
-              <animate
-                attributeName="r"
-                values="5;5;18;26"
-                keyTimes="0;0.75;0.9;1"
-                dur="5.4s"
-                fill="freeze"
-              />
-            </circle>
+            )}
           </g>
         </svg>
       </div>
@@ -250,7 +255,7 @@ export default function ComingSoonView() {
 
       {/* Centered Circular Navy KIBO Badge */}
       <section className="relative z-10 flex-1 flex flex-col items-center justify-center px-6 py-6 text-center">
-        <div className="rounded-full aspect-square w-[240px] sm:w-[390px] bg-[#0F1E36]/92 backdrop-blur-md border-2 border-[#05D69E]/45 p-6 sm:p-11 shadow-[0_0_90px_-10px_rgba(5,214,158,0.22),0_28px_80px_-16px_rgba(0,0,0,0.65)] flex flex-col items-center justify-center">
+        <div className="rounded-full aspect-square w-[270px] sm:w-[430px] bg-[#0F1E36]/92 backdrop-blur-md border-2 border-[#05D69E]/45 p-8 sm:p-14 shadow-[0_0_90px_-10px_rgba(5,214,158,0.22),0_28px_80px_-16px_rgba(0,0,0,0.65)] flex flex-col items-center justify-center">
           <Image
             src="/brand/kibo-logo-dark.svg"
             alt="KIBO"
@@ -269,7 +274,7 @@ export default function ComingSoonView() {
 
       {/* Bottom 10-second Cities Ticker */}
       <footer className="relative z-10 w-full border-t border-[#1E3A5F]/80 bg-[#0F1E36]/85 backdrop-blur-md">
-        <div className="max-w-[1200px] mx-auto px-4 sm:px-6 py-3.5 flex flex-col sm:flex-row items-center justify-between gap-3">
+        <div className="max-w-[1200px] mx-auto px-4 sm:px-6 py-3.5 flex items-center justify-center">
           <div className="flex flex-wrap items-center justify-center gap-2">
             {VENEZUELA_CITIES.map((city, idx) => {
               const isActive = idx === activeCityIndex;
@@ -290,12 +295,6 @@ export default function ComingSoonView() {
               );
             })}
           </div>
-          <p className="text-xs font-medium text-slate-400 whitespace-nowrap">
-            Active route:{' '}
-            <span className="font-bold text-white">{fromHub.name}</span>{' '}
-            <span className="text-[#05D69E] font-bold">→</span>{' '}
-            <span className="font-bold text-white">{toHub.name}</span>
-          </p>
         </div>
       </footer>
     </main>

@@ -10,7 +10,7 @@ import {
   useState,
   useSyncExternalStore,
 } from 'react';
-import { createBrowserSupabaseClient } from '@ruedalo/db';
+import { createBrowserSupabaseClient } from '@kibo/db';
 import { readFirstTouchUtm } from '@/lib/utm';
 import {
   createInitialIdentityState,
@@ -25,7 +25,7 @@ import {
   type UserRole,
 } from '@/lib/auth-verification';
 
-const IDENTITY_STORAGE_KEY = 'ruedalo_identity_verification_v1';
+const IDENTITY_STORAGE_KEY = 'kibo_identity_verification_v1';
 const DEFAULT_IDENTITY_SERIALIZED = JSON.stringify(createInitialIdentityState());
 const identityListeners = new Set<() => void>();
 
@@ -182,7 +182,7 @@ export function AuthProvider({
               (authUser.user_metadata?.full_name as string | undefined) ||
               (authUser.user_metadata?.name as string | undefined) ||
               authUser.email?.split('@')[0] ||
-              'Usuario RUEDALO';
+              'Usuario KIBO';
 
             const { data: inserted } = await supabase
               .from('clients')
@@ -225,7 +225,7 @@ export function AuthProvider({
               (authUser.user_metadata?.full_name as string | undefined) ||
               (authUser.user_metadata?.name as string | undefined) ||
               authUser.email?.split('@')[0] ||
-              'Usuario RUEDALO',
+              'Usuario KIBO',
             email: authUser.email ?? '',
             phone:
               clientRow?.phone_whatsapp ||
@@ -334,10 +334,10 @@ export function AuthProvider({
     setIdentity(createInitialIdentityState(''));
     if (typeof window !== 'undefined') {
       try {
-        window.localStorage.removeItem('ruedalo_auth_user_v1');
-        window.localStorage.removeItem('ruedalo_vehicle_verifications_v1');
-        window.localStorage.removeItem('ruedalo_bookings_v1');
-        window.localStorage.removeItem('ruedalo_custom_vehicles_v1');
+        window.localStorage.removeItem('kibo_auth_user_v1');
+        window.localStorage.removeItem('kibo_vehicle_verifications_v1');
+        window.localStorage.removeItem('kibo_bookings_v1');
+        window.localStorage.removeItem('kibo_custom_vehicles_v1');
       } catch {
         // Ignore storage errors
       }

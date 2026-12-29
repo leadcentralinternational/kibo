@@ -55,7 +55,7 @@ export function buildStripeLineItems(input: StripeBookingPricingInput): StripeLi
   if (protectionCents > 0) {
     items.push({
       name: `Plan de protección ${input.protectionLabel}`,
-      description: 'Cobertura de viaje RUEDALO',
+      description: 'Cobertura de viaje KIBO',
       unitAmountCents: protectionCents,
       quantity: 1,
     });
@@ -64,7 +64,7 @@ export function buildStripeLineItems(input: StripeBookingPricingInput): StripeLi
   const feeCents = usdToStripeCents(input.serviceFee);
   if (feeCents > 0) {
     items.push({
-      name: 'Gestión y verificación RUEDALO',
+      name: 'Gestión y verificación KIBO',
       description: 'Tarifa de servicio y custodia',
       unitAmountCents: feeCents,
       quantity: 1,

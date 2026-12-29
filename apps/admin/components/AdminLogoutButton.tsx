@@ -2,7 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { LogOut } from 'lucide-react';
-import { createBrowserSupabaseClient } from '@ruedalo/db';
+import { createBrowserSupabaseClient } from '@kibo/db';
 
 export default function AdminLogoutButton() {
   const router = useRouter();

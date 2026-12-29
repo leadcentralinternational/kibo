@@ -1,6 +1,6 @@
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
-import { createAdminServiceClient, createServerSupabaseClient } from '@ruedalo/db';
+import { createAdminServiceClient, createServerSupabaseClient } from '@kibo/db';
 import AdminDashboardShell from '@/components/admin/AdminDashboardShell';
 
 export const dynamic = 'force-dynamic';

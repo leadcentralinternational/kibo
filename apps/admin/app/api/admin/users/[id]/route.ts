@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { getDocTypeLabel } from '@ruedalo/types';
+import { getDocTypeLabel } from '@kibo/types';
 import { requireActiveAdmin } from '@/lib/server-admin-auth';
 import { resolveVehiclePhotoUrl } from '@/lib/rental-logic';
 

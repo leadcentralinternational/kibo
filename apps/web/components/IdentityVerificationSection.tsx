@@ -2,8 +2,8 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { createBrowserSupabaseClient } from '@ruedalo/db';
-import { calculateAgeFromIsoDate, getLocalTodayIso } from '@ruedalo/types';
+import { createBrowserSupabaseClient } from '@kibo/db';
+import { calculateAgeFromIsoDate, getLocalTodayIso } from '@kibo/types';
 import { uploadPrivateKycDocument } from '@/lib/storage-client';
 import LiveSelfieCapture from '@/components/LiveSelfieCapture';
 import {
@@ -182,6 +182,7 @@ export default function IdentityVerificationSection({
   const isMedRejected = dbDocStatuses?.['medical_cert'] === 'rejected';
 
   const isDocLocked = docStatus === 'en_revision' || docStatus === 'verificado';
+  const requiresIdentityDocFirst = docStatus === 'pendiente';
   const isSelfieLocked = selfieStatus === 'en_revision' || selfieStatus === 'verificado';
   const isLicFrontLocked = licFrontStatus === 'en_revision' || licFrontStatus === 'verificado';
   const isLicBackLocked = licBackStatus === 'en_revision' || licBackStatus === 'verificado';
@@ -389,7 +390,7 @@ export default function IdentityVerificationSection({
     } else {
       const age = calculateAgeFromIsoDate(birthDate);
       if (Number.isNaN(age) || age < 21) {
-        errs.birthDate = 'Debes ser mayor de 21 años para operar en RUEDALO.';
+        errs.birthDate = 'Debes ser mayor de 21 años para operar en KIBO.';
       }
     }
     if (!docRawFile) {
@@ -452,6 +453,13 @@ export default function IdentityVerificationSection({
   // --- SUBMIT HANDLER: NIVEL 1 · 02. SELFIE EN VIVO ---
   const handleSelfieSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (requiresIdentityDocFirst) {
+      setSelfieErrors({
+        selfieFileName:
+          'Primero debes completar y enviar tus datos personales y documento de identidad (Paso 01) antes de enviar la selfie en vivo.',
+      });
+      return;
+    }
     const errs = validateIdentitySelfie({
       selfieFileName: selfieFile,
       metadata: selfieMetadata,
@@ -745,7 +753,7 @@ export default function IdentityVerificationSection({
                 Etapa 1 — Validación de Identidad (Nivel 1)
               </h3>
               <p className="text-xs text-[#64748B]">
-                Completa estos 2 pasos para habilitar la publicación de vehículos en RUEDALO.
+                Completa estos 2 pasos para habilitar la publicación de vehículos en KIBO.
               </p>
             </div>
           </div>
@@ -983,8 +991,18 @@ export default function IdentityVerificationSection({
             </div>
           )}
 
+          {requiresIdentityDocFirst && !isSelfieLocked && (
+            <div className="rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-xs text-amber-800">
+              <p className="font-semibold">Paso 01 requerido:</p>
+              <p className="mt-0.5">
+                Completa y envía primero tus datos personales y documento de identidad (Cédula o
+                Pasaporte) en el Paso 01 para habilitar el envío de tu selfie en vivo.
+              </p>
+            </div>
+          )}
+
           <LiveSelfieCapture
-            disabled={isSelfieLocked}
+            disabled={isSelfieLocked || requiresIdentityDocFirst}
             capturedFileName={selfieFile}
             capturedMetadata={selfieMetadata}
             onCapture={({ file, metadata }) => {
@@ -1004,7 +1022,7 @@ export default function IdentityVerificationSection({
           <div className="flex justify-end pt-1">
             <button
               type="submit"
-              disabled={submittingStep === 'selfie' || isSelfieLocked}
+              disabled={submittingStep === 'selfie' || isSelfieLocked || requiresIdentityDocFirst}
               className={`min-h-[42px] px-5 py-2 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
                 selfieStatus === 'verificado'
                   ? 'bg-emerald-50 text-emerald-700 border border-emerald-200 cursor-default'

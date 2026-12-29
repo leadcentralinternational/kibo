@@ -17,11 +17,11 @@ test('isBinanceMethodName detects Binance variants case-insensitively', () => {
 
 test('extractBinanceAccountSummary extracts Pay ID/email and account holder', () => {
   const summary = extractBinanceAccountSummary([
-    { label: 'Correo / Pay ID', value: 'pagos@ruedalo.com' },
-    { label: 'Titular', value: 'RUEDALO C.A.' },
+    { label: 'Correo / Pay ID', value: 'pagos@kibo.com' },
+    { label: 'Titular', value: 'KIBO C.A.' },
   ]);
-  assert.equal(summary.payIdOrEmail, 'pagos@ruedalo.com');
-  assert.equal(summary.accountHolder, 'RUEDALO C.A.');
+  assert.equal(summary.payIdOrEmail, 'pagos@kibo.com');
+  assert.equal(summary.accountHolder, 'KIBO C.A.');
 });
 
 test('resolveBinanceQrDisplay prioritizes dynamic order over static QR', () => {
@@ -45,7 +45,7 @@ test('resolveBinanceQrDisplay falls back to static QR image when no dynamic orde
     amountUsd: 210,
     fields: [
       { label: 'Correo / Pay ID', value: '987654321' },
-      { label: 'Titular', value: 'Ruedalo Ops' },
+      { label: 'Titular', value: 'Kibo Ops' },
     ],
     config: {
       qr_image_url: '/api/storage/r2-image/payment-methods/binance-qr.png',
@@ -73,7 +73,7 @@ test('resolveBinanceQrDisplay falls back to static QR payload string when image 
 test('resolveBinanceQrDisplay falls back to manual_copy_only when neither QR image nor payload is set', () => {
   const resolved = resolveBinanceQrDisplay({
     amountUsd: 55,
-    fields: [{ label: 'Correo / Pay ID', value: 'pagos@ruedalo.com' }],
+    fields: [{ label: 'Correo / Pay ID', value: 'pagos@kibo.com' }],
     config: parseBinanceConfig(null),
   });
   assert.equal(resolved.mode, 'manual_copy_only');

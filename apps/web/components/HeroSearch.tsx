@@ -65,7 +65,7 @@ export default function HeroSearch({
           </h1>
           <p className="mt-3 text-base sm:text-[17px] text-[#64748B] leading-relaxed max-w-2xl">
             Sin filas en agencias ni cargos ocultos. Reserva vehículos
-            verificados con pago en custodia y depósito reembolsable.
+            verificados directo con sus dueños.
           </p>
         </div>
 
@@ -249,9 +249,9 @@ export default function HeroSearch({
 
         {/* Quiet unboxed trust metadata line */}
         <div className="mt-3.5 flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-x-3 gap-y-1 text-xs sm:text-sm text-[#64748B]">
-          <span>Pago protegido por RUEDALO</span>
+          <span>Vehículos verificados</span>
           <span aria-hidden="true" className="hidden sm:inline">·</span>
-          <span>Depósito reembolsable en 48 h</span>
+          <span>Trato directo con dueños locales</span>
           <span aria-hidden="true" className="hidden sm:inline">·</span>
           <span>Entrega en aeropuerto o ciudad</span>
         </div>
@@ -260,7 +260,7 @@ export default function HeroSearch({
         <div className="mt-6 relative aspect-[16/9] max-h-[380px] w-full overflow-hidden rounded-2xl border border-[#E2E8F0] bg-[#F8FAFC]">
           <Image
             src="/images/hero_coastal_suv.jpg"
-            alt="SUV blanca estacionada frente a la costa lista para alquilar en RUEDALO"
+            alt="SUV blanca estacionada frente a la costa lista para alquilar en KIBO"
             fill
             priority
             sizes="(max-width: 1200px) 100vw, 1200px"

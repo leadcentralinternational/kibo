@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { getDocTypeLabel } from '@ruedalo/types';
+import { getDocTypeLabel } from '@kibo/types';
 import { requireActiveAdmin } from '@/lib/server-admin-auth';
 import { normalizeFuelType, resolveVehiclePhotoUrl } from '@/lib/rental-logic';
 import type {
@@ -184,7 +184,7 @@ export async function GET() {
         instantBook: false,
         pickupZone: v.zone ?? v.city,
         description: String(v.description ?? ''),
-        features: ['Verificado en RUEDALO'],
+        features: ['Verificado en KIBO'],
         plateNumber: v.plate,
         operationalStatus:
           v.status === 'approved'

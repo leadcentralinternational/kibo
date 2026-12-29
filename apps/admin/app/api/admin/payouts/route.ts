@@ -258,7 +258,7 @@ export async function POST(request: Request) {
             amount_usd: amountUsd,
             reference_code: referenceCode,
             status: 'completed',
-            recipient_account_json: recipientAccountSnapshot as unknown as import('@ruedalo/db').Json,
+            recipient_account_json: recipientAccountSnapshot as unknown as import('@kibo/db').Json,
             processed_by: adminRow.id,
             processed_at: now,
           })
@@ -275,7 +275,7 @@ export async function POST(request: Request) {
             amount_usd: amountUsd,
             reference_code: referenceCode,
             status: 'completed',
-            recipient_account_json: recipientAccountSnapshot as unknown as import('@ruedalo/db').Json,
+            recipient_account_json: recipientAccountSnapshot as unknown as import('@kibo/db').Json,
             processed_by: adminRow.id,
             processed_at: now,
           })

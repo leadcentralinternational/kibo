@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from 'next/server';
-import { createServerSupabaseClient } from '@ruedalo/db';
+import { createServerSupabaseClient } from '@kibo/db';
 
 export async function middleware(request: NextRequest) {
   let response = NextResponse.next({

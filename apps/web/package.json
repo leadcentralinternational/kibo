@@ -1,5 +1,5 @@
 {
-  "name": "@ruedalo/web",
+  "name": "@kibo/web",
   "version": "0.1.0",
   "private": true,
   "scripts": {
@@ -14,9 +14,9 @@
   "dependencies": {
     "@google/genai": "^2.4.0",
     "@hookform/resolvers": "^5.2.1",
-    "@ruedalo/db": "*",
-    "@ruedalo/domain": "*",
-    "@ruedalo/types": "*",
+    "@kibo/db": "*",
+    "@kibo/domain": "*",
+    "@kibo/types": "*",
     "@stripe/react-stripe-js": "^8.0.1",
     "@stripe/stripe-js": "^10.5.1",
     "autoprefixer": "^10.4.21",

@@ -9,7 +9,7 @@ set -eo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_ROOT="$(cd "$SCRIPT_DIR/../../.." && pwd)"
-EXPECTED_REPOSITORY="leadcentralinternational/ruedalo"
+EXPECTED_REPOSITORY="leadcentralinternational/kibo"
 
 GREEN='\033[0;32m'
 YELLOW='\033[1;33m'
@@ -173,7 +173,7 @@ echo -e "\n${BLUE}🔄 Regresando automáticamente a la rama $SOURCE_BRANCH para
 git checkout "$SOURCE_BRANCH"
 git merge "$TARGET_BRANCH" --ff-only || true
 
-PROD_URL="${PROD_URL:-https://ruedalo.vercel.app}"
+PROD_URL="${PROD_URL:-https://kibo.vercel.app}"
 echo -e "\n${BLUE}🔍 Verificando URL de producción ($PROD_URL)...${NC}"
 HTTP_STATUS=$(curl -o /dev/null -s -w "%{http_code}" "$PROD_URL" --max-time 15 || echo "000")
 

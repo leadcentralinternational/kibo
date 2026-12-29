@@ -1,6 +1,6 @@
 import { cookies } from 'next/headers';
 import { NextResponse } from 'next/server';
-import { createServerSupabaseClient } from '@ruedalo/db';
+import { createServerSupabaseClient } from '@kibo/db';
 import { mapStripeSessionToUiStatus } from '@/lib/stripe-checkout';
 import { getStripeServerClient, reconcilePaidStripeSession } from '@/lib/stripe-server';
 

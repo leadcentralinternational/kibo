@@ -116,7 +116,7 @@ export async function PATCH(
             booking_id: booking.id,
             recipient_id: booking.guest_id,
             payout_type: 'deposit_refund',
-            method: 'Custodia RUEDALO',
+            method: 'Custodia KIBO',
             amount_usd: depositUsd,
             reference_code: `DEP-${booking.booking_code}`,
             status: 'completed',

@@ -1,4 +1,4 @@
-# 🗄️ Scripts de Base de Datos — RUEDALO
+# 🗄️ Scripts de Base de Datos — KIBO
 
 Herramienta modular e interactiva para diagnosticar, limpiar por segmentos específicos o reiniciar integralmente la base de datos PostgreSQL (Supabase), cuentas `auth.users`, buckets privados de Supabase Storage e imágenes públicas de vehículos en Cloudflare R2.
 

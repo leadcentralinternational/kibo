@@ -1,6 +1,6 @@
 #!/usr/bin/env tsx
 /**
- * Script interactivo y modular de reinicio/limpieza de Base de Datos y Storage para RUEDALO.
+ * Script interactivo y modular de reinicio/limpieza de Base de Datos y Storage para KIBO.
  *
  * Uso interactivo:
  *   npm run db:clean
@@ -729,7 +729,7 @@ async function deleteAuthUsers(
 // -----------------------------------------------------------------------------
 function printBanner(ctx: RuntimeContext): void {
   console.log('\n======================================================================');
-  console.log('🧹 RUEDALO — Script de Reinicio / Limpieza de Base de Datos y Storage');
+  console.log('🧹 KIBO — Script de Reinicio / Limpieza de Base de Datos y Storage');
   console.log('======================================================================');
   console.log(`  Entorno       : ${ctx.envTarget.toUpperCase()}`);
   console.log(`  Archivo env   : ${path.relative(PROJECT_ROOT, ctx.envFilePath)}`);
@@ -917,7 +917,7 @@ function printAuditReport(before: SystemSnapshot, after: SystemSnapshot, plan: E
 
 function printHelp(): void {
   console.log(`
-🧹 RUEDALO — Script de Reinicio / Limpieza de Base de Datos y Storage
+🧹 KIBO — Script de Reinicio / Limpieza de Base de Datos y Storage
 
 Uso:
   npm run db:clean                               # Modo interactivo (menú numerado 0-10)
@@ -1047,7 +1047,7 @@ async function confirmExecution(args: CliArgs, plan: ExecutionPlan): Promise<boo
   try {
     const highRisk = args.env === 'production' || plan.isAll || plan.deleteAdmins;
     if (highRisk) {
-      const phrase = args.env === 'production' ? 'VACIAR PRODUCCION' : 'VACIAR RUEDALO';
+      const phrase = args.env === 'production' ? 'VACIAR PRODUCCION' : 'VACIAR KIBO';
       console.log('⚠️  ADVERTENCIA CRÍTICA: Esta acción es destructiva e irreversible.');
       const typed = (await rl.question(`Escribe exactamente "${phrase}" para confirmar: `)).trim();
       return typed === phrase;

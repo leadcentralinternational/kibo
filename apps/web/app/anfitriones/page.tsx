@@ -51,7 +51,7 @@ export default function AnfitrionesPage() {
               </h2>
               <p className="mt-2.5 text-sm sm:text-base text-[#64748B]">
                 Tus datos de contacto y dirección nunca se muestran en público
-                hasta que RUEDALO confirma el pago del cliente.
+                hasta que KIBO confirma el pago del cliente.
               </p>
             </div>
 

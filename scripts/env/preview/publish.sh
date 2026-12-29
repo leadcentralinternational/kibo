@@ -9,7 +9,7 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_ROOT="$(cd "$SCRIPT_DIR/../../.." && pwd)"
-EXPECTED_REPOSITORY="leadcentralinternational/ruedalo"
+EXPECTED_REPOSITORY="leadcentralinternational/kibo"
 
 # Identidad oficial requerida por Vercel
 GIT_NAME="Lead Central International"

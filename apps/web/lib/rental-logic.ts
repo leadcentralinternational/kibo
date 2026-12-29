@@ -1,1 +1,1 @@
-export * from '@ruedalo/domain';
+export * from '@kibo/domain';

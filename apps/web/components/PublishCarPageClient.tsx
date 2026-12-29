@@ -8,7 +8,7 @@ import { CheckCircle2, ShieldCheck, ArrowRight, Check, Upload, Lock, ChevronLeft
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
 import { useNotifications } from '@/components/NotificationsProvider';
-import { createBrowserSupabaseClient } from '@ruedalo/db';
+import { createBrowserSupabaseClient } from '@kibo/db';
 import { uploadPrivateKyvDocument, uploadVehiclePhotoToR2 } from '@/lib/storage-client';
 import { useAuthStore } from '@/lib/use-auth-store';
 import {
@@ -308,7 +308,7 @@ export default function PublishCarPageClient() {
         : `${form.city.trim()} · Punto acordado al reservar`,
       description: form.description.trim(),
       features: [
-        'Propietario verificado en RUEDALO',
+        'Propietario verificado en KIBO',
         `${seatsNum} plazas · ${form.transmission}`,
         form.airportDelivery
           ? 'Entrega directa en aeropuerto'
@@ -423,7 +423,7 @@ export default function PublishCarPageClient() {
           {/* Page Header */}
           <div className="max-w-3xl">
             <h1 className="font-display text-[clamp(2rem,3.4vw,2.85rem)] leading-[1.1] font-bold tracking-tight text-[#0F1E36] text-balance">
-              Publica tu carro en RUEDALO
+              Publica tu carro en KIBO
             </h1>
             <p className="mt-3 text-base text-[#64748B] leading-relaxed">
               Completa los datos de tu vehículo para activarlo en el catálogo.
@@ -1248,7 +1248,7 @@ export default function PublishCarPageClient() {
                     <h3 className="mt-1 font-display text-lg font-bold text-[#0F1E36]">
                       {form.brand.trim() || form.model.trim()
                         ? `${form.brand.trim()} ${form.model.trim()}`.trim()
-                        : 'Tu vehículo en RUEDALO'}
+                        : 'Tu vehículo en KIBO'}
                     </h3>
                     <p className="mt-1 text-xs text-[#64748B]">
                       {form.city.trim() || 'Ciudad'} · {form.transmission} ·{' '}
@@ -1295,7 +1295,7 @@ export default function PublishCarPageClient() {
                         className="w-3.5 h-3.5 text-[#00B4D8] shrink-0"
                         aria-hidden="true"
                       />
-                      <span>Depósito de garantía custodiado por RUEDALO</span>
+                      <span>Depósito de garantía custodiado por KIBO</span>
                     </li>
                     <li className="flex items-center gap-2">
                       <Check

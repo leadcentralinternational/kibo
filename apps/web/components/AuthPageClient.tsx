@@ -183,7 +183,7 @@ export default function AuthPageClient({ mode }: AuthPageClientProps) {
               <div>
                 <h1 className="font-display text-[clamp(1.9rem,3.2vw,2.65rem)] leading-[1.1] font-bold tracking-tight text-[#0F1E36] text-balance">
                   {mode === 'login'
-                    ? 'Inicia sesión en tu cuenta RUEDALO'
+                    ? 'Inicia sesión en tu cuenta KIBO'
                     : 'Crea tu cuenta y verifica tu perfil en minutos'}
                 </h1>
                 <p className="mt-3 text-sm sm:text-base text-[#64748B] leading-relaxed">
@@ -419,7 +419,7 @@ export default function AuthPageClient({ mode }: AuthPageClientProps) {
                         </button>
 
                         <p className="pt-2 text-center text-xs text-[#64748B]">
-                          ¿Primera vez en RUEDALO?{' '}
+                          ¿Primera vez en KIBO?{' '}
                           <Link
                             href="/registro"
                             className="font-semibold text-[#2B4C7E] hover:text-[#0F1E36] underline underline-offset-4"
@@ -528,7 +528,7 @@ export default function AuthPageClient({ mode }: AuthPageClientProps) {
 
                         <div>
                           <span className="block text-xs font-medium text-[#0F1E36]">
-                            ¿Cómo usarás RUEDALO?
+                            ¿Cómo usarás KIBO?
                           </span>
                           <div className="mt-1.5 grid grid-cols-3 gap-2">
                             {(

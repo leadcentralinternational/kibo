@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'RUEDALO Admin — Backoffice Operativo',
+  title: 'KIBO Admin — Backoffice Operativo',
   description: 'Panel administrativo aislado conectado directamente a PostgreSQL (Supabase).',
 };
 

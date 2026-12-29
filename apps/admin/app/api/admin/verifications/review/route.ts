@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { getDocTypeLabel } from '@ruedalo/types';
+import { getDocTypeLabel } from '@kibo/types';
 import { requireActiveAdmin } from '@/lib/server-admin-auth';
 
 export async function POST(request: Request) {
@@ -166,8 +166,8 @@ export async function POST(request: Request) {
               ? '¡Nivel 1 (Identidad) aprobado!'
               : '¡Nivel 2 (Conducción) aprobado!',
             body: isLevel1
-              ? 'Tu identidad fue verificada. Ya puedes publicar tus vehículos en RUEDALO. Completa Nivel 2 cuando desees alquilar.'
-              : 'Tu licencia y certificado médico fueron aprobados. Ya estás habilitado para alquilar vehículos en RUEDALO.',
+              ? 'Tu identidad fue verificada. Ya puedes publicar tus vehículos en KIBO. Completa Nivel 2 cuando desees alquilar.'
+              : 'Tu licencia y certificado médico fueron aprobados. Ya estás habilitado para alquilar vehículos en KIBO.',
             link_url: isLevel1 ? '/publicar' : '/explorar',
           });
         }
@@ -252,8 +252,8 @@ export async function POST(request: Request) {
             : 'Tu Validación de Conducción (Nivel 2) requiere ajustes',
         body: approved
           ? isLevel1
-            ? 'Tu identidad fue verificada. Ya puedes publicar tus vehículos en RUEDALO. Completa Nivel 2 cuando desees alquilar.'
-            : 'Tu licencia y certificado médico fueron aprobados. Ya puedes alquilar vehículos en RUEDALO.'
+            ? 'Tu identidad fue verificada. Ya puedes publicar tus vehículos en KIBO. Completa Nivel 2 cuando desees alquilar.'
+            : 'Tu licencia y certificado médico fueron aprobados. Ya puedes alquilar vehículos en KIBO.'
           : body.reviewerNote ?? 'Revisa tus documentos en Mi Perfil.',
         link_url: approved
           ? isLevel1

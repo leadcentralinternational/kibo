@@ -172,14 +172,14 @@ test('resolveVehiclePhotoUrl resolves R2 keys to /api/storage/r2-image and ignor
   );
   assert.equal(
     resolveVehiclePhotoUrl(
-      'https://cdn.ruedalo.example.com/vehicles/u1/v1/foto.jpg',
+      'https://cdn.kibovenezuela.example.com/vehicles/u1/v1/foto.jpg',
       'vehicles/u1/v1/foto.jpg'
     ),
     '/api/storage/r2-image/vehicles/u1/v1/foto.jpg'
   );
   assert.equal(
-    resolveVehiclePhotoUrl('https://media.ruedalo.com/vehicles/u1/foto.jpg', 'vehicles/u1/foto.jpg'),
-    'https://media.ruedalo.com/vehicles/u1/foto.jpg'
+    resolveVehiclePhotoUrl('https://media.kibo.com/vehicles/u1/foto.jpg', 'vehicles/u1/foto.jpg'),
+    'https://media.kibo.com/vehicles/u1/foto.jpg'
   );
   assert.equal(resolveVehiclePhotoUrl(null, null), null);
 });

@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { getR2Object, isR2Configured } from '@ruedalo/db';
+import { getR2Object, isR2Configured } from '@kibo/db';
 
 export const runtime = 'nodejs';
 

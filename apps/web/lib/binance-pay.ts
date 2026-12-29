@@ -152,7 +152,7 @@ export function resolveBinanceQrDisplay(params: {
       payIdOrEmail,
       accountHolder,
       badgeText: `QR de cuenta Binance · Ingresa ${formattedAmount} ${currency}`,
-      instructionText: `Escanea el QR de la cuenta RUEDALO desde Binance Pay, ingresa exactamente ${formattedAmount} ${currency} y luego carga tu referencia y comprobante.`,
+      instructionText: `Escanea el QR de la cuenta KIBO desde Binance Pay, ingresa exactamente ${formattedAmount} ${currency} y luego carga tu referencia y comprobante.`,
     };
   }
 
@@ -167,7 +167,7 @@ export function resolveBinanceQrDisplay(params: {
       payIdOrEmail,
       accountHolder,
       badgeText: `QR de cuenta Binance · Ingresa ${formattedAmount} ${currency}`,
-      instructionText: `Escanea el QR de la cuenta RUEDALO desde Binance Pay, ingresa exactamente ${formattedAmount} ${currency} y luego carga tu referencia y comprobante.`,
+      instructionText: `Escanea el QR de la cuenta KIBO desde Binance Pay, ingresa exactamente ${formattedAmount} ${currency} y luego carga tu referencia y comprobante.`,
     };
   }
 

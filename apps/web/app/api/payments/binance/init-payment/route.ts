@@ -1,6 +1,6 @@
 import { cookies } from 'next/headers';
 import { NextResponse } from 'next/server';
-import { createAdminServiceClient, createServerSupabaseClient } from '@ruedalo/db';
+import { createAdminServiceClient, createServerSupabaseClient } from '@kibo/db';
 import {
   calculateTripDays,
   calculateTripPricing,

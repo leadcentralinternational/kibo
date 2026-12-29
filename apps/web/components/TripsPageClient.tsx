@@ -9,7 +9,7 @@ import Footer from '@/components/Footer';
 import VehicleBookingModal from '@/components/VehicleBookingModal';
 import TripExecutionPanel from '@/components/TripExecutionPanel';
 import { useAuthStore } from '@/lib/use-auth-store';
-import { useRuedaloStore } from '@/lib/use-ruedalo-store';
+import { useKiboStore } from '@/lib/use-kibo-store';
 import { getDefaultTripDates, type Vehicle } from '@/lib/rental-logic';
 
 export default function TripsPageClient() {
@@ -19,7 +19,7 @@ export default function TripsPageClient() {
     favoriteVehicles,
     toggleFavorite,
     addBooking,
-  } = useRuedaloStore();
+  } = useKiboStore();
 
   const [activeTab, setActiveTab] = useState<'reservas' | 'favoritos'>(
     'reservas'

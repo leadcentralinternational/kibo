@@ -112,11 +112,11 @@ test('buildExecutionPlan respeta --skip-storage, --include-config y --include-ad
 });
 
 test('parseCliArgs valida flags y extractSupabaseProjectRef obtiene el project_ref', () => {
-  const args = parseCliArgs(['--env', 'production', '--select', '2,5,6', '--dry-run', '--user', 'test@ruedalo.com']);
+  const args = parseCliArgs(['--env', 'production', '--select', '2,5,6', '--dry-run', '--user', 'test@kibo.com']);
   assert.equal(args.env, 'production');
   assert.equal(args.selectionRaw, '2,5,6');
   assert.equal(args.dryRun, true);
-  assert.equal(args.userFilter, 'test@ruedalo.com');
+  assert.equal(args.userFilter, 'test@kibo.com');
 
   assert.throws(() => parseCliArgs(['--env', 'staging']), /inválido/i);
   assert.equal(extractSupabaseProjectRef('https://doejrlieokifldyecuvl.supabase.co'), 'doejrlieokifldyecuvl');

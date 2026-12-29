@@ -16,7 +16,7 @@ test('isR2Configured reflects presence of required R2 env vars', () => {
   process.env.R2_ACCOUNT_ID = 'test-account';
   process.env.R2_ACCESS_KEY_ID = 'test-key';
   process.env.R2_SECRET_ACCESS_KEY = 'test-secret';
-  process.env.R2_BUCKET_NAME = 'ruedalo-preview';
+  process.env.R2_BUCKET_NAME = 'kibo-preview';
   assert.equal(isR2Configured(), true);
 
   Object.assign(process.env, {
@@ -31,8 +31,8 @@ test('createR2PresignedPutUrl builds signed R2 URL with publicUrl', async () => 
   process.env.R2_ACCOUNT_ID = 'f0d91fdcc80b5c38d0372a64cbaa74e0';
   process.env.R2_ACCESS_KEY_ID = 'test-access-key';
   process.env.R2_SECRET_ACCESS_KEY = 'test-secret-key';
-  process.env.R2_BUCKET_NAME = 'ruedalo-preview';
-  process.env.NEXT_PUBLIC_R2_PUBLIC_URL = 'https://cdn-preview.ruedalo.test';
+  process.env.R2_BUCKET_NAME = 'kibo-preview';
+  process.env.NEXT_PUBLIC_R2_PUBLIC_URL = 'https://cdn-preview.kibo.test';
 
   const result = await createR2PresignedPutUrl({
     objectKey: 'vehicles/demo/test.jpg',
@@ -40,7 +40,7 @@ test('createR2PresignedPutUrl builds signed R2 URL with publicUrl', async () => 
   });
 
   assert.equal(result.objectKey, 'vehicles/demo/test.jpg');
-  assert.equal(result.publicUrl, 'https://cdn-preview.ruedalo.test/vehicles/demo/test.jpg');
+  assert.equal(result.publicUrl, 'https://cdn-preview.kibo.test/vehicles/demo/test.jpg');
   assert.ok(result.uploadUrl.includes('f0d91fdcc80b5c38d0372a64cbaa74e0.r2.cloudflarestorage.com'));
   assert.ok(result.uploadUrl.includes('X-Amz-Signature='));
 });

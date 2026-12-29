@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
-import { createServerSupabaseClient } from '@ruedalo/db';
+import { createServerSupabaseClient } from '@kibo/db';
 
 export async function GET(request: Request) {
   const { searchParams, origin } = new URL(request.url);
@@ -40,7 +40,7 @@ export async function GET(request: Request) {
         (data.user.user_metadata?.full_name as string | undefined) ||
         (data.user.user_metadata?.name as string | undefined) ||
         data.user.email?.split('@')[0] ||
-        'Usuario RUEDALO';
+        'Usuario KIBO';
 
       await supabase.from('clients').upsert(
         {

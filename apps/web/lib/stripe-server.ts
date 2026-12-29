@@ -1,5 +1,5 @@
 import Stripe from 'stripe';
-import { createAdminServiceClient } from '@ruedalo/db';
+import { createAdminServiceClient } from '@kibo/db';
 
 let stripeSingleton: Stripe | null = null;
 

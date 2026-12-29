@@ -50,7 +50,7 @@ const INITIAL_VEHICLE_FORM: AdminVehicleFormInput = {
   dailyRate: '85',
   depositAmount: '180',
   hostName: '',
-  insuranceProvider: 'Protección RUEDALO Total',
+  insuranceProvider: 'Protección KIBO Total',
   airportDelivery: true,
 };
 
@@ -559,7 +559,7 @@ export default function AdminFleetSection({
                   Registrar vehículo en flota
                 </h2>
                 <p className="text-xs text-[#64748B]">
-                  Alta directa de vehículo verificado en el catálogo RUEDALO.
+                  Alta directa de vehículo verificado en el catálogo KIBO.
                 </p>
               </div>
               <button

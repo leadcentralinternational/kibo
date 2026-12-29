@@ -33,12 +33,12 @@ export default function Navbar() {
         <Link
           href="/"
           onClick={() => setMobileMenuOpen(false)}
-          aria-label="RUEDALO inicio"
+          aria-label="KIBO inicio"
           className="flex items-center shrink-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#00B4D8] rounded"
         >
           <Image
             src="/assets/aistudio/ruedalo_plano_2fbc8cad.png"
-            alt="RUEDALO"
+            alt="KIBO"
             width={148}
             height={34}
             priority

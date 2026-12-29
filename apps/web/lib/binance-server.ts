@@ -1,5 +1,5 @@
 import { createHmac } from 'node:crypto';
-import { createAdminServiceClient } from '@ruedalo/db';
+import { createAdminServiceClient } from '@kibo/db';
 import type { BinancePayTransactionItem } from './binance-pay';
 
 export function isBinanceExchangeApiConfigured(): boolean {

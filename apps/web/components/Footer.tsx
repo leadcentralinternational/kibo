@@ -18,10 +18,10 @@ export default function Footer() {
         <div className="grid grid-cols-1 md:grid-cols-12 gap-10">
           {/* Brand column */}
           <div className="md:col-span-4">
-            <Link href="/" aria-label="RUEDALO inicio" className="inline-block">
+            <Link href="/" aria-label="KIBO inicio" className="inline-block">
               <Image
                 src="/assets/aistudio/ruedalo_plano_2fbc8cad.png"
-                alt="RUEDALO"
+                alt="KIBO"
                 width={136}
                 height={32}
                 referrerPolicy="no-referrer"
@@ -29,8 +29,8 @@ export default function Footer() {
               />
             </Link>
             <p className="mt-3 text-sm text-[#64748B] leading-relaxed max-w-xs">
-              Alquiler de carros entre particulares con verificación de
-              identidad, pagos bajo custodia y reembolso garantizado.
+              Alquiler de carros entre particulares en Venezuela, directo con
+              sus dueños.
             </p>
           </div>
 
@@ -70,7 +70,7 @@ export default function Footer() {
 
           {/* Plataforma */}
           <div className="md:col-span-3">
-            <h3 className="text-xs font-semibold text-[#0F1E36]">RUEDALO</h3>
+            <h3 className="text-xs font-semibold text-[#0F1E36]">KIBO</h3>
             <ul className="mt-3 space-y-2 text-sm text-[#64748B]">
               <li>
                 <Link
@@ -125,7 +125,7 @@ export default function Footer() {
         </div>
 
         <div className="mt-10 pt-6 border-t border-[#E2E8F0] flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-[#64748B]">
-          <p>© {new Date().getFullYear()} RUEDALO. Todos los derechos reservados.</p>
+          <p>© {new Date().getFullYear()} KIBO. Todos los derechos reservados.</p>
           <p>Pagos protegidos · Tarjeta · Zelle · Binance Pay · Pago Móvil</p>
         </div>
       </div>

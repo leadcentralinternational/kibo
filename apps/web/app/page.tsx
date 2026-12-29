@@ -1,5 +1,5 @@
-import RuedaloMarketplace from '@/components/RuedaloMarketplace';
+import KiboMarketplace from '@/components/KiboMarketplace';
 
 export default function HomePage() {
-  return <RuedaloMarketplace />;
+  return <KiboMarketplace />;
 }

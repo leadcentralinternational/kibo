@@ -399,7 +399,7 @@ export default function AdminFinanceSection({
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `ruedalo-finanzas-${new Date().toISOString().slice(0, 10)}.csv`;
+    link.download = `kibo-finanzas-${new Date().toISOString().slice(0, 10)}.csv`;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -432,7 +432,7 @@ export default function AdminFinanceSection({
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <div className="bg-white border border-[#E2E8F0] rounded-xl p-5">
           <p className="text-xs font-medium text-[#64748B]">
-            Ingreso neto RUEDALO
+            Ingreso neto KIBO
           </p>
           <p className="mt-2 font-display text-3xl font-bold text-[#0F1E36] tabular-nums">
             {formatCurrencyUsd(kpis.platformRevenueUsd)}
@@ -740,7 +740,7 @@ export default function AdminFinanceSection({
                           prev.map((f, i) => (i === idx ? { ...f, value: e.target.value } : f))
                         )
                       }
-                      placeholder="Contenido (ej. pagos@ruedalo.com)"
+                      placeholder="Contenido (ej. pagos@kibo.com)"
                       className="sm:col-span-6 rounded-lg border border-[#CBD5E1] px-3 py-2 text-xs text-[#0F1E36]"
                     />
                     {newMethodFields.length > 1 && (

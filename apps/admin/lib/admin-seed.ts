@@ -28,7 +28,7 @@ const VEHICLE_ADMIN_META: Record<
     plateNumber: 'AC319VP',
     operationalStatus: 'Activo',
     documentStatus: 'verificado',
-    insuranceProvider: 'Protección RUEDALO Total',
+    insuranceProvider: 'Protección KIBO Total',
     monthlyRevenueUsd: 1628,
   },
   'veh-eqs-2024': {
@@ -49,14 +49,14 @@ const VEHICLE_ADMIN_META: Record<
     plateNumber: 'AF508AN',
     operationalStatus: 'En revisión',
     documentStatus: 'en_revision',
-    insuranceProvider: 'Protección RUEDALO Estándar',
+    insuranceProvider: 'Protección KIBO Estándar',
     monthlyRevenueUsd: 1417,
   },
   'veh-c40-2024': {
     plateNumber: 'AB771MG',
     operationalStatus: 'Activo',
     documentStatus: 'verificado',
-    insuranceProvider: 'Protección RUEDALO Total',
+    insuranceProvider: 'Protección KIBO Total',
     monthlyRevenueUsd: 1720,
   },
 };
@@ -67,7 +67,7 @@ export const INITIAL_ADMIN_VEHICLES: AdminVehicle[] = INITIAL_VEHICLES.map(
       plateNumber: 'AA100RD',
       operationalStatus: 'Activo' as const,
       documentStatus: 'verificado' as const,
-      insuranceProvider: 'Protección RUEDALO',
+      insuranceProvider: 'Protección KIBO',
       monthlyRevenueUsd: v.dailyRate * 14,
     };
     return {
@@ -383,7 +383,7 @@ export const INITIAL_KYC_QUEUE: KycReviewItem[] = [
       },
       {
         label: 'Carnet de circulación y póliza',
-        value: 'Protección RUEDALO Estándar · 14,200 km',
+        value: 'Protección KIBO Estándar · 14,200 km',
         fileName: 'carnet_circulacion_af508an.jpg',
       },
       {
@@ -444,7 +444,7 @@ export const INITIAL_KYC_QUEUE: KycReviewItem[] = [
       },
       {
         label: 'Póliza y carnet de circulación',
-        value: 'Protección RUEDALO Total activa',
+        value: 'Protección KIBO Total activa',
         fileName: 'poliza_c40_2026.pdf',
       },
       {

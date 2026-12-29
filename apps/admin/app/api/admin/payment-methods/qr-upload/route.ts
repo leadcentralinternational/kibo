@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { isR2Configured, putR2Object } from '@ruedalo/db';
+import { isR2Configured, putR2Object } from '@kibo/db';
 import { requireActiveAdmin } from '@/lib/server-admin-auth';
 
 export const dynamic = 'force-dynamic';

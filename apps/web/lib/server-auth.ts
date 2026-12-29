@@ -1,5 +1,5 @@
 import { cookies } from 'next/headers';
-import { createServerSupabaseClient } from '@ruedalo/db';
+import { createServerSupabaseClient } from '@kibo/db';
 import type { AuthProvider, UserAccount, UserRole } from '@/lib/auth-verification';
 
 /**
@@ -55,7 +55,7 @@ export async function getInitialWebUser(): Promise<UserAccount | null> {
         (authUser.user_metadata?.full_name as string | undefined) ||
         (authUser.user_metadata?.name as string | undefined) ||
         authUser.email?.split('@')[0] ||
-        'Usuario RUEDALO',
+        'Usuario KIBO',
       email: authUser.email ?? '',
       phone:
         clientRow?.phone_whatsapp ||

@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useMemo, useRef } from 'react';
 import Link from 'next/link';
-import { getLocalTodayIso } from '@ruedalo/types';
+import { getLocalTodayIso } from '@kibo/types';
 import {
   X,
   Star,
@@ -22,7 +22,7 @@ import {
   Trash2,
   QrCode,
 } from 'lucide-react';
-import { createBrowserSupabaseClient } from '@ruedalo/db';
+import { createBrowserSupabaseClient } from '@kibo/db';
 import { uploadPaymentReceipt } from '@/lib/storage-client';
 import { useAuthStore } from '@/lib/use-auth-store';
 import {
@@ -610,7 +610,7 @@ export default function VehicleBookingModal({
                   Tu viaje en {confirmedBooking.vehicleTitle} está reservado
                 </h3>
                 <p className="mt-2 text-sm text-[#64748B] leading-relaxed">
-                  Hemos registrado tu solicitud bajo custodia de RUEDALO.
+                  Hemos registrado tu solicitud bajo custodia de KIBO.
                   Enviamos el comprobante a{' '}
                   <span className="font-medium text-[#0F1E36]">
                     {confirmedBooking.driverEmail}
@@ -693,7 +693,7 @@ export default function VehicleBookingModal({
             </h3>
             <p className="text-sm text-[#64748B] leading-relaxed">
               {!user
-                ? 'Para solicitar un alquiler en RUEDALO debes iniciar sesión (con Google o tu correo) y completar tu verificación de Identidad (Nivel 1) y Conducción (Nivel 2).'
+                ? 'Para solicitar un alquiler en KIBO debes iniciar sesión (con Google o tu correo) y completar tu verificación de Identidad (Nivel 1) y Conducción (Nivel 2).'
                 : identityStatus === 'approved'
                   ? drivingStatus === 'pending_review'
                     ? 'Ya tienes aprobado el Nivel 1 (Identidad) y tus documentos de conducción (Nivel 2) están en revisión. Apenas un administrador los apruebe podrás reservar.'
@@ -1433,7 +1433,7 @@ export default function VehicleBookingModal({
                   </div>
                 )}
                 <div className="flex justify-between text-[#64748B]">
-                  <span>Gestión y verificación RUEDALO</span>
+                  <span>Gestión y verificación KIBO</span>
                   <span className="text-[#0F1E36]">${pricing.serviceFee}</span>
                 </div>
                 <div className="flex justify-between text-[#64748B]">
@@ -1672,7 +1672,7 @@ export default function VehicleBookingModal({
                 <div className="space-y-2">
                   <div className="flex items-center justify-between gap-2">
                     <p className="text-xs font-semibold text-[#0F1E36]">
-                      Cuenta receptora RUEDALO
+                      Cuenta receptora KIBO
                     </p>
                     <button
                       type="button"

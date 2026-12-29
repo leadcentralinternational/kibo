@@ -2,8 +2,8 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { createBrowserSupabaseClient } from '@ruedalo/db';
-import { calculateAgeFromIsoDate, getLocalTodayIso } from '@ruedalo/types';
+import { createBrowserSupabaseClient } from '@kibo/db';
+import { calculateAgeFromIsoDate, getLocalTodayIso } from '@kibo/types';
 import { uploadPrivateKycDocument } from '@/lib/storage-client';
 import LiveSelfieCapture from '@/components/LiveSelfieCapture';
 import {
@@ -390,7 +390,7 @@ export default function IdentityVerificationSection({
     } else {
       const age = calculateAgeFromIsoDate(birthDate);
       if (Number.isNaN(age) || age < 21) {
-        errs.birthDate = 'Debes ser mayor de 21 años para operar en RUEDALO.';
+        errs.birthDate = 'Debes ser mayor de 21 años para operar en KIBO.';
       }
     }
     if (!docRawFile) {
@@ -753,7 +753,7 @@ export default function IdentityVerificationSection({
                 Etapa 1 — Validación de Identidad (Nivel 1)
               </h3>
               <p className="text-xs text-[#64748B]">
-                Completa estos 2 pasos para habilitar la publicación de vehículos en RUEDALO.
+                Completa estos 2 pasos para habilitar la publicación de vehículos en KIBO.
               </p>
             </div>
           </div>

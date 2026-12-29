@@ -24,7 +24,7 @@ test('validateLoginForm rejects invalid email and short password', () => {
   assert.ok(bad.password);
 
   const ok = validateLoginForm({
-    email: 'maria@ruedalo.app',
+    email: 'maria@kibo.app',
     password: 'Password123',
   });
   assert.equal(Object.keys(ok).length, 0);
@@ -45,7 +45,7 @@ test('validateRegisterForm enforces matching passwords and phone digits', () => 
 
   const ok = validateRegisterForm({
     fullName: 'María González',
-    email: 'maria@ruedalo.app',
+    email: 'maria@kibo.app',
     phone: '+58 412 555 1234',
     password: 'Password123',
     confirmPassword: 'Password123',
@@ -142,7 +142,7 @@ test('decoupled permissions allow Level 1 hosts to publish without Level 2 drivi
   assert.equal(canBookVehicle('approved', 'approved'), true);
 });
 
-test('validateVehicleVerificationForm handles own policy vs RUEDALO managed policy', () => {
+test('validateVehicleVerificationForm handles own policy vs KIBO managed policy', () => {
   const missingOwnPolicy = validateVehicleVerificationForm({
     vehicleTitle: 'Toyota Corolla Cross 2024',
     plateNumber: 'AB123CD',
@@ -161,13 +161,13 @@ test('validateVehicleVerificationForm handles own policy vs RUEDALO managed poli
   assert.ok(missingOwnPolicy.insurerName);
   assert.ok(missingOwnPolicy.policyNumber);
 
-  const validWithRuedaloInsurance = validateVehicleVerificationForm({
+  const validWithKiboInsurance = validateVehicleVerificationForm({
     vehicleTitle: 'Toyota Corolla Cross 2024',
     plateNumber: 'AB123CD',
     vinLastSix: '987654',
     ownershipDocName: 'titulo.pdf',
     circulationCardName: 'carnet.pdf',
-    insuranceOption: 'ruedalo',
+    insuranceOption: 'kibo',
     insurerName: '',
     policyNumber: '',
     mileageKm: '24500',
@@ -176,7 +176,7 @@ test('validateVehicleVerificationForm handles own policy vs RUEDALO managed poli
     photosInterior: 'interior.jpg',
     photosOdometer: 'odometro.jpg',
   });
-  assert.equal(Object.keys(validWithRuedaloInsurance).length, 0);
+  assert.equal(Object.keys(validWithKiboInsurance).length, 0);
 });
 
 test('two-stage progress computes Level 1, Level 2, and combined completion accurately', () => {

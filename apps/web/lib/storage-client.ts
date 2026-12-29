@@ -1,7 +1,7 @@
 'use client';
 
-import { createBrowserSupabaseClient } from '@ruedalo/db';
-import { SUPABASE_PRIVATE_BUCKETS } from '@ruedalo/types';
+import { createBrowserSupabaseClient } from '@kibo/db';
+import { SUPABASE_PRIVATE_BUCKETS } from '@kibo/types';
 
 export type KycDocType =
   | 'id_front'
@@ -45,7 +45,7 @@ export async function uploadPrivateKycDocument(params: {
     doc_type: params.docType,
     storage_path: storagePath,
     expires_at: params.expiresAt || null,
-    metadata_json: (params.metadataJson ?? null) as import('@ruedalo/db').Json | null,
+    metadata_json: (params.metadataJson ?? null) as import('@kibo/db').Json | null,
     status: 'pending_review',
   });
 

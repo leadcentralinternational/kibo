@@ -1,6 +1,6 @@
 'use client';
 
-const UTM_STORAGE_KEY = 'ruedalo_utm_first_touch_v1';
+const UTM_STORAGE_KEY = 'kibo_utm_first_touch_v1';
 
 export interface UtmAttribution {
   utm_source?: string;

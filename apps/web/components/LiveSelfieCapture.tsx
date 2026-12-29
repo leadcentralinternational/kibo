@@ -128,7 +128,7 @@ export default function LiveSelfieCapture({
       ctx.font = `600 ${Math.max(13, Math.round(barHeight * 0.45))}px sans-serif`;
       ctx.textBaseline = 'middle';
       ctx.fillText(
-        `RUEDALO · Selfie en vivo · ${localStamp} (${tz})`,
+        `KIBO · Selfie en vivo · ${localStamp} (${tz})`,
         14,
         height - barHeight / 2
       );

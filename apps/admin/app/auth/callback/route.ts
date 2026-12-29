@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
-import { createAdminServiceClient, createServerSupabaseClient } from '@ruedalo/db';
+import { createAdminServiceClient, createServerSupabaseClient } from '@kibo/db';
 
 export async function GET(request: Request) {
   const { searchParams, origin } = new URL(request.url);

@@ -32,7 +32,7 @@ function getR2Client() {
 }
 
 function getBucketName(): string {
-  return process.env.R2_BUCKET_NAME ?? 'ruedalo-preview';
+  return process.env.R2_BUCKET_NAME ?? 'kibo-preview';
 }
 
 export function resolveR2PublicUrl(objectKey: string): string {

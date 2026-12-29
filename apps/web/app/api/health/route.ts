@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
-import { createServerSupabaseClient, isR2Configured } from '@ruedalo/db';
-import type { HealthCheckResult } from '@ruedalo/types';
+import { createServerSupabaseClient, isR2Configured } from '@kibo/db';
+import type { HealthCheckResult } from '@kibo/types';
 
 export async function GET() {
   const timestamp = new Date().toISOString();

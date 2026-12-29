@@ -4,7 +4,7 @@ import { useState, useEffect, Suspense } from 'react';
 import Image from 'next/image';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Chrome, Lock, Mail, ShieldCheck } from 'lucide-react';
-import { createBrowserSupabaseClient } from '@ruedalo/db';
+import { createBrowserSupabaseClient } from '@kibo/db';
 
 function AdminLoginContent() {
   const router = useRouter();
@@ -97,7 +97,7 @@ function AdminLoginContent() {
         <div className="flex items-center justify-between gap-3 mb-6">
           <Image
             src="/assets/aistudio/ruedalo_plano_2fbc8cad.png"
-            alt="RUEDALO"
+            alt="KIBO"
             width={132}
             height={30}
             priority
@@ -176,7 +176,7 @@ function AdminLoginContent() {
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="admin@ruedalo.com"
+                placeholder="admin@kibovenezuela.com"
                 className="w-full min-h-[44px] pl-10 pr-3.5 py-2 text-sm border border-[#CBD5E1] rounded-lg focus:outline-none focus:border-[#2B4C7E]"
               />
             </div>

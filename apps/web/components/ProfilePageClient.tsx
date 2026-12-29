@@ -4,8 +4,8 @@ import { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { createBrowserSupabaseClient } from '@ruedalo/db';
-import { calculateAgeFromIsoDate, getDocTypeLabel } from '@ruedalo/types';
+import { createBrowserSupabaseClient } from '@kibo/db';
+import { calculateAgeFromIsoDate, getDocTypeLabel } from '@kibo/types';
 import { resolveVehiclePhotoUrl } from '@/lib/rental-logic';
 import { uploadPrivateKyvDocument } from '@/lib/storage-client';
 import {
@@ -574,7 +574,7 @@ export default function ProfilePageClient() {
     if (editBirthDate) {
       const age = calculateAgeFromIsoDate(editBirthDate);
       if (Number.isNaN(age) || age < 21) {
-        setProfileError('Debes tener al menos 21 años para alquilar o publicar en RUEDALO.');
+        setProfileError('Debes tener al menos 21 años para alquilar o publicar en KIBO.');
         return;
       }
     }
@@ -662,7 +662,7 @@ export default function ProfilePageClient() {
                   ¡Felicidades! Validación completa (Nivel 1 y Nivel 2 aprobados).
                 </p>
                 <p className="text-xs text-[#475569] mt-0.5">
-                  Ya estás habilitado tanto para publicar tus vehículos como para alquilar en RUEDALO.
+                  Ya estás habilitado tanto para publicar tus vehículos como para alquilar en KIBO.
                 </p>
               </div>
             </div>
@@ -1346,7 +1346,7 @@ export default function ProfilePageClient() {
                       htmlFor="prof-role"
                       className="block text-xs font-medium text-[#0F1E36]"
                     >
-                      Perfil en RUEDALO
+                      Perfil en KIBO
                     </label>
                     <select
                       id="prof-role"
@@ -1447,7 +1447,7 @@ export default function ProfilePageClient() {
                       <span>Método de cobro para anfitrión</span>
                     </h2>
                     <p className="text-xs text-[#64748B] mt-0.5">
-                      Selecciona uno de los métodos aceptados por RUEDALO y carga tus datos para
+                      Selecciona uno de los métodos aceptados por KIBO y carga tus datos para
                       recibir las liquidaciones automáticas al finalizar cada viaje.
                     </p>
                   </div>
@@ -1544,7 +1544,7 @@ export default function ProfilePageClient() {
                         htmlFor="host-payout-method-select"
                         className="block text-xs font-medium text-[#0F1E36]"
                       >
-                        Tipo de método habilitado por RUEDALO
+                        Tipo de método habilitado por KIBO
                       </label>
                       <select
                         id="host-payout-method-select"

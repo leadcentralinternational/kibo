@@ -140,7 +140,7 @@ export async function POST(request: Request) {
             user_id: bookingRow.host_id,
             entry_type: 'platform_fee',
             amount_usd: platformFee,
-            description: `Comisión y tarifa de servicio RUEDALO · ${bookingRow.booking_code}`,
+            description: `Comisión y tarifa de servicio KIBO · ${bookingRow.booking_code}`,
             created_by: adminRow.id,
           },
         ]);

@@ -1,6 +1,6 @@
 export type AuthProvider = 'google' | 'apple' | 'email';
 
-import { getLocalTodayIso, type KycStatus } from '@ruedalo/types';
+import { getLocalTodayIso, type KycStatus } from '@kibo/types';
 
 export type UserRole = 'conductor' | 'anfitrion' | 'ambos';
 
@@ -75,7 +75,7 @@ export interface IdentityVerificationState {
   phone: PhoneVerificationStep;
 }
 
-export type InsuranceOption = 'propia' | 'ruedalo';
+export type InsuranceOption = 'propia' | 'kibo';
 
 export interface VehicleVerificationRecord {
   vehicleId: string;

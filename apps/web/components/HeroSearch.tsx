@@ -260,7 +260,7 @@ export default function HeroSearch({
         <div className="mt-6 relative aspect-[16/9] max-h-[380px] w-full overflow-hidden rounded-2xl border border-[#E2E8F0] bg-[#F8FAFC]">
           <Image
             src="/images/hero_coastal_suv.jpg"
-            alt="SUV blanca estacionada frente a la costa lista para alquilar en RUEDALO"
+            alt="SUV blanca estacionada frente a la costa lista para alquilar en KIBO"
             fill
             priority
             sizes="(max-width: 1200px) 100vw, 1200px"

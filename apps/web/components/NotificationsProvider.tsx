@@ -11,7 +11,7 @@ import {
 } from 'react';
 import { useRouter } from 'next/navigation';
 import { Bell, X } from 'lucide-react';
-import { createBrowserSupabaseClient } from '@ruedalo/db';
+import { createBrowserSupabaseClient } from '@kibo/db';
 import { useAuthContext } from '@/components/AuthProvider';
 
 export interface NotificationRow {

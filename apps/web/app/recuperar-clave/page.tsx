@@ -4,7 +4,7 @@ import { useState, Suspense } from 'react';
 import Link from 'next/link';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { Mail, Lock, ArrowLeft, CheckCircle2 } from 'lucide-react';
-import { createBrowserSupabaseClient } from '@ruedalo/db';
+import { createBrowserSupabaseClient } from '@kibo/db';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
 
@@ -104,7 +104,7 @@ function RecoverPasswordContent() {
             </h1>
             <p className="mt-2 text-sm text-[#64748B]">
               {isUpdateMode
-                ? 'Ingresa tu nueva contraseña para acceder a RUEDALO.'
+                ? 'Ingresa tu nueva contraseña para acceder a KIBO.'
                 : 'Ingresa tu correo y te enviaremos un enlace seguro para restablecer tu clave.'}
             </p>
 

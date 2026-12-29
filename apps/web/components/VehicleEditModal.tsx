@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import Image from 'next/image';
 import { X, Upload, Trash2, Star, AlertTriangle } from 'lucide-react';
-import { createBrowserSupabaseClient } from '@ruedalo/db';
+import { createBrowserSupabaseClient } from '@kibo/db';
 import {
   BASE_FUEL_OPTIONS,
   formatHybridFuel,

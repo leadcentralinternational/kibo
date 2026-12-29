@@ -112,7 +112,7 @@ export async function PATCH(
 
       const noteText =
         body.resolutionNotes?.trim() ||
-        'La incidencia ha sido resuelta por el equipo de soporte de RUEDALO.';
+        'La incidencia ha sido resuelta por el equipo de soporte de KIBO.';
 
       await adminClient.from('notifications').insert([
         {

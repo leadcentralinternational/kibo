@@ -1,4 +1,4 @@
-import type { HealthCheckResult } from '@ruedalo/types';
+import type { HealthCheckResult } from '@kibo/types';
 
 /**
  * Base de configuración móvil (Expo / React Native).

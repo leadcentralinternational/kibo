@@ -146,7 +146,7 @@ export default function AdminBookingsSection({
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `ruedalo-reservas-${new Date().toISOString().slice(0, 10)}.csv`;
+    link.download = `kibo-reservas-${new Date().toISOString().slice(0, 10)}.csv`;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -563,7 +563,7 @@ export default function AdminBookingsSection({
                   </span>
                 </div>
                 <div className="flex justify-between text-xs">
-                  <span className="text-[#64748B]">Ingreso neto RUEDALO</span>
+                  <span className="text-[#64748B]">Ingreso neto KIBO</span>
                   <span className="font-mono tabular-nums font-semibold text-[#0086A8]">
                     {formatCurrencyUsd(selectedBooking.platformRevenue)}
                   </span>

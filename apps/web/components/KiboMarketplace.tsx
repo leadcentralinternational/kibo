@@ -7,7 +7,7 @@ import VehicleGrid from '@/components/VehicleGrid';
 import HostSection from '@/components/HostSection';
 import Footer from '@/components/Footer';
 import VehicleBookingModal from '@/components/VehicleBookingModal';
-import { useRuedaloStore } from '@/lib/use-ruedalo-store';
+import { useKiboStore } from '@/lib/use-kibo-store';
 import {
   calculateTripDays,
   filterAndSortVehicles,
@@ -17,10 +17,10 @@ import {
   type VehicleCategory,
 } from '@/lib/rental-logic';
 
-export default function RuedaloMarketplace() {
+export default function KiboMarketplace() {
   const defaultDates = useMemo(() => getDefaultTripDates(), []);
   const { allVehicles, isVehicleAvailable, favoriteIds, toggleFavorite, addBooking } =
-    useRuedaloStore();
+    useKiboStore();
 
   const [query, setQuery] = useState('');
   const [startDate, setStartDate] = useState(defaultDates.startDate);

@@ -4,7 +4,7 @@ import {
   createServerSupabaseClient,
   deleteR2Object,
   isR2Configured,
-} from '@ruedalo/db';
+} from '@kibo/db';
 
 export async function DELETE(request: Request) {
   if (!isR2Configured()) {

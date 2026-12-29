@@ -8,7 +8,7 @@ export type Json =
 
 /**
  * Esquema tipado de PostgreSQL (Supabase) alineado con las migraciones 0001–0010.
- * Permite tipar consultas y RPCs en @ruedalo/web y @ruedalo/admin sin casts manuales.
+ * Permite tipar consultas y RPCs en @kibo/web y @kibo/admin sin casts manuales.
  */
 export interface Database {
   public: {

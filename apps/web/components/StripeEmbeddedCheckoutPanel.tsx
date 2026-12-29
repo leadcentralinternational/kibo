@@ -96,7 +96,7 @@ export default function StripeEmbeddedCheckoutPanel({
         <div className="space-y-3">
           <p className="text-xs text-[#475569] leading-relaxed">
             Paga <strong>${totalDueUsd} USD</strong> con tarjeta de crédito o débito de forma
-            segura sin salir de RUEDALO. Tu reserva se confirmará automáticamente al completarse el
+            segura sin salir de KIBO. Tu reserva se confirmará automáticamente al completarse el
             pago.
           </p>
           <button

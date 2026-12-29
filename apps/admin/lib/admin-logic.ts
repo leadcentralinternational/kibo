@@ -5,7 +5,7 @@ import {
   type Vehicle,
   type VehicleCategory,
 } from './rental-logic';
-import type { UserMode } from '@ruedalo/types';
+import type { UserMode } from '@kibo/types';
 export type UserRole = UserMode;
 export type VerificationStatus = 'pendiente' | 'en_revision' | 'verificado';
 
@@ -554,7 +554,7 @@ export function validateAdminVehicleForm(
     errors.hostName = 'Indica el nombre completo del anfitrión.';
   }
   if (form.insuranceProvider.trim().length < 2) {
-    errors.insuranceProvider = 'Indica la aseguradora o cobertura RUEDALO.';
+    errors.insuranceProvider = 'Indica la aseguradora o cobertura KIBO.';
   }
 
   return errors;
@@ -612,7 +612,7 @@ export function serializeBookingsToCsv(bookings: AdminBooking[]): string {
     'MetodoPago',
     'TotalViajeUSD',
     'PagoAnfitrionUSD',
-    'IngresoRuedaloUSD',
+    'IngresoKiboUSD',
     'DepositoUSD',
     'EstadoReserva',
     'EstadoDeposito',

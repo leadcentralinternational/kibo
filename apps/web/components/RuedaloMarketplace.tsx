@@ -4,7 +4,6 @@ import { useState, useMemo } from 'react';
 import Navbar from '@/components/Navbar';
 import HeroSearch from '@/components/HeroSearch';
 import VehicleGrid from '@/components/VehicleGrid';
-import HowItWorksSection from '@/components/HowItWorksSection';
 import HostSection from '@/components/HostSection';
 import Footer from '@/components/Footer';
 import VehicleBookingModal from '@/components/VehicleBookingModal';
@@ -124,8 +123,6 @@ export default function RuedaloMarketplace() {
           onSelectVehicle={(vehicle) => setSelectedVehicle(vehicle)}
           onClearFilters={handleClearFilters}
         />
-
-        <HowItWorksSection />
 
         <HostSection />
       </main>

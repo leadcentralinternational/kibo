@@ -29,8 +29,8 @@ export default function Footer() {
               />
             </Link>
             <p className="mt-3 text-sm text-[#64748B] leading-relaxed max-w-xs">
-              Alquiler de carros entre particulares con verificación de
-              identidad, pagos bajo custodia y reembolso garantizado.
+              Alquiler de carros entre particulares en Venezuela, directo con
+              sus dueños.
             </p>
           </div>
 

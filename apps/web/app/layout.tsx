@@ -24,18 +24,18 @@ export const dynamic = 'force-dynamic';
 export const metadata: Metadata = {
   title: 'RUEDALO — Alquiler de carros entre particulares',
   description:
-    'Alquila carros verificados directo de sus dueños. Sin filas, con pago protegido y depósito reembolsable.',
+    'Alquila carros verificados directo de sus dueños. Sin filas ni cargos ocultos.',
   openGraph: {
     title: 'RUEDALO — Alquiler de carros entre particulares',
     description:
-      'Alquila carros verificados directo de sus dueños. Sin filas, con pago protegido y depósito reembolsable.',
+      'Alquila carros verificados directo de sus dueños. Sin filas ni cargos ocultos.',
     type: 'website',
   },
   twitter: {
     card: 'summary_large_image',
     title: 'RUEDALO — Alquiler de carros entre particulares',
     description:
-      'Alquila carros verificados directo de sus dueños. Sin filas, con pago protegido y depósito reembolsable.',
+      'Alquila carros verificados directo de sus dueños. Sin filas ni cargos ocultos.',
   },
 };
 

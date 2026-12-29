@@ -65,7 +65,7 @@ export default function HeroSearch({
           </h1>
           <p className="mt-3 text-base sm:text-[17px] text-[#64748B] leading-relaxed max-w-2xl">
             Sin filas en agencias ni cargos ocultos. Reserva vehículos
-            verificados con pago en custodia y depósito reembolsable.
+            verificados directo con sus dueños.
           </p>
         </div>
 
@@ -249,9 +249,9 @@ export default function HeroSearch({
 
         {/* Quiet unboxed trust metadata line */}
         <div className="mt-3.5 flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-x-3 gap-y-1 text-xs sm:text-sm text-[#64748B]">
-          <span>Pago protegido por RUEDALO</span>
+          <span>Vehículos verificados</span>
           <span aria-hidden="true" className="hidden sm:inline">·</span>
-          <span>Depósito reembolsable en 48 h</span>
+          <span>Trato directo con dueños locales</span>
           <span aria-hidden="true" className="hidden sm:inline">·</span>
           <span>Entrega en aeropuerto o ciudad</span>
         </div>

@@ -49,8 +49,8 @@ export default function HostSection() {
               </h2>
               <p className="mt-3 text-base text-[#64748B] leading-relaxed">
                 Tú decides la tarifa y el calendario disponible. Recibes el 80%
-                neto de cada alquiler mientras RUEDALO gestiona la verificación,
-                cobros y custodia de garantía.
+                neto de cada alquiler mientras RUEDALO gestiona la verificación
+                y los cobros.
               </p>
 
               {/* Vehicle type selector */}

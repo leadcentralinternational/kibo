@@ -236,15 +236,13 @@ export default function Navbar() {
           <div className="max-w-[1200px] mx-auto flex items-center justify-between gap-3">
             <span className="inline-flex items-center gap-2 font-medium">
               <Wallet className="w-3.5 h-3.5 text-amber-700 shrink-0" aria-hidden="true" />
-              <span>
-                Tienes vehículos registrados: registra tu cuenta bancaria o Pago Móvil en tu perfil para recibir pagos.
-              </span>
+              <span>{t('profile.navBankBanner')}</span>
             </span>
             <Link
               href="/perfil?tab=datos"
               className="font-bold text-amber-900 underline underline-offset-2 whitespace-nowrap shrink-0 hover:text-amber-700"
             >
-              Registrar cuenta
+              {t('profile.navBankCta')}
             </Link>
           </div>
         </div>

@@ -33,6 +33,7 @@ import VehicleEditModal, {
 } from '@/components/VehicleEditModal';
 import { useNotifications } from '@/components/NotificationsProvider';
 import { useAuthStore } from '@/lib/use-auth-store';
+import { useTranslation } from '@/lib/LanguageContext';
 import {
   computeIdentityProgress,
   getInitials,
@@ -131,6 +132,7 @@ function getDefaultHostFieldsForMethod(
 }
 
 export default function ProfilePageClient() {
+  const { t } = useTranslation();
   const router = useRouter();
   const searchParams = useSearchParams();
   const {
@@ -627,28 +629,28 @@ export default function ProfilePageClient() {
                 <p className="mt-1 text-xs sm:text-sm text-[#64748B] flex flex-wrap items-center gap-x-2.5 gap-y-0.5">
                   <span>{user.email}</span>
                   <span aria-hidden="true">·</span>
-                  <span>Acceso con {getProviderLabel(user.provider)}</span>
+                  <span>{t('profile.accessWith')} {getProviderLabel(user.provider)}</span>
                   <span aria-hidden="true">·</span>
                   <span>
-                    Nivel 1 (Identidad):{' '}
+                    {t('profile.level1Short')}{' '}
                     {dbIdentityStatus === 'approved'
-                      ? 'Aprobado'
+                      ? t('profile.approved')
                       : dbIdentityStatus === 'rejected'
-                        ? 'Requiere ajuste'
+                        ? t('profile.needsAdjustment')
                         : dbIdentityStatus === 'pending_review'
-                          ? 'En revisión'
-                          : 'Pendiente'}
+                          ? t('profile.inReview')
+                          : t('profile.pending')}
                   </span>
                   <span aria-hidden="true">·</span>
                   <span>
-                    Nivel 2 (Conducción):{' '}
+                    {t('profile.level2Short')}{' '}
                     {dbDrivingStatus === 'approved'
-                      ? 'Aprobado'
+                      ? t('profile.approved')
                       : dbDrivingStatus === 'rejected'
-                        ? 'Requiere ajuste'
+                        ? t('profile.needsAdjustment')
                         : dbDrivingStatus === 'pending_review'
-                          ? 'En revisión'
-                          : 'Pendiente'}
+                          ? t('profile.inReview')
+                          : t('profile.pending')}
                   </span>
                 </p>
               </div>
@@ -663,7 +665,7 @@ export default function ProfilePageClient() {
               className="min-h-[42px] px-4 py-2 rounded-lg border border-[#CBD5E1] text-xs font-semibold text-[#0F1E36] hover:bg-[#F8FAFC] inline-flex items-center justify-center gap-2 self-start md:self-auto transition-colors whitespace-nowrap shrink-0"
             >
               <LogOut className="w-4 h-4 text-[#64748B]" aria-hidden="true" />
-              <span>Cerrar sesión</span>
+              <span>{t('profile.signOut')}</span>
             </button>
           </div>
 
@@ -673,10 +675,10 @@ export default function ProfilePageClient() {
               <CheckCircle2 className="w-5 h-5 text-emerald-700 shrink-0 mt-0.5" aria-hidden="true" />
               <div>
                 <p className="text-sm font-bold text-[#0F1E36]">
-                  ¡Felicidades! Validación completa (Nivel 1 y Nivel 2 aprobados).
+                  {t('profile.allApprovedTitle')}
                 </p>
                 <p className="text-xs text-[#475569] mt-0.5">
-                  Ya estás habilitado tanto para publicar tus vehículos como para alquilar en KIBO.
+                  {t('profile.allApprovedDesc')}
                 </p>
               </div>
             </div>
@@ -688,10 +690,10 @@ export default function ProfilePageClient() {
                 <CheckCircle2 className="w-5 h-5 text-[#0086A8] shrink-0 mt-0.5" aria-hidden="true" />
                 <div>
                   <p className="text-sm font-bold text-[#0F1E36]">
-                    ¡Nivel 1 (Identidad) aprobado! Ya puedes publicar tu vehículo.
+                    {t('profile.level1ApprovedTitle')}
                   </p>
                   <p className="text-xs text-[#64748B] mt-0.5">
-                    Cuando desees alquilar un carro, completa la Etapa 2 (Licencia y Certificado médico) abajo.
+                    {t('profile.level1ApprovedDesc')}
                   </p>
                 </div>
               </div>
@@ -699,7 +701,7 @@ export default function ProfilePageClient() {
                 href="/publicar"
                 className="min-h-[38px] px-4 py-2 rounded-lg bg-[#0F1E36] hover:bg-[#2B4C7E] text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 shrink-0"
               >
-                <span>Publicar mi carro</span>
+                <span>{t('profile.publishMyCar')}</span>
                 <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
               </Link>
             </div>
@@ -709,7 +711,7 @@ export default function ProfilePageClient() {
             <div className="mt-6 rounded-xl border border-[#CBD5E1] bg-[#F8FAFC] p-4 space-y-2">
               <div className="flex items-center gap-2 text-sm font-semibold text-[#2B4C7E]">
                 <Clock className="w-4 h-4 shrink-0" aria-hidden="true" />
-                <span>Archivos en espera de validación por un administrador</span>
+                <span>{t('profile.pendingFilesTitle')}</span>
               </div>
               <ul className="space-y-1 text-xs text-[#64748B]">
                 {pendingDbDocs.map((doc) => (
@@ -726,7 +728,7 @@ export default function ProfilePageClient() {
           {(dbIdentityStatus === 'rejected' || dbDrivingStatus === 'rejected' || rejectedDbDocs.length > 0) && (
             <div className="mt-6 rounded-xl border border-red-200 bg-red-50 p-4 text-xs text-red-700 space-y-1.5">
               <p className="font-bold text-red-800">
-                Documentos que requieren actualización:
+                {t('profile.rejectedFilesTitle')}
               </p>
               {rejectedDbDocs.length > 0 ? (
                 <ul className="list-disc pl-4 space-y-1">
@@ -761,7 +763,7 @@ export default function ProfilePageClient() {
             >
               <ShieldCheck className="w-4 h-4" aria-hidden="true" />
               <span>
-                Validación de identidad ({effectiveIdentityCompleted}/
+                {t('profile.tabIdentity')} ({effectiveIdentityCompleted}/
                 {identityProgress.total})
               </span>
             </button>
@@ -777,7 +779,7 @@ export default function ProfilePageClient() {
                 }`}
             >
               <Car className="w-4 h-4" aria-hidden="true" />
-              <span>Mis publicaciones ({myVehicles.length})</span>
+              <span>{t('profile.tabPublications')} ({myVehicles.length})</span>
             </button>
 
             <button
@@ -791,7 +793,7 @@ export default function ProfilePageClient() {
                 }`}
             >
               <Car className="w-4 h-4" aria-hidden="true" />
-              <span>Validación de carros ({myVehicles.length})</span>
+              <span>{t('profile.tabCars')} ({myVehicles.length})</span>
             </button>
 
             <button
@@ -805,7 +807,7 @@ export default function ProfilePageClient() {
                 }`}
             >
               <User className="w-4 h-4" aria-hidden="true" />
-              <span>Datos de cuenta</span>
+              <span>{t('profile.tabAccount')}</span>
             </button>
           </div>
 
@@ -819,10 +821,10 @@ export default function ProfilePageClient() {
                 <Wallet className="w-5 h-5 text-amber-700 shrink-0 mt-0.5" aria-hidden="true" />
                 <div>
                   <p className="text-sm font-bold text-amber-950">
-                    Registra tu cuenta bancaria o Pago Móvil
+                    {t('profile.bankBannerTitle')}
                   </p>
                   <p className="text-xs text-amber-800 mt-0.5">
-                    Ya tienes vehículos registrados. Para recibir tus pagos, agrega una cuenta bancaria (número de cuenta, cédula y banco) o Pago Móvil (teléfono, cédula y banco).
+                    {t('profile.bankBannerDesc')}
                   </p>
                 </div>
               </div>
@@ -831,7 +833,7 @@ export default function ProfilePageClient() {
                 onClick={() => setActiveTab('datos')}
                 className="min-h-[40px] px-4 py-2 rounded-xl bg-amber-900 hover:bg-amber-950 text-white text-xs font-semibold whitespace-nowrap shrink-0 transition-colors"
               >
-                Registrar ahora
+                {t('profile.bankBannerCta')}
               </button>
             </div>
           )}
@@ -1411,7 +1413,7 @@ export default function ProfilePageClient() {
                       htmlFor="prof-birth"
                       className="block text-xs font-medium text-[#0F1E36]"
                     >
-                      Fecha de nacimiento (mín. 21 años)
+                      {t('profile.birthDateLabel')}
                     </label>
                     <input
                       id="prof-birth"
@@ -1430,7 +1432,7 @@ export default function ProfilePageClient() {
                       htmlFor="prof-doc-type"
                       className="block text-xs font-medium text-[#0F1E36]"
                     >
-                      Tipo de documento
+                      {t('profile.docTypeLabel')}
                     </label>
                     <select
                       id="prof-doc-type"
@@ -1452,7 +1454,7 @@ export default function ProfilePageClient() {
                       htmlFor="prof-doc-number"
                       className="block text-xs font-medium text-[#0F1E36]"
                     >
-                      Número de Cédula / Pasaporte
+                      {t('profile.docNumberLabel')}
                     </label>
                     <input
                       id="prof-doc-number"
@@ -1473,7 +1475,7 @@ export default function ProfilePageClient() {
                     type="submit"
                     className="min-h-[44px] px-6 py-2.5 rounded-xl bg-[#0F1E36] hover:bg-[#2B4C7E] text-white text-sm font-semibold transition-colors"
                   >
-                    Guardar cambios
+                    {t('profile.saveChanges')}
                   </button>
                 </div>
               </form>
@@ -1485,16 +1487,15 @@ export default function ProfilePageClient() {
                   <div>
                     <h2 className="font-display text-lg font-bold text-[#0F1E36] flex items-center gap-2">
                       <Wallet className="w-5 h-5 text-[#0086A8]" aria-hidden="true" />
-                      <span>Método de cobro para anfitrión</span>
+                      <span>{t('profile.payoutTitle')}</span>
                     </h2>
                     <p className="text-xs text-[#64748B] mt-0.5">
-                      Selecciona uno de los métodos aceptados por KIBO y carga tus datos para
-                      recibir las liquidaciones automáticas al finalizar cada viaje.
+                      {t('profile.payoutDesc')}
                     </p>
                   </div>
                   {savedPayoutMethod && (
                     <span className="px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold">
-                      Configurado: {savedPayoutMethod.method_name}
+                      {t('profile.payoutConfigured')} {savedPayoutMethod.method_name}
                     </span>
                   )}
                 </div>
@@ -1502,7 +1503,7 @@ export default function ProfilePageClient() {
                 {savedPayoutMethod && (
                   <div className="rounded-xl border border-[#CBD5E1] bg-[#F8FAFC] p-4 space-y-1.5 text-xs">
                     <p className="font-semibold text-[#0F1E36]">
-                      Cuenta receptora guardada ({savedPayoutMethod.method_name})
+                      {t('profile.payoutSavedTitle')} ({savedPayoutMethod.method_name})
                     </p>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
                       {(savedPayoutMethod.fields ?? []).map((f, idx) => (
@@ -1585,7 +1586,7 @@ export default function ProfilePageClient() {
                         htmlFor="host-payout-method-select"
                         className="block text-xs font-medium text-[#0F1E36]"
                       >
-                        Tipo de método habilitado por KIBO
+                        {t('profile.payoutMethodLabel')}
                       </label>
                       <select
                         id="host-payout-method-select"
@@ -1630,7 +1631,7 @@ export default function ProfilePageClient() {
                     <div className="space-y-2.5">
                       <div className="flex items-center justify-between gap-2">
                         <span className="text-xs font-medium text-[#0F1E36]">
-                          Datos de tu cuenta receptora ({selectedPayoutMethodName})
+                          {t('profile.payoutFieldsTitle')} ({selectedPayoutMethodName})
                         </span>
                         <button
                           type="button"
@@ -1640,7 +1641,7 @@ export default function ProfilePageClient() {
                           className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-[#F1F5F9] hover:bg-[#E2E8F0] text-xs font-semibold text-[#0F1E36] transition-colors"
                         >
                           <Plus className="w-3.5 h-3.5" aria-hidden="true" />
-                          <span>Agregar campo</span>
+                          <span>{t('profile.payoutAddField')}</span>
                         </button>
                       </div>
 
@@ -1711,10 +1712,7 @@ export default function ProfilePageClient() {
                         className="rounded-xl bg-[#F0FDFA] border border-[#00B4D8]/40 px-4 py-3 text-xs font-medium text-[#0F1E36] flex items-center gap-2"
                       >
                         <CheckCircle2 className="w-4 h-4 text-[#0086A8]" aria-hidden="true" />
-                        <span>
-                          Método de cobro guardado. Finanzas utilizará estos datos cuando finalices
-                          tus viajes.
-                        </span>
+                        <span>{t('profile.payoutSavedMsg')}</span>
                       </div>
                     )}
 
@@ -1724,7 +1722,9 @@ export default function ProfilePageClient() {
                         disabled={payoutSaving}
                         className="min-h-[44px] px-6 py-2.5 rounded-xl bg-[#00B4D8] hover:bg-[#00A2C4] disabled:opacity-60 text-[#0F1E36] text-sm font-semibold transition-colors"
                       >
-                        {payoutSaving ? 'Guardando...' : 'Guardar método de cobro'}
+                        {payoutSaving
+                          ? t('profile.payoutSavingBtn')
+                          : t('profile.payoutSaveBtn')}
                       </button>
                     </div>
                   </form>

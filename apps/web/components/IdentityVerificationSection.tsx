@@ -6,6 +6,7 @@ import { createBrowserSupabaseClient } from '@kibo/db';
 import { calculateAgeFromIsoDate, getLocalTodayIso } from '@kibo/types';
 import { uploadPrivateKycDocument } from '@/lib/storage-client';
 import { ALL_COUNTRIES } from '@/lib/countries';
+import { useTranslation } from '@/lib/LanguageContext';
 import LiveSelfieCapture from '@/components/LiveSelfieCapture';
 import {
   CheckCircle2,
@@ -143,6 +144,7 @@ export default function IdentityVerificationSection({
   onSubmitLicense,
   onSubmitMedicalCert,
 }: IdentityVerificationSectionProps) {
+  const { t } = useTranslation();
   const todayISO = getLocalTodayIso();
   const [submittingStep, setSubmittingStep] = useState<
     'document' | 'selfie' | 'license' | 'medical' | null
@@ -690,20 +692,20 @@ export default function IdentityVerificationSection({
           <div className="flex items-start justify-between gap-2">
             <div>
               <p className="text-[11px] font-bold uppercase tracking-wider text-[#0086A8]">
-                Etapa 1 · Nivel 1 (Anfitrión)
+                {t('kyc.stage1Badge')}
               </p>
               <h2 className="font-display text-base font-bold text-[#0F1E36] mt-0.5">
-                Validación de Identidad
+                {t('kyc.stage1Title')}
               </h2>
               <p className="text-xs text-[#64748B] mt-0.5">
-                Solo Cédula/Pasaporte + Selfie en vivo. <strong>Habilita publicar vehículos</strong>.
+                {t('kyc.stage1Desc')}
               </p>
             </div>
             <StageStatusBadge status={dbIdentityStatus} />
           </div>
           <div className="space-y-1">
             <div className="flex justify-between text-[11px] font-semibold text-[#0F1E36] tabular-nums">
-              <span>{level1Done} de 2 requisitos enviados</span>
+              <span>{t('kyc.reqProgress', { done: level1Done, total: 2 })}</span>
               <span>{level1Approved ? '100%' : `${level1Percent}%`}</span>
             </div>
             <div className="h-2 rounded-full bg-[#F1F5F9] overflow-hidden">
@@ -721,7 +723,7 @@ export default function IdentityVerificationSection({
               className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0086A8] hover:text-[#0F1E36]"
             >
               <Car className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>Ya puedes publicar tu vehículo</span>
+              <span>{t('kyc.canPublishLink')}</span>
               <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
             </Link>
           )}
@@ -731,21 +733,20 @@ export default function IdentityVerificationSection({
           <div className="flex items-start justify-between gap-2">
             <div>
               <p className="text-[11px] font-bold uppercase tracking-wider text-[#2B4C7E]">
-                Etapa 2 · Nivel 2 (Conductor)
+                {t('kyc.stage2Badge')}
               </p>
               <h2 className="font-display text-base font-bold text-[#0F1E36] mt-0.5">
-                Validación de Conducción
+                {t('kyc.stage2Title')}
               </h2>
               <p className="text-xs text-[#64748B] mt-0.5">
-                Licencia (ambos lados) + Certificado médico vial.{' '}
-                <strong>Habilita alquilar vehículos</strong>.
+                {t('kyc.stage2Desc')}
               </p>
             </div>
             <StageStatusBadge status={dbDrivingStatus} />
           </div>
           <div className="space-y-1">
             <div className="flex justify-between text-[11px] font-semibold text-[#0F1E36] tabular-nums">
-              <span>{level2Done} de 2 requisitos enviados</span>
+              <span>{t('kyc.reqProgress', { done: level2Done, total: 2 })}</span>
               <span>{level2Approved ? '100%' : `${level2Percent}%`}</span>
             </div>
             <div className="h-2 rounded-full bg-[#F1F5F9] overflow-hidden">
@@ -820,7 +821,7 @@ export default function IdentityVerificationSection({
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div>
               <label htmlFor="id-first-name" className="block text-xs font-medium text-[#0F1E36]">
-                Nombres
+                {t('kyc.firstName')}
               </label>
               <input
                 id="id-first-name"
@@ -838,7 +839,7 @@ export default function IdentityVerificationSection({
 
             <div>
               <label htmlFor="id-last-name" className="block text-xs font-medium text-[#0F1E36]">
-                Apellidos
+                {t('kyc.lastName')}
               </label>
               <input
                 id="id-last-name"
@@ -856,7 +857,7 @@ export default function IdentityVerificationSection({
 
             <div>
               <label htmlFor="id-birth-date" className="block text-xs font-medium text-[#0F1E36]">
-                Fecha de nacimiento (mín. 21 años)
+                {t('kyc.birthDate')}
               </label>
               <input
                 id="id-birth-date"
@@ -875,7 +876,7 @@ export default function IdentityVerificationSection({
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div>
               <label htmlFor="id-doc-type" className="block text-xs font-medium text-[#0F1E36]">
-                Tipo de documento
+                {t('kyc.docType')}
               </label>
               <select
                 id="id-doc-type"
@@ -884,14 +885,14 @@ export default function IdentityVerificationSection({
                 onChange={(e) => setDocType(e.target.value as 'Cédula' | 'Pasaporte')}
                 className="mt-1.5 w-full min-h-[42px] px-3 py-2 text-sm text-[#0F1E36] bg-white border border-[#CBD5E1] rounded-lg focus:outline-none focus:border-[#2B4C7E] disabled:bg-[#F8FAFC] disabled:text-[#64748B]"
               >
-                <option value="Cédula">Cédula de identidad</option>
-                <option value="Pasaporte">Pasaporte</option>
+                <option value="Cédula">{t('kyc.docNationalId')}</option>
+                <option value="Pasaporte">{t('kyc.docPassport')}</option>
               </select>
             </div>
 
             <div>
               <label htmlFor="id-doc-number" className="block text-xs font-medium text-[#0F1E36]">
-                Número de documento
+                {t('kyc.docNumber')}
               </label>
               <input
                 id="id-doc-number"
@@ -909,7 +910,7 @@ export default function IdentityVerificationSection({
 
             <div>
               <label htmlFor="id-doc-expiry" className="block text-xs font-medium text-[#0F1E36]">
-                Fecha de vencimiento
+                {t('kyc.expiryDate')}
               </label>
               <input
                 id="id-doc-expiry"
@@ -937,7 +938,7 @@ export default function IdentityVerificationSection({
                 }`}
               >
                 <Upload className="w-4 h-4 text-[#2B4C7E]" aria-hidden="true" />
-                <span>{docFile ? `Archivo: ${docFile}` : 'Adjuntar foto o PDF del documento'}</span>
+                <span>{docFile ? docFile : t('kyc.uploadDoc')}</span>
               </label>
               <input
                 id="id-doc-file"
@@ -1017,11 +1018,8 @@ export default function IdentityVerificationSection({
 
           {requiresIdentityDocFirst && !isSelfieLocked && (
             <div className="rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-xs text-amber-800">
-              <p className="font-semibold">Paso 01 requerido:</p>
-              <p className="mt-0.5">
-                Completa y envía primero tus datos personales y documento de identidad (Cédula o
-                Pasaporte) en el Paso 01 para habilitar el envío de tu selfie en vivo.
-              </p>
+              <p className="font-semibold">{t('kyc.step1RequiredTitle')}</p>
+              <p className="mt-0.5">{t('kyc.step1RequiredDesc')}</p>
             </div>
           )}
 
@@ -1056,14 +1054,14 @@ export default function IdentityVerificationSection({
               }`}
             >
               {submittingStep === 'selfie'
-                ? 'Enviando selfie...'
+                ? t('kyc.sendingSelfie')
                 : selfieStatus === 'verificado'
-                  ? 'Aprobado'
+                  ? t('profile.approved')
                   : selfieStatus === 'en_revision'
-                    ? 'Enviado (en revisión)'
+                    ? t('kyc.sentInReview')
                     : isSelfieRejected
-                      ? 'Reenviar selfie en vivo'
-                      : 'Enviar selfie en vivo'}
+                      ? t('kyc.resendSelfie')
+                      : t('kyc.sendSelfie')}
             </button>
           </div>
         </form>
@@ -1078,11 +1076,10 @@ export default function IdentityVerificationSection({
             <CreditCard className="w-5 h-5 text-[#2B4C7E]" aria-hidden="true" />
             <div>
               <h3 className="font-display text-lg font-bold text-[#0F1E36]">
-                Etapa 2 — Validación de Conducción (Nivel 2)
+                {t('kyc.stage2SectionTitle')}
               </h3>
               <p className="text-xs text-[#64748B]">
-                Requerida únicamente para <strong>alquilar y reservar vehículos</strong>. Si solo
-                deseas publicar como anfitrión, no necesitas completarla.
+                {t('kyc.stage2SectionDesc')}
               </p>
             </div>
           </div>
@@ -1103,11 +1100,10 @@ export default function IdentityVerificationSection({
               </div>
               <div>
                 <h4 className="font-display text-base font-bold text-[#0F1E36]">
-                  03. Licencia de conducir vigente (Frontal y Reverso)
+                  {t('kyc.licTitle')}
                 </h4>
                 <p className="text-xs text-[#64748B] mt-0.5">
-                  Adjunta <strong>ambos lados</strong> en formato de imagen (JPG, PNG o WebP).{' '}
-                  <strong>No se aceptan archivos PDF.</strong>
+                  {t('kyc.licDesc')}
                 </p>
               </div>
             </div>
@@ -1135,7 +1131,7 @@ export default function IdentityVerificationSection({
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div>
               <label htmlFor="lic-number" className="block text-xs font-medium text-[#0F1E36]">
-                Número de licencia
+                {t('kyc.licNumber')}
               </label>
               <input
                 id="lic-number"
@@ -1153,7 +1149,7 @@ export default function IdentityVerificationSection({
 
             <div>
               <label htmlFor="lic-grade" className="block text-xs font-medium text-[#0F1E36]">
-                Grado / Tipo
+                {t('kyc.licGrade')}
               </label>
               <select
                 id="lic-grade"
@@ -1169,7 +1165,7 @@ export default function IdentityVerificationSection({
                 <option value="3er grado">3er grado (Particular)</option>
                 <option value="4to grado">4to grado</option>
                 <option value="5to grado">5to grado</option>
-                <option value="Internacional">Licencia internacional</option>
+                <option value="Internacional">{t('kyc.licInternational')}</option>
               </select>
             </div>
 
@@ -1179,7 +1175,7 @@ export default function IdentityVerificationSection({
                   htmlFor="lic-country"
                   className="block text-xs font-medium text-[#0F1E36]"
                 >
-                  País de emisión (Licencia internacional · Certificado médico no obligatorio)
+                  {t('kyc.licCountry')}
                 </label>
                 <select
                   id="lic-country"
@@ -1188,7 +1184,7 @@ export default function IdentityVerificationSection({
                   onChange={(e) => setLicCountry(e.target.value)}
                   className="mt-1.5 w-full min-h-[42px] px-3 py-2 text-sm text-[#0F1E36] bg-white border border-[#CBD5E1] rounded-lg focus:outline-none focus:border-[#2B4C7E] disabled:bg-[#F8FAFC] disabled:text-[#64748B]"
                 >
-                  <option value="">Selecciona un país...</option>
+                  <option value="">{t('kyc.licCountryPlaceholder')}</option>
                   {ALL_COUNTRIES.map((countryName) => (
                     <option key={countryName} value={countryName}>
                       {countryName}
@@ -1226,7 +1222,7 @@ export default function IdentityVerificationSection({
             {/* Frontal */}
             <div className="space-y-1.5">
               <div className="flex items-center justify-between gap-2 text-xs">
-                <span className="font-medium text-[#0F1E36]">Foto Frontal (solo imagen)</span>
+                <span className="font-medium text-[#0F1E36]">{t('kyc.licFront')}</span>
                 <StatusIndicator status={licFrontStatus} />
               </div>
               <label
@@ -1239,7 +1235,7 @@ export default function IdentityVerificationSection({
               >
                 <Upload className="w-4 h-4 text-[#2B4C7E] shrink-0" aria-hidden="true" />
                 <span className="truncate">
-                  {licFrontFile ? `Frontal: ${licFrontFile}` : 'Subir foto frontal (JPG, PNG, WebP)'}
+                  {licFrontFile ? licFrontFile : t('kyc.uploadFront')}
                 </span>
               </label>
               <input
@@ -1276,7 +1272,7 @@ export default function IdentityVerificationSection({
             {/* Reverso */}
             <div className="space-y-1.5">
               <div className="flex items-center justify-between gap-2 text-xs">
-                <span className="font-medium text-[#0F1E36]">Foto Reverso (solo imagen)</span>
+                <span className="font-medium text-[#0F1E36]">{t('kyc.licBack')}</span>
                 <StatusIndicator status={licBackStatus} />
               </div>
               <label
@@ -1289,7 +1285,7 @@ export default function IdentityVerificationSection({
               >
                 <Upload className="w-4 h-4 text-[#2B4C7E] shrink-0" aria-hidden="true" />
                 <span className="truncate">
-                  {licBackFile ? `Reverso: ${licBackFile}` : 'Subir foto reverso (JPG, PNG, WebP)'}
+                  {licBackFile ? licBackFile : t('kyc.uploadBack')}
                 </span>
               </label>
               <input
@@ -1337,14 +1333,14 @@ export default function IdentityVerificationSection({
               }`}
             >
               {submittingStep === 'license'
-                ? 'Enviando...'
+                ? t('kyc.sending')
                 : licCombinedStatus === 'verificado'
-                  ? 'Aprobado'
+                  ? t('profile.approved')
                   : isLicAllLocked
-                    ? 'Enviado (en revisión)'
+                    ? t('kyc.sentInReview')
                     : isLicFrontRejected || isLicBackRejected
-                      ? 'Reenviar licencia'
-                      : 'Enviar licencia (ambos lados)'}
+                      ? t('kyc.resendLicense')
+                      : t('kyc.sendLicense')}
             </button>
           </div>
         </form>
@@ -1364,10 +1360,10 @@ export default function IdentityVerificationSection({
               </div>
               <div>
                 <h4 className="font-display text-base font-bold text-[#0F1E36]">
-                  04. Certificado médico vial vigente
+                  {t('kyc.medTitle')}
                 </h4>
                 <p className="text-xs text-[#64748B] mt-0.5">
-                  Requisito vial vigente para habilitar el alquiler de vehículos.
+                  {t('kyc.medDesc')}
                 </p>
               </div>
             </div>
@@ -1386,7 +1382,7 @@ export default function IdentityVerificationSection({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label htmlFor="med-number" className="block text-xs font-medium text-[#0F1E36]">
-                Número de certificado médico
+                {t('kyc.medNumber')}
               </label>
               <input
                 id="med-number"
@@ -1467,14 +1463,14 @@ export default function IdentityVerificationSection({
               }`}
             >
               {submittingStep === 'medical'
-                ? 'Enviando...'
+                ? t('kyc.sending')
                 : medStatus === 'verificado'
-                  ? 'Aprobado'
+                  ? t('profile.approved')
                   : medStatus === 'en_revision'
-                    ? 'Enviado (en revisión)'
+                    ? t('kyc.sentInReview')
                     : isMedRejected
-                      ? 'Reenviar certificado'
-                      : 'Enviar certificado médico'}
+                      ? t('kyc.resendMedical')
+                      : t('kyc.sendMedical')}
             </button>
           </div>
         </form>

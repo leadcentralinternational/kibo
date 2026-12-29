@@ -6,69 +6,34 @@ import {
   MARGARITA_COAST_PATH,
   MARGARITA_HUBS,
   MARGARITA_PRIMARY_ROADS,
+  MARGARITA_ROAD_ROUTES,
   MARGARITA_SECONDARY_ROADS,
 } from '@/lib/margarita-gis';
 
 const VENEZUELA_CITIES = [
   'Caracas',
-  'Isla de Margarita',
-  'Aeropuerto Maiquetía',
+  'Margarita Island',
+  'Maiquetía Airport',
   'Lechería',
   'Valencia',
   'El Tigre',
   'Maturín',
 ];
 
-const MARGARITA_ROUTES: [number, number][] = [
-  [0, 1], // Aeropuerto Santiago Mariño -> Porlamar
-  [1, 2], // Porlamar -> Pampatar
-  [2, 3], // Pampatar -> La Asunción
-  [3, 5], // La Asunción -> Playa El Agua
-  [5, 4], // Playa El Agua -> Juan Griego
-  [4, 0], // Juan Griego -> Aeropuerto Santiago Mariño
-];
-
-function buildCurvedRoute(
-  x1: number,
-  y1: number,
-  x2: number,
-  y2: number
-): { d: string; approxLength: number } {
-  const mx = (x1 + x2) / 2;
-  const my = (y1 + y2) / 2;
-  const dx = x2 - x1;
-  const dy = y2 - y1;
-  const dist = Math.hypot(dx, dy) || 1;
-  const arcOffset = Math.min(52, Math.max(22, dist * 0.2));
-  const nx = -dy / dist;
-  const ny = dx / dist;
-  const cx = mx + nx * arcOffset;
-  const cy = my + ny * arcOffset;
-  return {
-    d: `M ${x1} ${y1} Q ${cx.toFixed(1)} ${cy.toFixed(1)} ${x2} ${y2}`,
-    approxLength: dist * 1.18,
-  };
-}
-
 export default function ComingSoonView() {
   const [step, setStep] = useState(0);
 
   useEffect(() => {
     const timer = setInterval(() => {
-      setStep((prev) => (prev + 1) % MARGARITA_ROUTES.length);
+      setStep((prev) => (prev + 1) % MARGARITA_ROAD_ROUTES.length);
     }, 10000);
     return () => clearInterval(timer);
   }, []);
 
-  const [fromIdx, toIdx] = MARGARITA_ROUTES[step];
+  const activeRoute = MARGARITA_ROAD_ROUTES[step];
+  const { fromIdx, toIdx } = activeRoute;
   const fromHub = MARGARITA_HUBS[fromIdx];
   const toHub = MARGARITA_HUBS[toIdx];
-  const activeRoute = buildCurvedRoute(
-    fromHub.x,
-    fromHub.y,
-    toHub.x,
-    toHub.y
-  );
   const activeCityIndex = step % VENEZUELA_CITIES.length;
 
   return (
@@ -180,19 +145,20 @@ export default function ComingSoonView() {
               />
             </circle>
 
-            {/* Curved animated route connecting origin -> destination */}
+            {/* Road-following animated route connecting origin -> destination */}
             <path
               d={activeRoute.d}
               fill="none"
               stroke="#05D69E"
-              strokeWidth="3"
+              strokeWidth="3.2"
               strokeLinecap="round"
-              strokeDasharray={activeRoute.approxLength}
-              strokeDashoffset={activeRoute.approxLength}
+              strokeLinejoin="round"
+              strokeDasharray={activeRoute.length}
+              strokeDashoffset={activeRoute.length}
             >
               <animate
                 attributeName="stroke-dashoffset"
-                values={`${activeRoute.approxLength};0;0`}
+                values={`${activeRoute.length};0;0`}
                 keyTimes="0;0.55;1"
                 dur="9.8s"
                 fill="freeze"
@@ -254,7 +220,7 @@ export default function ComingSoonView() {
         </span>
         <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#0F1E36] text-white font-semibold shadow-2xs">
           <span className="w-2 h-2 rounded-full bg-[#05D69E] animate-pulse" />
-          Próximamente en Venezuela
+          Launching Soon in Venezuela
         </span>
       </header>
 
@@ -301,7 +267,7 @@ export default function ComingSoonView() {
             })}
           </div>
           <p className="text-xs font-medium text-[#64748B] whitespace-nowrap">
-            Ruta en mapa:{' '}
+            Active route:{' '}
             <span className="font-bold text-[#0F1E36]">{fromHub.name}</span>{' '}
             <span className="text-[#05D69E] font-bold">→</span>{' '}
             <span className="font-bold text-[#0F1E36]">{toHub.name}</span>

@@ -94,14 +94,14 @@ function AdminLoginContent() {
   return (
     <main className="min-h-screen grid place-items-center bg-[#F8FAFC] text-[#0F1E36] px-4 py-10">
       <div className="w-full max-w-[420px] bg-white border border-[#E2E8F0] rounded-2xl p-7 sm:p-8 shadow-sm">
-        <div className="flex items-center justify-between gap-3 mb-6">
+        <div className="flex flex-col items-center text-center gap-3 mb-7">
           <Image
             src="/brand/kibo-logo-light.svg"
             alt="KIBO"
-            width={132}
-            height={30}
+            width={220}
+            height={110}
             priority
-            className="h-7 w-auto object-contain"
+            className="h-20 w-auto object-contain mx-auto"
           />
           <span className="inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1 rounded-full bg-[#F1F5F9] text-[#2B4C7E]">
             <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />

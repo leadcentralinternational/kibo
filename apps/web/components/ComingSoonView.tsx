@@ -63,9 +63,9 @@ export default function ComingSoonView() {
         className="pointer-events-none absolute inset-0 flex items-center justify-center"
       >
         <svg
-          viewBox="60 30 1080 840"
-          preserveAspectRatio="xMidYMid slice"
-          className="h-full w-full"
+          viewBox="360 20 820 800"
+          preserveAspectRatio="xMidYMid meet"
+          className="h-full w-full sm:scale-125"
         >
           <defs>
             <filter id="kibo-glow" x="-30%" y="-30%" width="160%" height="160%">
@@ -250,17 +250,17 @@ export default function ComingSoonView() {
 
       {/* Centered Circular Navy KIBO Badge */}
       <section className="relative z-10 flex-1 flex flex-col items-center justify-center px-6 py-6 text-center">
-        <div className="rounded-full aspect-square w-[310px] sm:w-[390px] bg-[#0F1E36]/92 backdrop-blur-md border-2 border-[#05D69E]/45 p-8 sm:p-11 shadow-[0_0_90px_-10px_rgba(5,214,158,0.22),0_28px_80px_-16px_rgba(0,0,0,0.65)] flex flex-col items-center justify-center">
+        <div className="rounded-full aspect-square w-[240px] sm:w-[390px] bg-[#0F1E36]/92 backdrop-blur-md border-2 border-[#05D69E]/45 p-6 sm:p-11 shadow-[0_0_90px_-10px_rgba(5,214,158,0.22),0_28px_80px_-16px_rgba(0,0,0,0.65)] flex flex-col items-center justify-center">
           <Image
             src="/brand/kibo-logo-dark.svg"
             alt="KIBO"
             width={320}
             height={160}
             priority
-            className="h-28 sm:h-36 w-auto mx-auto object-contain"
+            className="h-20 sm:h-36 w-auto mx-auto object-contain"
           />
 
-          <div className="mt-6 inline-flex items-center gap-2.5 rounded-full bg-[#05D69E] text-[#0F1E36] px-6 py-2 text-sm sm:text-base font-extrabold tracking-widest uppercase">
+          <div className="mt-4 sm:mt-6 inline-flex items-center gap-2.5 rounded-full bg-[#05D69E] text-[#0F1E36] px-4 py-1.5 sm:px-6 sm:py-2 text-xs sm:text-base font-extrabold tracking-widest uppercase">
             <span className="w-2 h-2 rounded-full bg-[#0F1E36]" />
             Coming Soon
           </div>

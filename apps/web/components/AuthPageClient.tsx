@@ -14,8 +14,6 @@ import {
   IdCard,
   Chrome,
   ArrowRight,
-  Building2,
-  Upload,
 } from 'lucide-react';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
@@ -76,14 +74,6 @@ export default function AuthPageClient({ mode }: AuthPageClientProps) {
   const [regPassword, setRegPassword] = useState('');
   const [regConfirm, setRegConfirm] = useState('');
 
-  // Corporate registration state (Persona Jurídica)
-  const [isCorporate, setIsCorporate] = useState(false);
-  const [companyName, setCompanyName] = useState('');
-  const [companyRif, setCompanyRif] = useState('');
-  const [companyAddress, setCompanyAddress] = useState('');
-  const [actaFile, setActaFile] = useState<File | null>(null);
-  const [rifFile, setRifFile] = useState<File | null>(null);
-
   const [errors, setErrors] = useState<Record<string, string>>({});
 
   const handleGoogleSignIn = async () => {
@@ -141,18 +131,6 @@ export default function AuthPageClient({ mode }: AuthPageClientProps) {
       password: regPassword,
       confirmPassword: regConfirm,
     });
-    if (isCorporate) {
-      if (
-        companyName.trim().length < 3 ||
-        companyRif.trim().length < 6 ||
-        companyAddress.trim().length < 8
-      ) {
-        validationErrors.company = t('auth.corporateErrorRequired');
-      }
-      if (!actaFile || !rifFile) {
-        validationErrors.companyDocs = t('auth.corporateErrorDocs');
-      }
-    }
     if (Object.keys(validationErrors).length > 0) {
       setErrors(validationErrors);
       return;
@@ -167,26 +145,6 @@ export default function AuthPageClient({ mode }: AuthPageClientProps) {
         password: regPassword,
         role: regRole,
       });
-
-      if (isCorporate && data.user?.id && actaFile && rifFile) {
-        const fd = new FormData();
-        fd.append('ownerId', data.user.id);
-        fd.append('businessName', companyName.trim());
-        fd.append('rif', companyRif.trim().toUpperCase());
-        fd.append('address', companyAddress.trim());
-        fd.append('actaFile', actaFile);
-        fd.append('rifFile', rifFile);
-        const compRes = await fetch('/api/companies/register', {
-          method: 'POST',
-          body: fd,
-        });
-        if (!compRes.ok) {
-          const compErr = (await compRes.json().catch(() => ({}))) as {
-            error?: string;
-          };
-          throw new Error(compErr.error || 'No se pudo registrar la empresa.');
-        }
-      }
 
       if (data.session) {
         router.push('/perfil');
@@ -448,134 +406,6 @@ export default function AuthPageClient({ mode }: AuthPageClientProps) {
                         noValidate
                         className="space-y-4"
                       >
-                        {/* Corporate / Persona Jurídica registration */}
-                        <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-4 space-y-4">
-                          <label className="flex items-center gap-2.5 cursor-pointer text-xs sm:text-sm font-semibold text-[#0F1E36]">
-                            <input
-                              type="checkbox"
-                              checked={isCorporate}
-                              onChange={(e) => setIsCorporate(e.target.checked)}
-                              className="w-4 h-4 rounded border-[#CBD5E1] accent-[#0F1E36]"
-                            />
-                            <Building2 className="w-4 h-4 text-[#2B4C7E] shrink-0" aria-hidden="true" />
-                            <span>{t('auth.corporateToggle')}</span>
-                          </label>
-
-                          {isCorporate && (
-                            <div className="space-y-3 pt-2 border-t border-[#E2E8F0]">
-                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                <div>
-                                  <label
-                                    htmlFor="corp-name"
-                                    className="block text-xs font-medium text-[#0F1E36]"
-                                  >
-                                    {t('auth.corporateNameLabel')}
-                                  </label>
-                                  <input
-                                    id="corp-name"
-                                    type="text"
-                                    value={companyName}
-                                    onChange={(e) => setCompanyName(e.target.value)}
-                                    placeholder={t('auth.corporateNamePlaceholder')}
-                                    className="mt-1 w-full min-h-[42px] px-3 py-2 text-sm text-[#0F1E36] bg-white border border-[#CBD5E1] rounded-lg focus:outline-none focus:border-[#2B4C7E]"
-                                  />
-                                </div>
-                                <div>
-                                  <label
-                                    htmlFor="corp-rif"
-                                    className="block text-xs font-medium text-[#0F1E36]"
-                                  >
-                                    {t('auth.corporateRifLabel')}
-                                  </label>
-                                  <input
-                                    id="corp-rif"
-                                    type="text"
-                                    value={companyRif}
-                                    onChange={(e) => setCompanyRif(e.target.value)}
-                                    placeholder={t('auth.corporateRifPlaceholder')}
-                                    className="mt-1 w-full min-h-[42px] px-3 py-2 text-sm text-[#0F1E36] bg-white border border-[#CBD5E1] rounded-lg focus:outline-none focus:border-[#2B4C7E]"
-                                  />
-                                </div>
-                              </div>
-
-                              <div>
-                                <label
-                                  htmlFor="corp-address"
-                                  className="block text-xs font-medium text-[#0F1E36]"
-                                >
-                                  {t('auth.corporateAddressLabel')}
-                                </label>
-                                <input
-                                  id="corp-address"
-                                  type="text"
-                                  value={companyAddress}
-                                  onChange={(e) => setCompanyAddress(e.target.value)}
-                                  placeholder={t('auth.corporateAddressPlaceholder')}
-                                  className="mt-1 w-full min-h-[42px] px-3 py-2 text-sm text-[#0F1E36] bg-white border border-[#CBD5E1] rounded-lg focus:outline-none focus:border-[#2B4C7E]"
-                                />
-                              </div>
-
-                              {errors.company && (
-                                <p role="alert" className="text-xs text-red-700">
-                                  {errors.company}
-                                </p>
-                              )}
-
-                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-                                <div>
-                                  <span className="block text-xs font-medium text-[#0F1E36] mb-1">
-                                    {t('auth.corporateActaLabel')}
-                                  </span>
-                                  <label
-                                    htmlFor="corp-acta-file"
-                                    className="flex items-center gap-2 min-h-[42px] px-3 py-2 rounded-lg border border-dashed border-[#CBD5E1] bg-white hover:border-[#2B4C7E] text-xs font-medium text-[#0F1E36] cursor-pointer"
-                                  >
-                                    <Upload className="w-3.5 h-3.5 text-[#2B4C7E] shrink-0" aria-hidden="true" />
-                                    <span className="truncate">
-                                      {actaFile ? actaFile.name : t('auth.corporateUploadBtn')}
-                                    </span>
-                                  </label>
-                                  <input
-                                    id="corp-acta-file"
-                                    type="file"
-                                    accept=".pdf,image/jpeg,image/png,image/webp"
-                                    onChange={(e) => setActaFile(e.target.files?.[0] ?? null)}
-                                    className="sr-only"
-                                  />
-                                </div>
-
-                                <div>
-                                  <span className="block text-xs font-medium text-[#0F1E36] mb-1">
-                                    {t('auth.corporateRifDocLabel')}
-                                  </span>
-                                  <label
-                                    htmlFor="corp-rif-file"
-                                    className="flex items-center gap-2 min-h-[42px] px-3 py-2 rounded-lg border border-dashed border-[#CBD5E1] bg-white hover:border-[#2B4C7E] text-xs font-medium text-[#0F1E36] cursor-pointer"
-                                  >
-                                    <Upload className="w-3.5 h-3.5 text-[#2B4C7E] shrink-0" aria-hidden="true" />
-                                    <span className="truncate">
-                                      {rifFile ? rifFile.name : t('auth.corporateUploadBtn')}
-                                    </span>
-                                  </label>
-                                  <input
-                                    id="corp-rif-file"
-                                    type="file"
-                                    accept=".pdf,image/jpeg,image/png,image/webp"
-                                    onChange={(e) => setRifFile(e.target.files?.[0] ?? null)}
-                                    className="sr-only"
-                                  />
-                                </div>
-                              </div>
-
-                              {errors.companyDocs && (
-                                <p role="alert" className="text-xs text-red-700">
-                                  {errors.companyDocs}
-                                </p>
-                              )}
-                            </div>
-                          )}
-                        </div>
-
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                           <div>
                             <label
@@ -695,134 +525,6 @@ export default function AuthPageClient({ mode }: AuthPageClientProps) {
                               </button>
                             ))}
                           </div>
-                        </div>
-
-                        {/* Corporate / Persona Jurídica registration */}
-                        <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-4 space-y-4">
-                          <label className="flex items-center gap-2.5 cursor-pointer text-xs sm:text-sm font-semibold text-[#0F1E36]">
-                            <input
-                              type="checkbox"
-                              checked={isCorporate}
-                              onChange={(e) => setIsCorporate(e.target.checked)}
-                              className="w-4 h-4 rounded border-[#CBD5E1] accent-[#0F1E36]"
-                            />
-                            <Building2 className="w-4 h-4 text-[#2B4C7E] shrink-0" aria-hidden="true" />
-                            <span>{t('auth.corporateToggle')}</span>
-                          </label>
-
-                          {isCorporate && (
-                            <div className="space-y-3 pt-2 border-t border-[#E2E8F0]">
-                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                <div>
-                                  <label
-                                    htmlFor="corp-name"
-                                    className="block text-xs font-medium text-[#0F1E36]"
-                                  >
-                                    {t('auth.corporateNameLabel')}
-                                  </label>
-                                  <input
-                                    id="corp-name"
-                                    type="text"
-                                    value={companyName}
-                                    onChange={(e) => setCompanyName(e.target.value)}
-                                    placeholder={t('auth.corporateNamePlaceholder')}
-                                    className="mt-1 w-full min-h-[42px] px-3 py-2 text-sm text-[#0F1E36] bg-white border border-[#CBD5E1] rounded-lg focus:outline-none focus:border-[#2B4C7E]"
-                                  />
-                                </div>
-                                <div>
-                                  <label
-                                    htmlFor="corp-rif"
-                                    className="block text-xs font-medium text-[#0F1E36]"
-                                  >
-                                    {t('auth.corporateRifLabel')}
-                                  </label>
-                                  <input
-                                    id="corp-rif"
-                                    type="text"
-                                    value={companyRif}
-                                    onChange={(e) => setCompanyRif(e.target.value)}
-                                    placeholder={t('auth.corporateRifPlaceholder')}
-                                    className="mt-1 w-full min-h-[42px] px-3 py-2 text-sm text-[#0F1E36] bg-white border border-[#CBD5E1] rounded-lg focus:outline-none focus:border-[#2B4C7E]"
-                                  />
-                                </div>
-                              </div>
-
-                              <div>
-                                <label
-                                  htmlFor="corp-address"
-                                  className="block text-xs font-medium text-[#0F1E36]"
-                                >
-                                  {t('auth.corporateAddressLabel')}
-                                </label>
-                                <input
-                                  id="corp-address"
-                                  type="text"
-                                  value={companyAddress}
-                                  onChange={(e) => setCompanyAddress(e.target.value)}
-                                  placeholder={t('auth.corporateAddressPlaceholder')}
-                                  className="mt-1 w-full min-h-[42px] px-3 py-2 text-sm text-[#0F1E36] bg-white border border-[#CBD5E1] rounded-lg focus:outline-none focus:border-[#2B4C7E]"
-                                />
-                              </div>
-
-                              {errors.company && (
-                                <p role="alert" className="text-xs text-red-700">
-                                  {errors.company}
-                                </p>
-                              )}
-
-                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-                                <div>
-                                  <span className="block text-xs font-medium text-[#0F1E36] mb-1">
-                                    {t('auth.corporateActaLabel')}
-                                  </span>
-                                  <label
-                                    htmlFor="corp-acta-file"
-                                    className="flex items-center gap-2 min-h-[42px] px-3 py-2 rounded-lg border border-dashed border-[#CBD5E1] bg-white hover:border-[#2B4C7E] text-xs font-medium text-[#0F1E36] cursor-pointer"
-                                  >
-                                    <Upload className="w-3.5 h-3.5 text-[#2B4C7E] shrink-0" aria-hidden="true" />
-                                    <span className="truncate">
-                                      {actaFile ? actaFile.name : t('auth.corporateUploadBtn')}
-                                    </span>
-                                  </label>
-                                  <input
-                                    id="corp-acta-file"
-                                    type="file"
-                                    accept=".pdf,image/jpeg,image/png,image/webp"
-                                    onChange={(e) => setActaFile(e.target.files?.[0] ?? null)}
-                                    className="sr-only"
-                                  />
-                                </div>
-
-                                <div>
-                                  <span className="block text-xs font-medium text-[#0F1E36] mb-1">
-                                    {t('auth.corporateRifDocLabel')}
-                                  </span>
-                                  <label
-                                    htmlFor="corp-rif-file"
-                                    className="flex items-center gap-2 min-h-[42px] px-3 py-2 rounded-lg border border-dashed border-[#CBD5E1] bg-white hover:border-[#2B4C7E] text-xs font-medium text-[#0F1E36] cursor-pointer"
-                                  >
-                                    <Upload className="w-3.5 h-3.5 text-[#2B4C7E] shrink-0" aria-hidden="true" />
-                                    <span className="truncate">
-                                      {rifFile ? rifFile.name : t('auth.corporateUploadBtn')}
-                                    </span>
-                                  </label>
-                                  <input
-                                    id="corp-rif-file"
-                                    type="file"
-                                    accept=".pdf,image/jpeg,image/png,image/webp"
-                                    onChange={(e) => setRifFile(e.target.files?.[0] ?? null)}
-                                    className="sr-only"
-                                  />
-                                </div>
-                              </div>
-
-                              {errors.companyDocs && (
-                                <p role="alert" className="text-xs text-red-700">
-                                  {errors.companyDocs}
-                                </p>
-                              )}
-                            </div>
-                          )}
                         </div>
 
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

@@ -1,11 +1,56 @@
+import { cookies } from 'next/headers';
 import { NextResponse } from 'next/server';
-import { createAdminServiceClient } from '@kibo/db';
+import { createAdminServiceClient, createServerSupabaseClient } from '@kibo/db';
 import { SUPABASE_PRIVATE_BUCKETS } from '@kibo/types';
+
+async function getAuthenticatedUserId(): Promise<string | null> {
+  const cookieStore = await cookies();
+  const userClient = createServerSupabaseClient({
+    getAll() {
+      return cookieStore.getAll();
+    },
+    setAll(cookiesToSet) {
+      cookiesToSet.forEach(({ name, value, options }) => {
+        try {
+          cookieStore.set(name, value, options);
+        } catch {
+          // Ignored when headers already sent
+        }
+      });
+    },
+  });
+  const { data } = await userClient.auth.getUser();
+  return data.user?.id ?? null;
+}
+
+export async function GET() {
+  const ownerId = await getAuthenticatedUserId();
+  if (!ownerId) {
+    return NextResponse.json({ error: 'No autenticado' }, { status: 401 });
+  }
+  const admin = createAdminServiceClient();
+  const { data, error } = await admin
+    .from('companies')
+    .select('id, business_name, rif, address, verification_status, created_at')
+    .eq('owner_id', ownerId)
+    .maybeSingle();
+  if (error) {
+    return NextResponse.json({ error: error.message }, { status: 500 });
+  }
+  return NextResponse.json({ ok: true, company: data ?? null });
+}
 
 export async function POST(request: Request) {
   try {
+    const ownerId = await getAuthenticatedUserId();
+    if (!ownerId) {
+      return NextResponse.json(
+        { error: 'Debes iniciar sesión para convertir tu cuenta a jurídica.' },
+        { status: 401 }
+      );
+    }
+
     const formData = await request.formData();
-    const ownerId = String(formData.get('ownerId') ?? '').trim();
     const businessName = String(formData.get('businessName') ?? '').trim();
     const rif = String(formData.get('rif') ?? '').trim().toUpperCase();
     const address = String(formData.get('address') ?? '').trim();
@@ -13,7 +58,6 @@ export async function POST(request: Request) {
     const rifFile = formData.get('rifFile');
 
     if (
-      !ownerId ||
       businessName.length < 3 ||
       rif.length < 6 ||
       address.length < 8 ||
@@ -28,7 +72,6 @@ export async function POST(request: Request) {
 
     const admin = createAdminServiceClient();
 
-    // Ensure owner exists in clients (created by auth trigger on signUp) and has no existing company
     const [{ data: clientRow }, { data: existingCompany }] = await Promise.all([
       admin.from('clients').select('id').eq('id', ownerId).maybeSingle(),
       admin.from('companies').select('id').eq('owner_id', ownerId).maybeSingle(),
@@ -36,7 +79,7 @@ export async function POST(request: Request) {
 
     if (!clientRow) {
       return NextResponse.json(
-        { error: 'Usuario no encontrado para asociar la empresa.' },
+        { error: 'Perfil de cliente no encontrado.' },
         { status: 404 }
       );
     }
@@ -68,21 +111,25 @@ export async function POST(request: Request) {
       uploadDoc('company-rif', rifFile),
     ]);
 
-    const { error: insertErr } = await admin.from('companies').insert({
-      owner_id: ownerId,
-      business_name: businessName,
-      rif,
-      address,
-      acta_constitutiva_path: actaPath,
-      rif_doc_path: rifDocPath,
-      verification_status: 'pending_review',
-    });
+    const { data: inserted, error: insertErr } = await admin
+      .from('companies')
+      .insert({
+        owner_id: ownerId,
+        business_name: businessName,
+        rif,
+        address,
+        acta_constitutiva_path: actaPath,
+        rif_doc_path: rifDocPath,
+        verification_status: 'pending_review',
+      })
+      .select('id, business_name, rif, address, verification_status, created_at')
+      .single();
 
     if (insertErr) {
       throw new Error(insertErr.message);
     }
 
-    return NextResponse.json({ ok: true });
+    return NextResponse.json({ ok: true, company: inserted });
   } catch (err) {
     return NextResponse.json(
       {

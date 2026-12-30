@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { Plus_Jakarta_Sans, DM_Sans } from 'next/font/google';
 import { AuthProvider } from '@/components/AuthProvider';
 import { NotificationsProvider } from '@/components/NotificationsProvider';
+import { LanguageProvider } from '@/lib/LanguageContext';
 import { getInitialWebUser } from '@/lib/server-auth';
 import './globals.css';
 
@@ -48,16 +49,18 @@ export default async function RootLayout({
 
   return (
     <html
-      lang="es"
+      lang="en"
       className={`${plusJakarta.variable} ${dmSans.variable} scroll-smooth`}
     >
       <body
         suppressHydrationWarning
         className="min-h-screen bg-white text-[#0F1E36] font-sans antialiased selection:bg-[#00B4D8]/20 selection:text-[#0F1E36]"
       >
-        <AuthProvider initialUser={initialUser}>
-          <NotificationsProvider>{children}</NotificationsProvider>
-        </AuthProvider>
+        <LanguageProvider>
+          <AuthProvider initialUser={initialUser}>
+            <NotificationsProvider>{children}</NotificationsProvider>
+          </AuthProvider>
+        </LanguageProvider>
       </body>
     </html>
   );

@@ -400,8 +400,8 @@ export function validateHostListingForm(
   }
 
   const yearNum = Number(form.year);
-  if (!Number.isInteger(yearNum) || yearNum < 2012 || yearNum > 2027) {
-    errors.year = 'El año debe estar entre 2012 y 2027.';
+  if (!Number.isInteger(yearNum) || yearNum < 2018 || yearNum > 2027) {
+    errors.year = 'El año debe estar entre 2018 y 2027.';
   }
 
   if (form.city.trim().length < 2) {
@@ -427,6 +427,15 @@ export function validateHostListingForm(
   }
 
   return errors;
+}
+
+/**
+ * Public daily rate shown on the marketplace after vehicle validation:
+ * agreed host/admin base rate + 20% + 16%.
+ */
+export function calculatePublicVehicleRate(agreedRateUsd: number): number {
+  if (!Number.isFinite(agreedRateUsd) || agreedRateUsd <= 0) return 0;
+  return Number((agreedRateUsd * 1.2 * 1.16).toFixed(2));
 }
 
 export function generateBookingCode(): string {

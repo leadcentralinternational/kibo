@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { sendKiboNotificationEmail } from '@kibo/db';
 import { requireActiveAdmin } from '@/lib/server-admin-auth';
 
 export const dynamic = 'force-dynamic';
@@ -311,6 +312,19 @@ export async function POST(request: Request) {
           : `Reembolso completado (${booking.booking_code})`,
       body: `Se procesó tu transferencia por $${amountUsd} USD vía ${resolvedMethod} (ref. ${referenceCode}).`,
       link_url: '/mis-viajes',
+    });
+
+    const payoutSubject =
+      payoutType === 'host_settlement'
+        ? `KIBO — Pago liquidado (${booking.booking_code})`
+        : `KIBO — Reembolso completado (${booking.booking_code})`;
+    void sendKiboNotificationEmail(adminClient, {
+      userId: recipientId,
+      subject: payoutSubject,
+      heading: payoutSubject,
+      message: `Se procesó tu transferencia por <strong>$${amountUsd} USD</strong> vía <strong>${resolvedMethod}</strong> (ref. <code>${referenceCode}</code>).`,
+      ctaLabel: 'Ver mis viajes',
+      ctaPath: '/mis-viajes',
     });
 
     return NextResponse.json({ ok: true, payout: payoutRow });

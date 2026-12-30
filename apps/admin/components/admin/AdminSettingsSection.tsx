@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { CheckCircle2, RotateCcw } from 'lucide-react';
+import { CheckCircle2, RotateCcw, ShieldCheck, UserPlus } from 'lucide-react';
+import type { AdminRole } from '@kibo/types';
 import {
   DEFAULT_PLATFORM_SETTINGS,
   validatePlatformSettings,
@@ -32,6 +33,119 @@ export default function AdminSettingsSection({
   const [draft, setDraft] = useState<PlatformSettings>(settings);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
+
+  // Admin accounts management state
+  const [admins, setAdmins] = useState<
+    Array<{
+      id: string;
+      email: string;
+      full_name: string;
+      admin_role: AdminRole;
+      is_active: boolean;
+      created_at?: string;
+    }>
+  >([]);
+  const [currentAdminRole, setCurrentAdminRole] = useState<string>('');
+  const [currentAdminId, setCurrentAdminId] = useState<string>('');
+  const [adminsLoading, setAdminsLoading] = useState(true);
+  const [newAdminName, setNewAdminName] = useState('');
+  const [newAdminEmail, setNewAdminEmail] = useState('');
+  const [newAdminPassword, setNewAdminPassword] = useState('');
+  const [newAdminRole, setNewAdminRole] = useState<AdminRole>('operator');
+  const [adminCreateError, setAdminCreateError] = useState<string | null>(null);
+  const [adminCreateSuccess, setAdminCreateSuccess] = useState<string | null>(null);
+  const [adminCreating, setAdminCreating] = useState(false);
+
+  const loadAdmins = async () => {
+    setAdminsLoading(true);
+    try {
+      const res = await fetch('/api/admin/admins');
+      const data = (await res.json()) as {
+        ok?: boolean;
+        admins?: typeof admins;
+        currentAdminRole?: string;
+        currentAdminId?: string;
+      };
+      if (data.ok && Array.isArray(data.admins)) {
+        setAdmins(data.admins);
+        setCurrentAdminRole(data.currentAdminRole ?? '');
+        setCurrentAdminId(data.currentAdminId ?? '');
+      }
+    } catch {
+      // Ignore fetch errors
+    } finally {
+      setAdminsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    void loadAdmins();
+  }, []);
+
+  const handleCreateAdmin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setAdminCreateError(null);
+    setAdminCreateSuccess(null);
+    setAdminCreating(true);
+    try {
+      const res = await fetch('/api/admin/admins', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          fullName: newAdminName,
+          email: newAdminEmail,
+          password: newAdminPassword,
+          adminRole: newAdminRole,
+        }),
+      });
+      const data = (await res.json()) as {
+        ok?: boolean;
+        error?: string;
+        admin?: (typeof admins)[number];
+      };
+      if (!res.ok || !data.ok) {
+        throw new Error(data.error || 'No se pudo crear el administrador.');
+      }
+      if (data.admin) {
+        setAdmins((prev) => [data.admin!, ...prev]);
+      }
+      setNewAdminName('');
+      setNewAdminEmail('');
+      setNewAdminPassword('');
+      setNewAdminRole('operator');
+      setAdminCreateSuccess('Administrador creado y activado correctamente.');
+    } catch (err) {
+      setAdminCreateError(
+        err instanceof Error ? err.message : 'Error creando administrador.'
+      );
+    } finally {
+      setAdminCreating(false);
+    }
+  };
+
+  const handleToggleAdminActive = async (id: string, nextActive: boolean) => {
+    setAdminCreateError(null);
+    try {
+      const res = await fetch('/api/admin/admins', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id, isActive: nextActive }),
+      });
+      const data = (await res.json()) as {
+        ok?: boolean;
+        error?: string;
+        admin?: (typeof admins)[number];
+      };
+      if (!res.ok || !data.ok || !data.admin) {
+        throw new Error(data.error || 'No se pudo actualizar el estado.');
+      }
+      setAdmins((prev) => prev.map((a) => (a.id === id ? data.admin! : a)));
+    } catch (err) {
+      setAdminCreateError(
+        err instanceof Error ? err.message : 'Error actualizando administrador.'
+      );
+    }
+  };
 
   useEffect(() => {
     setDraft(settings);
@@ -320,6 +434,191 @@ export default function AdminSettingsSection({
           </div>
         </div>
       </form>
+
+      {/* Admin Users Management */}
+      <section className="bg-white border border-[#E2E8F0] rounded-xl p-6 space-y-5">
+        <div className="flex items-start justify-between gap-4">
+          <div>
+            <h2 className="font-display text-base font-bold text-[#0F1E36] inline-flex items-center gap-2">
+              <ShieldCheck className="w-4 h-4 text-[#00B4D8]" aria-hidden="true" />
+              <span>Administradores del panel</span>
+            </h2>
+            <p className="text-xs text-[#64748B] mt-0.5">
+              Crea y gestiona cuentas administrativas autorizadas en <code>users</code>.
+            </p>
+          </div>
+        </div>
+
+        {currentAdminRole === 'superadmin' && (
+          <form
+            onSubmit={handleCreateAdmin}
+            className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-4 space-y-4"
+          >
+            <div className="flex items-center gap-2 text-xs font-bold text-[#0F1E36]">
+              <UserPlus className="w-4 h-4 text-[#2B4C7E]" aria-hidden="true" />
+              <span>Crear nuevo administrador</span>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              <div>
+                <label
+                  htmlFor="new-admin-name"
+                  className="block text-xs font-medium text-[#0F1E36] mb-1"
+                >
+                  Nombre completo
+                </label>
+                <input
+                  id="new-admin-name"
+                  type="text"
+                  required
+                  value={newAdminName}
+                  onChange={(e) => setNewAdminName(e.target.value)}
+                  placeholder="Ej. María Gómez"
+                  className="w-full min-h-[40px] px-3 py-2 text-sm bg-white border border-[#CBD5E1] rounded-lg focus:outline-none focus:border-[#00B4D8]"
+                />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="new-admin-email"
+                  className="block text-xs font-medium text-[#0F1E36] mb-1"
+                >
+                  Correo electrónico
+                </label>
+                <input
+                  id="new-admin-email"
+                  type="email"
+                  required
+                  value={newAdminEmail}
+                  onChange={(e) => setNewAdminEmail(e.target.value)}
+                  placeholder="admin@kibovenezuela.com"
+                  className="w-full min-h-[40px] px-3 py-2 text-sm bg-white border border-[#CBD5E1] rounded-lg focus:outline-none focus:border-[#00B4D8]"
+                />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="new-admin-password"
+                  className="block text-xs font-medium text-[#0F1E36] mb-1"
+                >
+                  Contraseña inicial
+                </label>
+                <input
+                  id="new-admin-password"
+                  type="password"
+                  required
+                  minLength={8}
+                  value={newAdminPassword}
+                  onChange={(e) => setNewAdminPassword(e.target.value)}
+                  placeholder="Mínimo 8 caracteres"
+                  className="w-full min-h-[40px] px-3 py-2 text-sm bg-white border border-[#CBD5E1] rounded-lg focus:outline-none focus:border-[#00B4D8]"
+                />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="new-admin-role"
+                  className="block text-xs font-medium text-[#0F1E36] mb-1"
+                >
+                  Rol
+                </label>
+                <select
+                  id="new-admin-role"
+                  value={newAdminRole}
+                  onChange={(e) => setNewAdminRole(e.target.value as AdminRole)}
+                  className="w-full min-h-[40px] px-3 py-2 text-sm bg-white border border-[#CBD5E1] rounded-lg focus:outline-none focus:border-[#00B4D8]"
+                >
+                  <option value="operator">Operator</option>
+                  <option value="verifier">Verifier (KYC)</option>
+                  <option value="superadmin">Superadmin</option>
+                </select>
+              </div>
+            </div>
+
+            {adminCreateError && (
+              <p role="alert" className="text-xs text-[#B91C1C]">
+                {adminCreateError}
+              </p>
+            )}
+            {adminCreateSuccess && (
+              <p className="text-xs text-[#15803D] font-medium">
+                {adminCreateSuccess}
+              </p>
+            )}
+
+            <div className="flex justify-end">
+              <button
+                type="submit"
+                disabled={adminCreating}
+                className="min-h-[40px] px-4 py-2 rounded-lg bg-[#0F1E36] hover:bg-[#2B4C7E] text-white text-xs font-semibold transition-colors disabled:opacity-60"
+              >
+                {adminCreating ? 'Creando...' : 'Crear administrador'}
+              </button>
+            </div>
+          </form>
+        )}
+
+        <div className="overflow-x-auto">
+          {adminsLoading ? (
+            <p className="text-xs text-[#64748B]">Cargando administradores...</p>
+          ) : admins.length === 0 ? (
+            <p className="text-xs text-[#64748B]">No hay administradores registrados.</p>
+          ) : (
+            <table className="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr className="border-b border-[#E2E8F0] text-[#64748B]">
+                  <th className="py-2 pr-4 font-semibold">Nombre</th>
+                  <th className="py-2 pr-4 font-semibold">Correo</th>
+                  <th className="py-2 pr-4 font-semibold">Rol</th>
+                  <th className="py-2 pr-4 font-semibold">Estado</th>
+                  {currentAdminRole === 'superadmin' && (
+                    <th className="py-2 text-right font-semibold">Acción</th>
+                  )}
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#E2E8F0]">
+                {admins.map((adm) => (
+                  <tr key={adm.id}>
+                    <td className="py-2.5 pr-4 font-medium text-[#0F1E36]">
+                      {adm.full_name}
+                    </td>
+                    <td className="py-2.5 pr-4 text-[#64748B]">{adm.email}</td>
+                    <td className="py-2.5 pr-4 uppercase font-mono text-[11px] text-[#2B4C7E]">
+                      {adm.admin_role}
+                    </td>
+                    <td className="py-2.5 pr-4">
+                      <span
+                        className={`inline-flex px-2 py-0.5 rounded-full text-[11px] font-semibold ${
+                          adm.is_active
+                            ? 'bg-emerald-50 text-emerald-700'
+                            : 'bg-slate-100 text-slate-600'
+                        }`}
+                      >
+                        {adm.is_active ? 'Activo' : 'Inactivo'}
+                      </span>
+                    </td>
+                    {currentAdminRole === 'superadmin' && (
+                      <td className="py-2.5 text-right">
+                        {adm.id !== currentAdminId && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              handleToggleAdminActive(adm.id, !adm.is_active)
+                            }
+                            className="text-xs font-semibold text-[#2B4C7E] hover:text-[#0F1E36] underline underline-offset-2"
+                          >
+                            {adm.is_active ? 'Desactivar' : 'Activar'}
+                          </button>
+                        )}
+                      </td>
+                    )}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </div>
+      </section>
     </div>
   );
 }

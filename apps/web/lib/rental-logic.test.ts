@@ -11,6 +11,7 @@ import {
   resolveVehiclePhotoUrl,
   validateBookingForm,
   validateHostListingForm,
+  calculatePublicVehicleRate,
 } from './rental-logic';
 import { INITIAL_VEHICLES } from './catalog';
 
@@ -133,6 +134,24 @@ test('validateHostListingForm enforces complete host vehicle submission fields',
   assert.ok(errors.hostName);
   assert.ok(errors.hostPhone);
   assert.ok(errors.description);
+
+  const year2017Errors = validateHostListingForm({
+    brand: 'Toyota',
+    model: 'Corolla',
+    year: '2017',
+    city: 'Caracas',
+    category: 'Sedán',
+    transmission: 'Automático',
+    fuel: 'Gasolina',
+    dailyRate: '60',
+    seats: '5',
+    airportDelivery: false,
+    hostName: 'Luis Ovalles',
+    hostPhone: '+584121234567',
+    description: 'Vehículo en excelente estado y listo para viajar.',
+  });
+  assert.ok(year2017Errors.year);
+  assert.equal(calculatePublicVehicleRate(100), 139.2);
 });
 
 test('isVehicleAvailableWithBuffer blocks +2 safety days after booking end', () => {

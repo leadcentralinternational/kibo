@@ -1,9 +1,15 @@
+'use client';
+
 import Link from 'next/link';
 import Image from 'next/image';
+import { ChevronDown, Globe } from 'lucide-react';
 import { POPULAR_CITIES } from '@/lib/catalog';
 import type { VehicleCategory } from '@/lib/rental-logic';
+import FooterGisMapBackground from '@/components/FooterGisMapBackground';
+import { useTranslation } from '@/lib/LanguageContext';
+import { LANGUAGE_OPTIONS, type Language } from '@/lib/translations';
 
-const FOOTER_CATEGORIES: VehicleCategory[] = [
+const FOOTER_CATEGORY_VALUES: VehicleCategory[] = [
   'SUV',
   'Eléctricos',
   '4x4',
@@ -12,37 +18,75 @@ const FOOTER_CATEGORIES: VehicleCategory[] = [
 ];
 
 export default function Footer() {
+  const { language, setLanguage, t } = useTranslation();
+
   return (
-    <footer className="bg-white border-t border-[#E2E8F0]">
-      <div className="max-w-[1200px] mx-auto px-4 sm:px-6 py-12">
+    <footer className="relative overflow-hidden bg-[#0A1628] border-t border-[#1E3A5F] text-white">
+      <FooterGisMapBackground />
+      <div className="relative z-10 max-w-[1200px] mx-auto px-4 sm:px-6 py-12">
         <div className="grid grid-cols-1 md:grid-cols-12 gap-10">
-          {/* Brand column */}
+          {/* Brand column + Dropdown Language Selector */}
           <div className="md:col-span-4">
             <Link href="/" aria-label="KIBO inicio" className="inline-block">
               <Image
-                src="/brand/kibo-logo-light.svg"
+                src="/brand/kibo-logo-dark.svg"
                 alt="KIBO"
-                width={136}
-                height={32}
+                width={180}
+                height={44}
                 referrerPolicy="no-referrer"
-                className="h-7 w-auto object-contain"
+                className="h-10 sm:h-11 w-auto object-contain"
               />
             </Link>
-            <p className="mt-3 text-sm text-[#64748B] leading-relaxed max-w-xs">
-              Alquiler de carros entre particulares en Venezuela, directo con
-              sus dueños.
+            <p className="mt-3 text-sm text-slate-300 leading-relaxed max-w-xs">
+              {t('footer.tagline')}
             </p>
+
+            {/* Dropdown Language Selector */}
+            <div className="mt-5">
+              <label htmlFor="footer-language-select" className="sr-only">
+                {t('footer.languageLabel')}
+              </label>
+              <div className="relative inline-flex items-center">
+                <Globe
+                  className="w-4 h-4 text-[#05D69E] absolute left-3 pointer-events-none"
+                  aria-hidden="true"
+                />
+                <select
+                  id="footer-language-select"
+                  value={language}
+                  onChange={(e) => setLanguage(e.target.value as Language)}
+                  aria-label={t('footer.languageLabel')}
+                  className="appearance-none cursor-pointer rounded-xl border border-[#1E3A5F] bg-[#0F1E36]/90 hover:border-[#05D69E]/60 pl-9 pr-9 py-2 text-xs font-semibold text-white focus:outline-none focus:border-[#05D69E] transition-colors"
+                >
+                  {LANGUAGE_OPTIONS.map((opt) => (
+                    <option
+                      key={opt.code}
+                      value={opt.code}
+                      className="bg-[#0F1E36] text-white"
+                    >
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown
+                  className="w-3.5 h-3.5 text-slate-400 absolute right-3 pointer-events-none"
+                  aria-hidden="true"
+                />
+              </div>
+            </div>
           </div>
 
           {/* Destinos */}
           <div className="md:col-span-3">
-            <h3 className="text-xs font-semibold text-[#0F1E36]">Destinos</h3>
-            <ul className="mt-3 space-y-2 text-sm text-[#64748B]">
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-white">
+              {t('footer.destinations')}
+            </h3>
+            <ul className="mt-3 space-y-2 text-sm text-slate-300">
               {POPULAR_CITIES.map((city) => (
                 <li key={city}>
                   <Link
                     href={`/explorar?ciudad=${encodeURIComponent(city)}`}
-                    className="hover:text-[#0F1E36] transition-colors"
+                    className="hover:text-[#05D69E] transition-colors"
                   >
                     {city}
                   </Link>
@@ -53,15 +97,17 @@ export default function Footer() {
 
           {/* Categorías */}
           <div className="md:col-span-2">
-            <h3 className="text-xs font-semibold text-[#0F1E36]">Categorías</h3>
-            <ul className="mt-3 space-y-2 text-sm text-[#64748B]">
-              {FOOTER_CATEGORIES.map((cat) => (
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-white">
+              {t('footer.categories')}
+            </h3>
+            <ul className="mt-3 space-y-2 text-sm text-slate-300">
+              {FOOTER_CATEGORY_VALUES.map((cat) => (
                 <li key={cat}>
                   <Link
                     href={`/explorar?categoria=${encodeURIComponent(cat)}`}
-                    className="hover:text-[#0F1E36] transition-colors"
+                    className="hover:text-[#05D69E] transition-colors"
                   >
-                    {cat}
+                    {t(`catalog.categories.${cat}`)}
                   </Link>
                 </li>
               ))}
@@ -70,63 +116,67 @@ export default function Footer() {
 
           {/* Plataforma */}
           <div className="md:col-span-3">
-            <h3 className="text-xs font-semibold text-[#0F1E36]">KIBO</h3>
-            <ul className="mt-3 space-y-2 text-sm text-[#64748B]">
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-white">
+              KIBO
+            </h3>
+            <ul className="mt-3 space-y-2 text-sm text-slate-300">
               <li>
                 <Link
                   href="/como-funciona"
-                  className="hover:text-[#0F1E36] transition-colors"
+                  className="hover:text-[#05D69E] transition-colors"
                 >
-                  Cómo funciona y protección
+                  {t('footer.howItWorks')}
                 </Link>
               </li>
               <li>
                 <Link
                   href="/anfitriones"
-                  className="hover:text-[#0F1E36] transition-colors"
+                  className="hover:text-[#05D69E] transition-colors"
                 >
-                  Calculadora para anfitriones (80%)
+                  {t('footer.earnOnKibo')}
                 </Link>
               </li>
               <li>
                 <Link
                   href="/publicar"
-                  className="hover:text-[#0F1E36] transition-colors"
+                  className="hover:text-[#05D69E] transition-colors"
                 >
-                  Publica tu carro
+                  {t('footer.listCar')}
                 </Link>
               </li>
               <li>
                 <Link
                   href="/mis-viajes"
-                  className="hover:text-[#0F1E36] transition-colors"
+                  className="hover:text-[#05D69E] transition-colors"
                 >
-                  Mis viajes y favoritos
+                  {t('footer.myTrips')}
                 </Link>
               </li>
               <li>
                 <Link
                   href="/ingresar"
-                  className="hover:text-[#0F1E36] transition-colors"
+                  className="hover:text-[#05D69E] transition-colors"
                 >
-                  Iniciar sesión / Registro
+                  {t('footer.login')}
                 </Link>
               </li>
               <li>
                 <Link
                   href="/perfil"
-                  className="hover:text-[#0F1E36] transition-colors"
+                  className="hover:text-[#05D69E] transition-colors"
                 >
-                  Mi perfil y verificaciones
+                  {t('footer.profile')}
                 </Link>
               </li>
             </ul>
           </div>
         </div>
 
-        <div className="mt-10 pt-6 border-t border-[#E2E8F0] flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-[#64748B]">
-          <p>© {new Date().getFullYear()} KIBO. Todos los derechos reservados.</p>
-          <p>Pagos protegidos · Tarjeta · Zelle · Binance Pay · Pago Móvil</p>
+        <div className="mt-10 pt-6 border-t border-[#1E3A5F]/80 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-400">
+          <p>
+            © {new Date().getFullYear()} KIBO. {t('footer.rights')}
+          </p>
+          <p>{t('footer.payments')}</p>
         </div>
       </div>
     </footer>

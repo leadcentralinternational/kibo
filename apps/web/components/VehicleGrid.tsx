@@ -8,6 +8,7 @@ import {
   type VehicleCategory,
 } from '@/lib/rental-logic';
 import { VEHICLE_CATEGORIES } from '@/lib/catalog';
+import { useTranslation } from '@/lib/LanguageContext';
 
 interface VehicleGridProps {
   vehicles: Vehicle[];
@@ -40,7 +41,9 @@ export default function VehicleGrid({
   onSelectVehicle,
   onClearFilters,
 }: VehicleGridProps) {
+  const { t } = useTranslation();
   const safeDays = Math.max(1, tripDays);
+  const unit = safeDays === 1 ? t('catalog.day') : t('catalog.days');
   const hasActiveFilter =
     selectedCategory !== 'Todos' || favoritesOnly || activeQuery.trim().length > 0;
 
@@ -54,19 +57,20 @@ export default function VehicleGrid({
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div>
             <h2 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[#0F1E36]">
-              Explora vehículos disponibles
+              {t('catalog.title')}
             </h2>
             <p
               data-testid="results-summary"
               className="mt-1 text-sm text-[#64748B] tabular-nums"
             >
               {vehicles.length === 1
-                ? '1 carro disponible'
-                : `${vehicles.length} carros disponibles`}
-              {activeQuery.trim() ? ` para “${activeQuery.trim()}”` : ''}
+                ? t('catalog.oneCar')
+                : t('catalog.manyCars', { count: vehicles.length })}
+              {activeQuery.trim()
+                ? ` ${t('catalog.forQuery', { query: activeQuery.trim() })}`
+                : ''}
               {' · '}
-              Tarifas calculadas para {safeDays}{' '}
-              {safeDays === 1 ? 'día' : 'días'}
+              {t('catalog.ratesFor', { days: safeDays, unit })}
             </p>
           </div>
 
@@ -86,7 +90,7 @@ export default function VehicleGrid({
                 aria-hidden="true"
               />
               <span className="tabular-nums">
-                Solo favoritos ({favoriteIds.length})
+                {t('catalog.favoritesOnly', { count: favoriteIds.length })}
               </span>
             </button>
 
@@ -99,10 +103,10 @@ export default function VehicleGrid({
               onChange={(e) => onSortChange(e.target.value as SortOption)}
               className="min-h-[40px] pl-3.5 pr-8 py-2 text-xs font-medium text-[#0F1E36] bg-white border border-[#CBD5E1] rounded-lg focus:outline-none focus:border-[#2B4C7E]"
             >
-              <option value="recomendados">Orden: Recomendados</option>
-              <option value="precio_asc">Precio: menor a mayor</option>
-              <option value="precio_desc">Precio: mayor a menor</option>
-              <option value="rating">Mejor valorados</option>
+              <option value="recomendados">{t('catalog.sortRecommended')}</option>
+              <option value="precio_asc">{t('catalog.sortPriceAsc')}</option>
+              <option value="precio_desc">{t('catalog.sortPriceDesc')}</option>
+              <option value="rating">{t('catalog.sortRating')}</option>
             </select>
           </div>
         </div>
@@ -128,7 +132,7 @@ export default function VehicleGrid({
                     : 'bg-[#F8FAFC] text-[#64748B] hover:text-[#0F1E36] hover:bg-[#E2E8F0]/60'
                 }`}
               >
-                {category}
+                {t(`catalog.categories.${category}`)}
               </button>
             );
           })}
@@ -138,7 +142,7 @@ export default function VehicleGrid({
               onClick={onClearFilters}
               className="min-h-[40px] px-3 py-2 text-sm font-medium text-[#2B4C7E] hover:text-[#0F1E36] underline underline-offset-4 whitespace-nowrap shrink-0"
             >
-              Limpiar filtros
+              {t('catalog.clearFilters')}
             </button>
           )}
         </div>
@@ -147,18 +151,17 @@ export default function VehicleGrid({
         {vehicles.length === 0 ? (
           <div className="mt-10 rounded-2xl border border-[#E2E8F0] bg-[#F8FAFC] px-6 py-14 text-center">
             <h3 className="font-display text-lg font-semibold text-[#0F1E36]">
-              No encontramos carros con estos filtros
+              {t('catalog.emptyTitle')}
             </h3>
             <p className="mt-2 text-sm text-[#64748B] max-w-md mx-auto">
-              Prueba con otra ciudad, cambia la categoría o revisa toda la flota
-              verificada disponible hoy.
+              {t('catalog.emptyDesc')}
             </p>
             <button
               type="button"
               onClick={onClearFilters}
               className="mt-6 px-5 py-2.5 rounded-lg bg-[#0F1E36] text-white text-sm font-medium hover:bg-[#2B4C7E] transition-colors"
             >
-              Mostrar todos los carros
+              {t('catalog.showAll')}
             </button>
           </div>
         ) : (
@@ -198,7 +201,7 @@ export default function VehicleGrid({
                       ) : (
                         <div className="w-full h-full flex flex-col items-center justify-center gap-1.5 text-[#94A3B8]">
                           <Car className="w-8 h-8" aria-hidden="true" />
-                          <span className="text-xs font-medium">Sin foto cargada</span>
+                          <span className="text-xs font-medium">{t('catalog.noPhoto')}</span>
                         </div>
                       )}
                     </button>
@@ -263,11 +266,10 @@ export default function VehicleGrid({
                           <span className="font-display text-lg font-bold text-[#0F1E36]">
                             ${vehicle.dailyRate}
                           </span>
-                          <span className="text-xs text-[#64748B]">/ día</span>
+                          <span className="text-xs text-[#64748B]">{t('catalog.perDay')}</span>
                         </div>
                         <p className="text-xs text-[#64748B]">
-                          ${tripEstimate} est. por {safeDays}{' '}
-                          {safeDays === 1 ? 'día' : 'días'}
+                          {t('catalog.estFor', { total: tripEstimate, days: safeDays, unit })}
                         </p>
                       </div>
 
@@ -276,7 +278,7 @@ export default function VehicleGrid({
                         onClick={() => onSelectVehicle(vehicle)}
                         className="min-h-[40px] px-3.5 py-2 text-sm font-semibold text-[#2B4C7E] hover:text-[#0F1E36] hover:bg-[#F8FAFC] rounded-lg inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0"
                       >
-                        <span>Ver detalles</span>
+                        <span>{t('catalog.viewDetails')}</span>
                         <ArrowRight className="w-4 h-4" aria-hidden="true" />
                       </button>
                     </div>

@@ -13,12 +13,12 @@ import {
   Car,
   IdCard,
   Chrome,
-  Smartphone,
   ArrowRight,
 } from 'lucide-react';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
 import { useAuthStore } from '@/lib/use-auth-store';
+import { useTranslation } from '@/lib/LanguageContext';
 import {
   validateLoginForm,
   validateRegisterForm,
@@ -30,6 +30,7 @@ interface AuthPageClientProps {
 }
 
 export default function AuthPageClient({ mode }: AuthPageClientProps) {
+  const { t } = useTranslation();
   const router = useRouter();
   const searchParams = useSearchParams();
   const urlError = searchParams.get('error');
@@ -75,32 +76,21 @@ export default function AuthPageClient({ mode }: AuthPageClientProps) {
 
   const [errors, setErrors] = useState<Record<string, string>>({});
 
-  const openSocialProvider = async (provider: 'google' | 'apple') => {
+  const handleGoogleSignIn = async () => {
     setAuthErrorMessage(null);
     setAuthStatusMessage(null);
-
-    if (provider === 'google') {
-      setIsSubmitting(true);
-      try {
-        await signInWithGoogle(safeNext);
-      } catch (err) {
-        const msg =
-          err instanceof Error ? err.message : 'No se pudo iniciar con Google.';
-        setAuthErrorMessage(
-          msg.toLowerCase().includes('provider') || msg.toLowerCase().includes('enabled')
-            ? 'Google OAuth aún no está habilitado en Supabase Auth; puedes registrarte o ingresar con correo y clave.'
-            : msg
-        );
-        setIsSubmitting(false);
-      }
-      return;
-    }
-
-    if (provider === 'apple') {
+    setIsSubmitting(true);
+    try {
+      await signInWithGoogle(safeNext);
+    } catch (err) {
+      const msg =
+        err instanceof Error ? err.message : 'No se pudo iniciar con Google.';
       setAuthErrorMessage(
-        'El acceso con Apple ID se habilitará próximamente. Por ahora ingresa con Google o con tu correo y contraseña.'
+        msg.toLowerCase().includes('provider') || msg.toLowerCase().includes('enabled')
+          ? 'Google OAuth aún no está habilitado en Supabase Auth; puedes registrarte o ingresar con correo y clave.'
+          : msg
       );
-      return;
+      setIsSubmitting(false);
     }
   };
 
@@ -155,12 +145,11 @@ export default function AuthPageClient({ mode }: AuthPageClientProps) {
         password: regPassword,
         role: regRole,
       });
+
       if (data.session) {
         router.push('/perfil');
       } else {
-        setAuthStatusMessage(
-          '¡Cuenta creada! Revisa tu bandeja de entrada para confirmar tu correo antes de iniciar sesión.'
-        );
+        setAuthStatusMessage(t('auth.accountCreated'));
       }
     } catch (err) {
       setAuthErrorMessage(
@@ -183,19 +172,18 @@ export default function AuthPageClient({ mode }: AuthPageClientProps) {
               <div>
                 <h1 className="font-display text-[clamp(1.9rem,3.2vw,2.65rem)] leading-[1.1] font-bold tracking-tight text-[#0F1E36] text-balance">
                   {mode === 'login'
-                    ? 'Inicia sesión en tu cuenta KIBO'
-                    : 'Crea tu cuenta y verifica tu perfil en minutos'}
+                    ? t('auth.loginTitle')
+                    : t('auth.registerTitle')}
                 </h1>
                 <p className="mt-3 text-sm sm:text-base text-[#64748B] leading-relaxed">
-                  Accede con Google, Apple o tu correo para gestionar reservas,
-                  completar tu validación de identidad y certificar tus carros.
+                  {t('auth.subtitle')}
                 </p>
               </div>
 
               {user && (
                 <div className="rounded-xl border border-[#CBD5E1] bg-[#F8FAFC] p-4 flex items-center justify-between gap-4">
                   <div className="min-w-0">
-                    <p className="text-xs text-[#64748B]">Sesión activa</p>
+                    <p className="text-xs text-[#64748B]">{t('auth.activeSession')}</p>
                     <p className="text-sm font-semibold text-[#0F1E36] truncate">
                       {user.fullName}
                     </p>
@@ -204,7 +192,7 @@ export default function AuthPageClient({ mode }: AuthPageClientProps) {
                     href="/perfil"
                     className="min-h-[40px] px-4 py-2 rounded-lg bg-[#0F1E36] text-white text-xs font-semibold hover:bg-[#2B4C7E] transition-colors whitespace-nowrap shrink-0 inline-flex items-center gap-1.5"
                   >
-                    <span>Ir a mi perfil</span>
+                    <span>{t('auth.goProfile')}</span>
                     <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
                   </Link>
                 </div>
@@ -217,11 +205,10 @@ export default function AuthPageClient({ mode }: AuthPageClientProps) {
                   </div>
                   <div>
                     <h2 className="text-sm font-semibold text-[#0F1E36]">
-                      Validación de identidad en menos de 24 h
+                      {t('auth.feat1Title')}
                     </h2>
                     <p className="text-xs text-[#64748B] mt-0.5 leading-relaxed">
-                      Cédula o pasaporte, licencia vigente, certificado médico
-                      vial y selfie biométrica desde tu perfil.
+                      {t('auth.feat1Desc')}
                     </p>
                   </div>
                 </li>
@@ -231,11 +218,10 @@ export default function AuthPageClient({ mode }: AuthPageClientProps) {
                   </div>
                   <div>
                     <h2 className="text-sm font-semibold text-[#0F1E36]">
-                      Verificación documental para tus carros
+                      {t('auth.feat2Title')}
                     </h2>
                     <p className="text-xs text-[#64748B] mt-0.5 leading-relaxed">
-                      Sube registro INTT, carnet de circulación, póliza de
-                      seguro y fotos de inspección para activar tus vehículos.
+                      {t('auth.feat2Desc')}
                     </p>
                   </div>
                 </li>
@@ -245,11 +231,10 @@ export default function AuthPageClient({ mode }: AuthPageClientProps) {
                   </div>
                   <div>
                     <h2 className="text-sm font-semibold text-[#0F1E36]">
-                      Privacidad protegida por defecto
+                      {t('auth.feat3Title')}
                     </h2>
                     <p className="text-xs text-[#64748B] mt-0.5 leading-relaxed">
-                      Tus documentos se usan únicamente para validar tu cuenta y
-                      nunca se comparten con terceros sin reserva confirmada.
+                      {t('auth.feat3Desc')}
                     </p>
                   </div>
                 </li>
@@ -271,7 +256,7 @@ export default function AuthPageClient({ mode }: AuthPageClientProps) {
                           : 'text-[#64748B] border-transparent hover:text-[#0F1E36]'
                       }`}
                     >
-                      Iniciar sesión
+                      {t('auth.tabLogin')}
                     </Link>
                     <Link
                       href="/registro"
@@ -282,7 +267,7 @@ export default function AuthPageClient({ mode }: AuthPageClientProps) {
                           : 'text-[#64748B] border-transparent hover:text-[#0F1E36]'
                       }`}
                     >
-                      Crear cuenta
+                      {t('auth.tabRegister')}
                     </Link>
                   </div>
                 </div>
@@ -305,39 +290,26 @@ export default function AuthPageClient({ mode }: AuthPageClientProps) {
                   </div>
                 )}
 
-                {/* Google & Apple SSO Buttons */}
-                <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <button
-                        type="button"
-                        disabled={isSubmitting}
-                        onClick={() => openSocialProvider('google')}
-                        className="min-h-[48px] px-4 py-3 rounded-xl bg-white border border-[#CBD5E1] hover:border-[#0F1E36] hover:bg-[#F8FAFC] text-sm font-semibold text-[#0F1E36] inline-flex items-center justify-center gap-2.5 transition-colors whitespace-nowrap disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#00B4D8]"
-                      >
-                        <Chrome
-                          className="w-4 h-4 text-[#2B4C7E] shrink-0"
-                          aria-hidden="true"
-                        />
-                        <span>Continuar con Google</span>
-                      </button>
-
-                      <button
-                        type="button"
-                        disabled={isSubmitting}
-                        onClick={() => openSocialProvider('apple')}
-                        className="min-h-[48px] px-4 py-3 rounded-xl bg-[#0F1E36] hover:bg-[#2B4C7E] text-sm font-semibold text-white inline-flex items-center justify-center gap-2.5 transition-colors whitespace-nowrap disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#00B4D8]"
-                      >
-                        <Smartphone
-                          className="w-4 h-4 text-white shrink-0"
-                          aria-hidden="true"
-                        />
-                        <span>Continuar con Apple</span>
-                      </button>
-                    </div>
+                {/* Google SSO Button (Apple hidden) */}
+                <div className="mt-6">
+                  <button
+                    type="button"
+                    disabled={isSubmitting}
+                    onClick={handleGoogleSignIn}
+                    className="w-full min-h-[48px] px-4 py-3 rounded-xl bg-white border border-[#CBD5E1] hover:border-[#0F1E36] hover:bg-[#F8FAFC] text-sm font-semibold text-[#0F1E36] inline-flex items-center justify-center gap-2.5 transition-colors whitespace-nowrap disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#00B4D8]"
+                  >
+                    <Chrome
+                      className="w-4 h-4 text-[#2B4C7E] shrink-0"
+                      aria-hidden="true"
+                    />
+                    <span>{t('auth.googleBtn')}</span>
+                  </button>
+                </div>
 
                     {/* Hairline divider */}
                     <div className="my-6 flex items-center gap-3 text-xs text-[#64748B]">
                       <span className="h-px flex-1 bg-[#E2E8F0]" />
-                      <span>o continúa con tu correo</span>
+                      <span>{t('auth.divider')}</span>
                       <span className="h-px flex-1 bg-[#E2E8F0]" />
                     </div>
 
@@ -352,7 +324,7 @@ export default function AuthPageClient({ mode }: AuthPageClientProps) {
                             htmlFor="login-email"
                             className="block text-xs font-medium text-[#0F1E36]"
                           >
-                            Correo electrónico
+                            {t('auth.emailLabel')}
                           </label>
                           <div className="mt-1.5 relative">
                             <Mail
@@ -364,7 +336,7 @@ export default function AuthPageClient({ mode }: AuthPageClientProps) {
                               type="email"
                               value={loginEmail}
                               onChange={(e) => setLoginEmail(e.target.value)}
-                              placeholder="tu@correo.com"
+                              placeholder={t('auth.emailPlaceholder')}
                               className="w-full min-h-[44px] pl-10 pr-3.5 py-2 text-sm text-[#0F1E36] border border-[#CBD5E1] rounded-lg focus:outline-none focus:border-[#2B4C7E]"
                             />
                           </div>
@@ -381,13 +353,13 @@ export default function AuthPageClient({ mode }: AuthPageClientProps) {
                               htmlFor="login-password"
                               className="block text-xs font-medium text-[#0F1E36]"
                             >
-                              Contraseña
+                              {t('auth.passwordLabel')}
                             </label>
                             <Link
                               href="/recuperar-clave"
                               className="text-xs font-medium text-[#2B4C7E] hover:underline"
                             >
-                              ¿Olvidaste tu contraseña?
+                              {t('auth.forgotPassword')}
                             </Link>
                           </div>
                           <div className="mt-1.5 relative">
@@ -400,7 +372,7 @@ export default function AuthPageClient({ mode }: AuthPageClientProps) {
                               type="password"
                               value={loginPassword}
                               onChange={(e) => setLoginPassword(e.target.value)}
-                              placeholder="Mínimo 6 caracteres"
+                              placeholder={t('auth.passwordPlaceholder')}
                               className="w-full min-h-[44px] pl-10 pr-3.5 py-2 text-sm text-[#0F1E36] border border-[#CBD5E1] rounded-lg focus:outline-none focus:border-[#2B4C7E]"
                             />
                           </div>
@@ -415,16 +387,16 @@ export default function AuthPageClient({ mode }: AuthPageClientProps) {
                           type="submit"
                           className="w-full min-h-[48px] px-5 py-3 rounded-xl bg-[#00B4D8] hover:bg-[#00A2C4] text-[#0F1E36] font-semibold text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F1E36]"
                         >
-                          Iniciar sesión
+                          {t('auth.loginSubmit')}
                         </button>
 
                         <p className="pt-2 text-center text-xs text-[#64748B]">
-                          ¿Primera vez en KIBO?{' '}
+                          {t('auth.firstTime')}{' '}
                           <Link
                             href="/registro"
                             className="font-semibold text-[#2B4C7E] hover:text-[#0F1E36] underline underline-offset-4"
                           >
-                            Crea tu cuenta
+                            {t('auth.createAccountLink')}
                           </Link>
                         </p>
                       </form>
@@ -440,7 +412,7 @@ export default function AuthPageClient({ mode }: AuthPageClientProps) {
                               htmlFor="reg-name"
                               className="block text-xs font-medium text-[#0F1E36]"
                             >
-                              Nombre y apellido
+                              {t('auth.nameLabel')}
                             </label>
                             <div className="mt-1.5 relative">
                               <User
@@ -452,7 +424,7 @@ export default function AuthPageClient({ mode }: AuthPageClientProps) {
                                 type="text"
                                 value={fullName}
                                 onChange={(e) => setFullName(e.target.value)}
-                                placeholder="Ej. Sofía Marcano"
+                                placeholder={t('auth.namePlaceholder')}
                                 className="w-full min-h-[44px] pl-10 pr-3.5 py-2 text-sm text-[#0F1E36] border border-[#CBD5E1] rounded-lg focus:outline-none focus:border-[#2B4C7E]"
                               />
                             </div>
@@ -471,7 +443,7 @@ export default function AuthPageClient({ mode }: AuthPageClientProps) {
                               htmlFor="reg-phone"
                               className="block text-xs font-medium text-[#0F1E36]"
                             >
-                              Teléfono / WhatsApp
+                              {t('auth.phoneLabel')}
                             </label>
                             <div className="mt-1.5 relative">
                               <Phone
@@ -503,7 +475,7 @@ export default function AuthPageClient({ mode }: AuthPageClientProps) {
                             htmlFor="reg-email"
                             className="block text-xs font-medium text-[#0F1E36]"
                           >
-                            Correo electrónico
+                            {t('auth.emailLabel')}
                           </label>
                           <div className="mt-1.5 relative">
                             <Mail
@@ -515,7 +487,7 @@ export default function AuthPageClient({ mode }: AuthPageClientProps) {
                               type="email"
                               value={regEmail}
                               onChange={(e) => setRegEmail(e.target.value)}
-                              placeholder="sofia@correo.com"
+                              placeholder={t('auth.emailPlaceholder')}
                               className="w-full min-h-[44px] pl-10 pr-3.5 py-2 text-sm text-[#0F1E36] border border-[#CBD5E1] rounded-lg focus:outline-none focus:border-[#2B4C7E]"
                             />
                           </div>
@@ -528,14 +500,14 @@ export default function AuthPageClient({ mode }: AuthPageClientProps) {
 
                         <div>
                           <span className="block text-xs font-medium text-[#0F1E36]">
-                            ¿Cómo usarás KIBO?
+                            {t('auth.roleQuestion')}
                           </span>
                           <div className="mt-1.5 grid grid-cols-3 gap-2">
                             {(
                               [
-                                { id: 'conductor', label: 'Alquilar carros' },
-                                { id: 'anfitrion', label: 'Publicar carros' },
-                                { id: 'ambos', label: 'Ambos' },
+                                { id: 'conductor', label: t('auth.roleRenter') },
+                                { id: 'anfitrion', label: t('auth.roleHost') },
+                                { id: 'ambos', label: t('auth.roleBoth') },
                               ] as { id: UserRole; label: string }[]
                             ).map((opt) => (
                               <button
@@ -561,14 +533,14 @@ export default function AuthPageClient({ mode }: AuthPageClientProps) {
                               htmlFor="reg-password"
                               className="block text-xs font-medium text-[#0F1E36]"
                             >
-                              Contraseña
+                              {t('auth.passwordLabel')}
                             </label>
                             <input
                               id="reg-password"
                               type="password"
                               value={regPassword}
                               onChange={(e) => setRegPassword(e.target.value)}
-                              placeholder="Mínimo 6 caracteres"
+                              placeholder={t('auth.passwordPlaceholder')}
                               className="mt-1.5 w-full min-h-[44px] px-3.5 py-2 text-sm text-[#0F1E36] border border-[#CBD5E1] rounded-lg focus:outline-none focus:border-[#2B4C7E]"
                             />
                             {errors.password && (
@@ -586,14 +558,14 @@ export default function AuthPageClient({ mode }: AuthPageClientProps) {
                               htmlFor="reg-confirm"
                               className="block text-xs font-medium text-[#0F1E36]"
                             >
-                              Confirmar contraseña
+                              {t('auth.confirmPasswordLabel')}
                             </label>
                             <input
                               id="reg-confirm"
                               type="password"
                               value={regConfirm}
                               onChange={(e) => setRegConfirm(e.target.value)}
-                              placeholder="Repite tu contraseña"
+                              placeholder={t('auth.confirmPasswordPlaceholder')}
                               className="mt-1.5 w-full min-h-[44px] px-3.5 py-2 text-sm text-[#0F1E36] border border-[#CBD5E1] rounded-lg focus:outline-none focus:border-[#2B4C7E]"
                             />
                             {errors.confirmPassword && (
@@ -611,16 +583,16 @@ export default function AuthPageClient({ mode }: AuthPageClientProps) {
                           type="submit"
                           className="w-full min-h-[48px] px-5 py-3 rounded-xl bg-[#00B4D8] hover:bg-[#00A2C4] text-[#0F1E36] font-semibold text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F1E36]"
                         >
-                          Crear cuenta y continuar al perfil
+                          {t('auth.registerSubmit')}
                         </button>
 
                         <p className="pt-2 text-center text-xs text-[#64748B]">
-                          ¿Ya tienes cuenta?{' '}
+                          {t('auth.alreadyAccount')}{' '}
                           <Link
                             href="/ingresar"
                             className="font-semibold text-[#2B4C7E] hover:text-[#0F1E36] underline underline-offset-4"
                           >
-                            Inicia sesión
+                            {t('auth.loginLink')}
                           </Link>
                         </p>
                       </form>

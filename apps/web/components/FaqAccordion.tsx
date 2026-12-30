@@ -2,39 +2,26 @@
 
 import { useState } from 'react';
 import { ChevronDown } from 'lucide-react';
-
-const FAQS = [
-  {
-    q: '¿Cuánto tarda la verificación de mi cuenta y licencia?',
-    a: 'La validación de cédula, selfie y licencia de conducir vigente se procesa en menos de 24 horas. Una vez aprobado puedes reservar al instante.',
-  },
-  {
-    q: '¿Le pago directamente al dueño del carro?',
-    a: 'No. Todos los pagos se realizan a KIBO (Tarjeta, Zelle, Binance Pay o Pago Móvil). Nosotros custodiamos los fondos hasta confirmar la entrega satisfactoria.',
-  },
-  {
-    q: '¿Cuándo me devuelven el depósito de garantía?',
-    a: 'Al finalizar el viaje y verificar con las fotografías que el vehículo regresa en las mismas condiciones, el depósito se reembolsa en un máximo de 48 horas.',
-  },
-  {
-    q: '¿Cómo recibo el carro al llegar al aeropuerto?',
-    a: 'Al confirmarse el pago desbloqueamos el contacto directo del anfitrión y el punto exacto de entrega en terminal o zona acordada, sin filas en mostradores.',
-  },
-  {
-    q: '¿Cuánto gana el propietario por alquilar su vehículo?',
-    a: 'El dueño define su tarifa diaria y recibe el 80% neto de cada alquiler. KIBO retiene el 20% por verificación de usuarios, gestión de cobros y soporte.',
-  },
-];
+import { useTranslation } from '@/lib/LanguageContext';
 
 export default function FaqAccordion() {
   const [openIndex, setOpenIndex] = useState<number | null>(0);
+  const { t } = useTranslation();
+
+  const FAQS = [
+    { q: t('faq.q1'), a: t('faq.a1') },
+    { q: t('faq.q2'), a: t('faq.a2') },
+    { q: t('faq.q3'), a: t('faq.a3') },
+    { q: t('faq.q4'), a: t('faq.a4') },
+    { q: t('faq.q5'), a: t('faq.a5') },
+  ];
 
   return (
     <div className="divide-y divide-[#E2E8F0] border-y border-[#E2E8F0]">
       {FAQS.map((item, idx) => {
         const isOpen = openIndex === idx;
         return (
-          <div key={item.q}>
+          <div key={idx}>
             <button
               type="button"
               aria-expanded={isOpen}

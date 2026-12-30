@@ -46,6 +46,8 @@ export interface IdentitySelfieStep {
 export interface DriverLicenseStep {
   licenseNumber: string;
   grade: '3er grado' | '4to grado' | '5to grado' | 'Internacional';
+  isInternational?: boolean;
+  country?: string;
   expiryDate: string;
   fileName: string;
   backFileName: string;
@@ -296,8 +298,14 @@ export function validateDriverLicense(input: {
   backFileName: string;
   frontMimeType?: string;
   backMimeType?: string;
+  isInternational?: boolean;
+  country?: string;
 }): Record<string, string> {
   const errors: Record<string, string> = {};
+
+  if (input.isInternational && !(input.country ?? '').trim()) {
+    errors.country = 'Selecciona el país de emisión de tu licencia internacional.';
+  }
 
   if (input.licenseNumber.trim().length < 5) {
     errors.licenseNumber = 'Ingresa el número de licencia vigente.';
@@ -432,23 +440,29 @@ export function computeLevel1Progress(
   return summarizeStatuses([state.document.status, state.selfie.status]);
 }
 
-/** Nivel 2 (Conducción): Licencia ambos lados + Certificado médico vial -> habilita alquilar */
+/** Nivel 2 (Conducción): Licencia ambos lados (+ Certificado médico vial si no es internacional) -> habilita alquilar */
 export function computeLevel2Progress(
   state: IdentityVerificationState
 ): ProgressSummary {
-  return summarizeStatuses([state.license.status, state.medicalCert.status]);
+  const steps = state.license.isInternational
+    ? [state.license.status]
+    : [state.license.status, state.medicalCert.status];
+  return summarizeStatuses(steps);
 }
 
-/** Progreso total combinado de las 2 etapas (4 requisitos documentales) */
+/** Progreso total combinado de las 2 etapas */
 export function computeIdentityProgress(
   state: IdentityVerificationState
 ): ProgressSummary {
-  return summarizeStatuses([
-    state.document.status,
-    state.selfie.status,
-    state.license.status,
-    state.medicalCert.status,
-  ]);
+  const steps = state.license.isInternational
+    ? [state.document.status, state.selfie.status, state.license.status]
+    : [
+        state.document.status,
+        state.selfie.status,
+        state.license.status,
+        state.medicalCert.status,
+      ];
+  return summarizeStatuses(steps);
 }
 
 export function getStatusLabel(status: VerificationStatus): string {

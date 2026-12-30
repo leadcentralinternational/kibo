@@ -69,7 +69,7 @@ export interface AuthContextValue {
     phone: string;
     password: string;
     role: UserRole;
-  }) => Promise<{ session: unknown | null }>;
+  }) => Promise<{ user?: { id: string } | null; session: unknown | null }>;
   signInWithGoogle: (nextPath?: string) => Promise<unknown>;
   updateProfile: (
     patch: Partial<Pick<UserAccount, 'fullName' | 'phone' | 'city' | 'role'>> & {

@@ -7,6 +7,7 @@ import {
   calculateHostEarnings,
   type VehicleCategory,
 } from '@/lib/rental-logic';
+import { useTranslation } from '@/lib/LanguageContext';
 
 type HostCategory = Exclude<VehicleCategory, 'Todos' | 'Aeropuerto'>;
 
@@ -19,6 +20,7 @@ const PRESET_RATES: Record<HostCategory, number> = {
 };
 
 export default function HostSection() {
+  const { t } = useTranslation();
   const [category, setCategory] = useState<HostCategory>('SUV');
   const [dailyRate, setDailyRate] = useState<number>(PRESET_RATES.SUV);
   const [daysPerMonth, setDaysPerMonth] = useState<number>(12);
@@ -45,18 +47,16 @@ export default function HostSection() {
           <div className="lg:col-span-6 flex flex-col justify-between">
             <div>
               <h2 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[#0F1E36] text-balance">
-                Pon tu carro a generar ingresos cuando no lo usas
+                {t('hostCalc.title')}
               </h2>
               <p className="mt-3 text-base text-[#64748B] leading-relaxed">
-                Tú decides la tarifa y el calendario disponible. Recibes el 80%
-                neto de cada alquiler mientras KIBO gestiona la verificación
-                y los cobros.
+                {t('hostCalc.subtitle')}
               </p>
 
               {/* Vehicle type selector */}
               <div className="mt-7">
                 <span className="block text-xs font-semibold text-[#0F1E36]">
-                  Tipo de vehículo
+                  {t('hostCalc.vehicleType')}
                 </span>
                 <div className="mt-2.5 flex flex-wrap gap-2">
                   {(Object.keys(PRESET_RATES) as HostCategory[]).map((cat) => (
@@ -71,7 +71,7 @@ export default function HostSection() {
                           : 'bg-white text-[#64748B] border-[#CBD5E1] hover:text-[#0F1E36] hover:bg-[#F8FAFC]'
                       }`}
                     >
-                      {cat}
+                      {t(`catalog.categories.${cat}`)}
                     </button>
                   ))}
                 </div>
@@ -85,10 +85,11 @@ export default function HostSection() {
                       htmlFor="host-days-slider"
                       className="font-medium text-[#0F1E36]"
                     >
-                      Días alquilados al mes
+                      {t('hostCalc.daysPerMonth')}
                     </label>
                     <span className="font-display font-bold text-[#2B4C7E] tabular-nums">
-                      {daysPerMonth} {daysPerMonth === 1 ? 'día' : 'días'}
+                      {daysPerMonth}{' '}
+                      {daysPerMonth === 1 ? t('catalog.day') : t('catalog.days')}
                     </span>
                   </div>
                   <input
@@ -108,10 +109,10 @@ export default function HostSection() {
                       htmlFor="host-rate-slider"
                       className="font-medium text-[#0F1E36]"
                     >
-                      Tu tarifa diaria estimada
+                      {t('hostCalc.dailyRate')}
                     </label>
                     <span className="font-display font-bold text-[#2B4C7E] tabular-nums">
-                      ${dailyRate} / día
+                      ${dailyRate} {t('catalog.perDay')}
                     </span>
                   </div>
                   <input
@@ -129,8 +130,7 @@ export default function HostSection() {
             </div>
 
             <p className="mt-6 text-xs text-[#64748B]">
-              Requisitos: título o registro vigente, seguro obligatorio y fotos
-              actuales del vehículo.
+              {t('hostCalc.requirements')}
             </p>
           </div>
 
@@ -138,7 +138,7 @@ export default function HostSection() {
           <div className="lg:col-span-6 bg-[#0F1E36] text-white rounded-2xl p-7 sm:p-9 flex flex-col justify-between">
             <div>
               <p className="text-sm text-white/75">
-                Ganancia neta estimada para ti (80%)
+                {t('hostCalc.netEstimated')}
               </p>
               <div className="mt-2 flex items-baseline gap-2 tabular-nums">
                 <span
@@ -147,13 +147,17 @@ export default function HostSection() {
                 >
                   ${earnings.netMonthly.toLocaleString('es-VE')}
                 </span>
-                <span className="text-sm text-white/70">/ mes</span>
+                <span className="text-sm text-white/70">{t('hostCalc.perMonth')}</span>
               </div>
 
               <div className="mt-6 pt-6 border-t border-white/15 space-y-3 text-sm tabular-nums">
                 <div className="flex items-center justify-between">
                   <span className="text-white/75">
-                    Facturación bruta ({daysPerMonth} días × ${dailyRate})
+                    {t('hostCalc.grossBilling', {
+                      days: daysPerMonth,
+                      unit: daysPerMonth === 1 ? t('catalog.day') : t('catalog.days'),
+                      rate: dailyRate,
+                    })}
                   </span>
                   <span className="font-medium text-white">
                     ${earnings.grossMonthly.toLocaleString('es-VE')}
@@ -161,7 +165,7 @@ export default function HostSection() {
                 </div>
                 <div className="flex items-center justify-between">
                   <span className="text-white/75">
-                    Gestión y protección KIBO (20%)
+                    {t('hostCalc.platformFee')}
                   </span>
                   <span className="text-white/80">
                     -${earnings.platformFeeMonthly.toLocaleString('es-VE')}
@@ -169,13 +173,13 @@ export default function HostSection() {
                 </div>
                 <div className="pt-3 border-t border-white/15 flex items-center justify-between">
                   <span className="text-white/85 font-medium">
-                    Proyección anual estimada
+                    {t('hostCalc.annualProjection')}
                   </span>
                   <span
                     data-testid="host-net-annual"
                     className="font-display text-lg font-bold text-[#00B4D8]"
                   >
-                    ${earnings.netAnnual.toLocaleString('es-VE')} / año
+                    ${earnings.netAnnual.toLocaleString('es-VE')} {t('hostCalc.perYear')}
                   </span>
                 </div>
               </div>
@@ -186,7 +190,7 @@ export default function HostSection() {
                 href={publishHref}
                 className="w-full min-h-[48px] px-5 py-3 rounded-xl bg-[#00B4D8] hover:bg-[#22C3E3] text-[#0F1E36] font-semibold text-sm inline-flex items-center justify-center gap-2 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
               >
-                <span>Publicar mi carro ahora</span>
+                <span>{t('hostCalc.publishNow')}</span>
                 <ArrowRight className="w-4 h-4" aria-hidden="true" />
               </Link>
             </div>

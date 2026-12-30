@@ -22,6 +22,7 @@ import {
   Wallet,
   Plus,
   Trash2,
+  Building2,
 } from 'lucide-react';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
@@ -33,6 +34,7 @@ import VehicleEditModal, {
 } from '@/components/VehicleEditModal';
 import { useNotifications } from '@/components/NotificationsProvider';
 import { useAuthStore } from '@/lib/use-auth-store';
+import { useTranslation } from '@/lib/LanguageContext';
 import {
   computeIdentityProgress,
   getInitials,
@@ -79,30 +81,42 @@ interface HostPayoutMethodConfig {
   updated_at?: string;
 }
 
-const DEFAULT_ENABLED_PAYMENTS = ['Tarjeta', 'Zelle', 'Binance Pay', 'Pago Móvil'];
+const DEFAULT_ENABLED_PAYMENTS = [
+  'Cuenta bancaria',
+  'Pago Móvil',
+  'Zelle',
+  'Binance Pay',
+];
 
 function getDefaultHostFieldsForMethod(
   methodName: string,
   adminMethods: SystemPaymentMethodOption[]
 ): { label: string; value: string }[] {
+  const key = methodName.trim().toLowerCase();
+  if (key.includes('móvil') || key.includes('movil')) {
+    return [
+      { label: 'Número de teléfono', value: '' },
+      { label: 'Cédula', value: '' },
+      { label: 'Banco', value: '' },
+    ];
+  }
+  if (key.includes('cuenta') || key.includes('banco') || key.includes('transfer')) {
+    return [
+      { label: 'Número de cuenta', value: '' },
+      { label: 'Cédula', value: '' },
+      { label: 'Banco', value: '' },
+    ];
+  }
   const matched = adminMethods.find(
-    (m) => m.name.trim().toLowerCase() === methodName.trim().toLowerCase()
+    (m) => m.name.trim().toLowerCase() === key
   );
   if (matched && matched.fields_json.length > 0) {
     return matched.fields_json.map((f) => ({ label: f.label, value: '' }));
   }
-  const key = methodName.trim().toLowerCase();
   if (key.includes('zelle')) {
     return [
       { label: 'Correo / Teléfono Zelle', value: '' },
       { label: 'Titular', value: '' },
-    ];
-  }
-  if (key.includes('móvil') || key.includes('movil')) {
-    return [
-      { label: 'Banco', value: '' },
-      { label: 'Teléfono', value: '' },
-      { label: 'Cédula / RIF', value: '' },
     ];
   }
   if (key.includes('binance')) {
@@ -112,12 +126,14 @@ function getDefaultHostFieldsForMethod(
     ];
   }
   return [
-    { label: 'Nro de cuenta', value: '' },
-    { label: 'Titular', value: '' },
+    { label: 'Número de cuenta', value: '' },
+    { label: 'Cédula', value: '' },
+    { label: 'Banco', value: '' },
   ];
 }
 
 export default function ProfilePageClient() {
+  const { t } = useTranslation();
   const router = useRouter();
   const searchParams = useSearchParams();
   const {
@@ -168,6 +184,37 @@ export default function ProfilePageClient() {
     DEFAULT_ENABLED_PAYMENTS
   );
   const [systemPaymentMethods, setSystemPaymentMethods] = useState<SystemPaymentMethodOption[]>([]);
+
+  // Corporate account conversion state (Persona Jurídica)
+  const [companyRecord, setCompanyRecord] = useState<{
+    id: string;
+    business_name: string;
+    rif: string;
+    address: string;
+    verification_status: string;
+  } | null>(null);
+  const [showCorporateForm, setShowCorporateForm] = useState(false);
+  const [corpName, setCorpName] = useState('');
+  const [corpRif, setCorpRif] = useState('');
+  const [corpAddress, setCorpAddress] = useState('');
+  const [corpActaFile, setCorpActaFile] = useState<File | null>(null);
+  const [corpRifFile, setCorpRifFile] = useState<File | null>(null);
+  const [corpError, setCorpError] = useState<string | null>(null);
+  const [corpBusy, setCorpBusy] = useState(false);
+
+  useEffect(() => {
+    if (!user?.id) return;
+    fetch('/api/companies/register')
+      .then((r) => r.json())
+      .then((d: { ok?: boolean; company?: typeof companyRecord }) => {
+        if (d.ok && d.company) {
+          setCompanyRecord(d.company);
+        }
+      })
+      .catch(() => {
+        // Ignore fetch errors
+      });
+  }, [user?.id, reloadTick]);
   const [savedPayoutMethod, setSavedPayoutMethod] = useState<HostPayoutMethodConfig | null>(null);
   const [selectedPayoutMethodName, setSelectedPayoutMethodName] = useState<string>(
     DEFAULT_ENABLED_PAYMENTS[0]
@@ -191,7 +238,7 @@ export default function ProfilePageClient() {
         supabase
           .from('clients')
           .select(
-            'kyc_status, kyc_rejection_reason, identity_status, identity_rejection_reason, driving_status, driving_rejection_reason, first_name, last_name, full_name, phone_whatsapp, birth_date, national_id_type, national_id_number, national_id_expires_at, driver_license_number, driver_license_grade, driver_license_expires_at, medical_cert_number, medical_cert_expires_at, payout_method_json'
+            'kyc_status, kyc_rejection_reason, identity_status, identity_rejection_reason, driving_status, driving_rejection_reason, first_name, last_name, full_name, phone_whatsapp, birth_date, national_id_type, national_id_number, national_id_expires_at, driver_license_number, driver_license_grade, driver_license_expires_at, is_international_license, license_country, medical_cert_number, medical_cert_expires_at, payout_method_json'
           )
           .eq('id', user.id)
           .maybeSingle(),
@@ -556,7 +603,8 @@ export default function ProfilePageClient() {
         dbDocStatuses['license_front'] === 'pending_review') &&
         (dbDocStatuses['license_back'] === 'approved' ||
           dbDocStatuses['license_back'] === 'pending_review')),
-    dbDrivingStatus === 'approved' ||
+    Boolean(dbClient?.is_international_license) ||
+      dbDrivingStatus === 'approved' ||
       dbDocStatuses['medical_cert'] === 'approved' ||
       dbDocStatuses['medical_cert'] === 'pending_review',
   ].filter(Boolean).length;
@@ -613,28 +661,28 @@ export default function ProfilePageClient() {
                 <p className="mt-1 text-xs sm:text-sm text-[#64748B] flex flex-wrap items-center gap-x-2.5 gap-y-0.5">
                   <span>{user.email}</span>
                   <span aria-hidden="true">·</span>
-                  <span>Acceso con {getProviderLabel(user.provider)}</span>
+                  <span>{t('profile.accessWith')} {getProviderLabel(user.provider)}</span>
                   <span aria-hidden="true">·</span>
                   <span>
-                    Nivel 1 (Identidad):{' '}
+                    {t('profile.level1Short')}{' '}
                     {dbIdentityStatus === 'approved'
-                      ? 'Aprobado'
+                      ? t('profile.approved')
                       : dbIdentityStatus === 'rejected'
-                        ? 'Requiere ajuste'
+                        ? t('profile.needsAdjustment')
                         : dbIdentityStatus === 'pending_review'
-                          ? 'En revisión'
-                          : 'Pendiente'}
+                          ? t('profile.inReview')
+                          : t('profile.pending')}
                   </span>
                   <span aria-hidden="true">·</span>
                   <span>
-                    Nivel 2 (Conducción):{' '}
+                    {t('profile.level2Short')}{' '}
                     {dbDrivingStatus === 'approved'
-                      ? 'Aprobado'
+                      ? t('profile.approved')
                       : dbDrivingStatus === 'rejected'
-                        ? 'Requiere ajuste'
+                        ? t('profile.needsAdjustment')
                         : dbDrivingStatus === 'pending_review'
-                          ? 'En revisión'
-                          : 'Pendiente'}
+                          ? t('profile.inReview')
+                          : t('profile.pending')}
                   </span>
                 </p>
               </div>
@@ -649,7 +697,7 @@ export default function ProfilePageClient() {
               className="min-h-[42px] px-4 py-2 rounded-lg border border-[#CBD5E1] text-xs font-semibold text-[#0F1E36] hover:bg-[#F8FAFC] inline-flex items-center justify-center gap-2 self-start md:self-auto transition-colors whitespace-nowrap shrink-0"
             >
               <LogOut className="w-4 h-4 text-[#64748B]" aria-hidden="true" />
-              <span>Cerrar sesión</span>
+              <span>{t('profile.signOut')}</span>
             </button>
           </div>
 
@@ -659,10 +707,10 @@ export default function ProfilePageClient() {
               <CheckCircle2 className="w-5 h-5 text-emerald-700 shrink-0 mt-0.5" aria-hidden="true" />
               <div>
                 <p className="text-sm font-bold text-[#0F1E36]">
-                  ¡Felicidades! Validación completa (Nivel 1 y Nivel 2 aprobados).
+                  {t('profile.allApprovedTitle')}
                 </p>
                 <p className="text-xs text-[#475569] mt-0.5">
-                  Ya estás habilitado tanto para publicar tus vehículos como para alquilar en KIBO.
+                  {t('profile.allApprovedDesc')}
                 </p>
               </div>
             </div>
@@ -674,10 +722,10 @@ export default function ProfilePageClient() {
                 <CheckCircle2 className="w-5 h-5 text-[#0086A8] shrink-0 mt-0.5" aria-hidden="true" />
                 <div>
                   <p className="text-sm font-bold text-[#0F1E36]">
-                    ¡Nivel 1 (Identidad) aprobado! Ya puedes publicar tu vehículo.
+                    {t('profile.level1ApprovedTitle')}
                   </p>
                   <p className="text-xs text-[#64748B] mt-0.5">
-                    Cuando desees alquilar un carro, completa la Etapa 2 (Licencia y Certificado médico) abajo.
+                    {t('profile.level1ApprovedDesc')}
                   </p>
                 </div>
               </div>
@@ -685,7 +733,7 @@ export default function ProfilePageClient() {
                 href="/publicar"
                 className="min-h-[38px] px-4 py-2 rounded-lg bg-[#0F1E36] hover:bg-[#2B4C7E] text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 shrink-0"
               >
-                <span>Publicar mi carro</span>
+                <span>{t('profile.publishMyCar')}</span>
                 <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
               </Link>
             </div>
@@ -695,7 +743,7 @@ export default function ProfilePageClient() {
             <div className="mt-6 rounded-xl border border-[#CBD5E1] bg-[#F8FAFC] p-4 space-y-2">
               <div className="flex items-center gap-2 text-sm font-semibold text-[#2B4C7E]">
                 <Clock className="w-4 h-4 shrink-0" aria-hidden="true" />
-                <span>Archivos en espera de validación por un administrador</span>
+                <span>{t('profile.pendingFilesTitle')}</span>
               </div>
               <ul className="space-y-1 text-xs text-[#64748B]">
                 {pendingDbDocs.map((doc) => (
@@ -712,7 +760,7 @@ export default function ProfilePageClient() {
           {(dbIdentityStatus === 'rejected' || dbDrivingStatus === 'rejected' || rejectedDbDocs.length > 0) && (
             <div className="mt-6 rounded-xl border border-red-200 bg-red-50 p-4 text-xs text-red-700 space-y-1.5">
               <p className="font-bold text-red-800">
-                Documentos que requieren actualización:
+                {t('profile.rejectedFilesTitle')}
               </p>
               {rejectedDbDocs.length > 0 ? (
                 <ul className="list-disc pl-4 space-y-1">
@@ -747,7 +795,7 @@ export default function ProfilePageClient() {
             >
               <ShieldCheck className="w-4 h-4" aria-hidden="true" />
               <span>
-                Validación de identidad ({effectiveIdentityCompleted}/
+                {t('profile.tabIdentity')} ({effectiveIdentityCompleted}/
                 {identityProgress.total})
               </span>
             </button>
@@ -763,7 +811,7 @@ export default function ProfilePageClient() {
                 }`}
             >
               <Car className="w-4 h-4" aria-hidden="true" />
-              <span>Mis publicaciones ({myVehicles.length})</span>
+              <span>{t('profile.tabPublications')} ({myVehicles.length})</span>
             </button>
 
             <button
@@ -777,7 +825,7 @@ export default function ProfilePageClient() {
                 }`}
             >
               <Car className="w-4 h-4" aria-hidden="true" />
-              <span>Validación de carros ({myVehicles.length})</span>
+              <span>{t('profile.tabCars')} ({myVehicles.length})</span>
             </button>
 
             <button
@@ -791,9 +839,36 @@ export default function ProfilePageClient() {
                 }`}
             >
               <User className="w-4 h-4" aria-hidden="true" />
-              <span>Datos de cuenta</span>
+              <span>{t('profile.tabAccount')}</span>
             </button>
           </div>
+
+          {/* Persistent bank/Pago Móvil reminder for hosts with registered vehicles */}
+          {myVehicles.length > 0 && !savedPayoutMethod && (
+            <div
+              role="alert"
+              className="mt-6 rounded-2xl border border-amber-300 bg-amber-50 px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+            >
+              <div className="flex items-start gap-3">
+                <Wallet className="w-5 h-5 text-amber-700 shrink-0 mt-0.5" aria-hidden="true" />
+                <div>
+                  <p className="text-sm font-bold text-amber-950">
+                    {t('profile.bankBannerTitle')}
+                  </p>
+                  <p className="text-xs text-amber-800 mt-0.5">
+                    {t('profile.bankBannerDesc')}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setActiveTab('datos')}
+                className="min-h-[40px] px-4 py-2 rounded-xl bg-amber-900 hover:bg-amber-950 text-white text-xs font-semibold whitespace-nowrap shrink-0 transition-colors"
+              >
+                {t('profile.bankBannerCta')}
+              </button>
+            </div>
+          )}
 
           {/* Active tab content */}
           <div className="mt-8">
@@ -978,7 +1053,7 @@ export default function ProfilePageClient() {
                             className="min-h-[34px] px-3.5 py-1.5 rounded-lg border border-[#CBD5E1] bg-white hover:bg-[#F8FAFC] text-[#0F1E36] text-xs font-semibold inline-flex items-center gap-1.5 transition-colors"
                           >
                             <Pencil className="w-3.5 h-3.5 text-[#2B4C7E]" aria-hidden="true" />
-                            <span>Editar vehículo y fotos</span>
+                            <span>{t('profile.editVehiclePhotos')}</span>
                           </button>
                           {veh.status === 'approved' && (
                             <button
@@ -1064,7 +1139,7 @@ export default function ProfilePageClient() {
                                 className="min-h-[32px] px-3 py-1 rounded-lg border border-[#CBD5E1] bg-white hover:bg-[#F8FAFC] text-[#0F1E36] text-xs font-semibold inline-flex items-center gap-1.5"
                               >
                                 <Pencil className="w-3.5 h-3.5 text-[#2B4C7E]" aria-hidden="true" />
-                                <span>Editar y fotos ({veh.vehicle_photos?.length ?? 0})</span>
+                                <span>{t('profile.editAndPhotos')} ({veh.vehicle_photos?.length ?? 0})</span>
                               </button>
                               <span
                                 className={`text-xs font-semibold px-3 py-1 rounded-full ${veh.status === 'approved'
@@ -1258,7 +1333,7 @@ export default function ProfilePageClient() {
                     className="rounded-xl bg-[#F8FAFC] border border-[#00B4D8]/40 px-4 py-3 text-xs font-medium text-[#0F1E36] flex items-center gap-2"
                   >
                     <CheckCircle2 className="w-4 h-4 text-[#0086A8]" aria-hidden="true" />
-                    <span>Cambios guardados en tu perfil.</span>
+                    <span>{t('profile.savedProfileMsg')}</span>
                   </div>
                 )}
 
@@ -1268,7 +1343,7 @@ export default function ProfilePageClient() {
                       htmlFor="prof-first-name"
                       className="block text-xs font-medium text-[#0F1E36]"
                     >
-                      Nombres
+                      {t('kyc.firstName')}
                     </label>
                     <input
                       id="prof-first-name"
@@ -1287,7 +1362,7 @@ export default function ProfilePageClient() {
                       htmlFor="prof-last-name"
                       className="block text-xs font-medium text-[#0F1E36]"
                     >
-                      Apellidos
+                      {t('kyc.lastName')}
                     </label>
                     <input
                       id="prof-last-name"
@@ -1306,7 +1381,7 @@ export default function ProfilePageClient() {
                       htmlFor="prof-phone"
                       className="block text-xs font-medium text-[#0F1E36]"
                     >
-                      Teléfono / WhatsApp
+                      {t('profile.phoneLabel')}
                     </label>
                     <input
                       id="prof-phone"
@@ -1327,7 +1402,7 @@ export default function ProfilePageClient() {
                       htmlFor="prof-city"
                       className="block text-xs font-medium text-[#0F1E36]"
                     >
-                      Ciudad principal
+                      {t('profile.cityLabel')}
                     </label>
                     <input
                       id="prof-city"
@@ -1346,7 +1421,7 @@ export default function ProfilePageClient() {
                       htmlFor="prof-role"
                       className="block text-xs font-medium text-[#0F1E36]"
                     >
-                      Perfil en KIBO
+                      {t('profile.roleLabel')}
                     </label>
                     <select
                       id="prof-role"
@@ -1357,9 +1432,9 @@ export default function ProfilePageClient() {
                       }}
                       className="mt-1.5 w-full min-h-[44px] px-3.5 py-2 text-sm text-[#0F1E36] bg-white border border-[#CBD5E1] rounded-lg focus:outline-none focus:border-[#2B4C7E]"
                     >
-                      <option value="conductor">Conductor (Alquilar)</option>
-                      <option value="anfitrion">Anfitrión (Publicar carros)</option>
-                      <option value="ambos">Conductor y Anfitrión</option>
+                      <option value="conductor">{t('profile.roleDriver')}</option>
+                      <option value="anfitrion">{t('profile.roleHost')}</option>
+                      <option value="ambos">{t('profile.roleBoth')}</option>
                     </select>
                   </div>
                 </div>
@@ -1370,7 +1445,7 @@ export default function ProfilePageClient() {
                       htmlFor="prof-birth"
                       className="block text-xs font-medium text-[#0F1E36]"
                     >
-                      Fecha de nacimiento (mín. 21 años)
+                      {t('profile.birthDateLabel')}
                     </label>
                     <input
                       id="prof-birth"
@@ -1389,7 +1464,7 @@ export default function ProfilePageClient() {
                       htmlFor="prof-doc-type"
                       className="block text-xs font-medium text-[#0F1E36]"
                     >
-                      Tipo de documento
+                      {t('profile.docTypeLabel')}
                     </label>
                     <select
                       id="prof-doc-type"
@@ -1411,7 +1486,7 @@ export default function ProfilePageClient() {
                       htmlFor="prof-doc-number"
                       className="block text-xs font-medium text-[#0F1E36]"
                     >
-                      Número de Cédula / Pasaporte
+                      {t('profile.docNumberLabel')}
                     </label>
                     <input
                       id="prof-doc-number"
@@ -1432,7 +1507,7 @@ export default function ProfilePageClient() {
                     type="submit"
                     className="min-h-[44px] px-6 py-2.5 rounded-xl bg-[#0F1E36] hover:bg-[#2B4C7E] text-white text-sm font-semibold transition-colors"
                   >
-                    Guardar cambios
+                    {t('profile.saveChanges')}
                   </button>
                 </div>
               </form>
@@ -1444,16 +1519,15 @@ export default function ProfilePageClient() {
                   <div>
                     <h2 className="font-display text-lg font-bold text-[#0F1E36] flex items-center gap-2">
                       <Wallet className="w-5 h-5 text-[#0086A8]" aria-hidden="true" />
-                      <span>Método de cobro para anfitrión</span>
+                      <span>{t('profile.payoutTitle')}</span>
                     </h2>
                     <p className="text-xs text-[#64748B] mt-0.5">
-                      Selecciona uno de los métodos aceptados por KIBO y carga tus datos para
-                      recibir las liquidaciones automáticas al finalizar cada viaje.
+                      {t('profile.payoutDesc')}
                     </p>
                   </div>
                   {savedPayoutMethod && (
                     <span className="px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold">
-                      Configurado: {savedPayoutMethod.method_name}
+                      {t('profile.payoutConfigured')} {savedPayoutMethod.method_name}
                     </span>
                   )}
                 </div>
@@ -1461,7 +1535,7 @@ export default function ProfilePageClient() {
                 {savedPayoutMethod && (
                   <div className="rounded-xl border border-[#CBD5E1] bg-[#F8FAFC] p-4 space-y-1.5 text-xs">
                     <p className="font-semibold text-[#0F1E36]">
-                      Cuenta receptora guardada ({savedPayoutMethod.method_name})
+                      {t('profile.payoutSavedTitle')} ({savedPayoutMethod.method_name})
                     </p>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
                       {(savedPayoutMethod.fields ?? []).map((f, idx) => (
@@ -1544,7 +1618,7 @@ export default function ProfilePageClient() {
                         htmlFor="host-payout-method-select"
                         className="block text-xs font-medium text-[#0F1E36]"
                       >
-                        Tipo de método habilitado por KIBO
+                        {t('profile.payoutMethodLabel')}
                       </label>
                       <select
                         id="host-payout-method-select"
@@ -1589,7 +1663,7 @@ export default function ProfilePageClient() {
                     <div className="space-y-2.5">
                       <div className="flex items-center justify-between gap-2">
                         <span className="text-xs font-medium text-[#0F1E36]">
-                          Datos de tu cuenta receptora ({selectedPayoutMethodName})
+                          {t('profile.payoutFieldsTitle')} ({selectedPayoutMethodName})
                         </span>
                         <button
                           type="button"
@@ -1599,7 +1673,7 @@ export default function ProfilePageClient() {
                           className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-[#F1F5F9] hover:bg-[#E2E8F0] text-xs font-semibold text-[#0F1E36] transition-colors"
                         >
                           <Plus className="w-3.5 h-3.5" aria-hidden="true" />
-                          <span>Agregar campo</span>
+                          <span>{t('profile.payoutAddField')}</span>
                         </button>
                       </div>
 
@@ -1670,10 +1744,7 @@ export default function ProfilePageClient() {
                         className="rounded-xl bg-[#F0FDFA] border border-[#00B4D8]/40 px-4 py-3 text-xs font-medium text-[#0F1E36] flex items-center gap-2"
                       >
                         <CheckCircle2 className="w-4 h-4 text-[#0086A8]" aria-hidden="true" />
-                        <span>
-                          Método de cobro guardado. Finanzas utilizará estos datos cuando finalices
-                          tus viajes.
-                        </span>
+                        <span>{t('profile.payoutSavedMsg')}</span>
                       </div>
                     )}
 
@@ -1683,11 +1754,218 @@ export default function ProfilePageClient() {
                         disabled={payoutSaving}
                         className="min-h-[44px] px-6 py-2.5 rounded-xl bg-[#00B4D8] hover:bg-[#00A2C4] disabled:opacity-60 text-[#0F1E36] text-sm font-semibold transition-colors"
                       >
-                        {payoutSaving ? 'Guardando...' : 'Guardar método de cobro'}
+                        {payoutSaving
+                          ? t('profile.payoutSavingBtn')
+                          : t('profile.payoutSaveBtn')}
                       </button>
                     </div>
                   </form>
                 )}
+              </div>
+            )}
+
+            {activeTab === 'datos' && (
+              <div className="mt-6 rounded-2xl border border-[#E2E8F0] bg-white p-6 space-y-4">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div>
+                    <h2 className="font-display text-lg font-bold text-[#0F1E36] flex items-center gap-2">
+                      <Building2 className="w-5 h-5 text-[#2B4C7E]" aria-hidden="true" />
+                      <span>{t('auth.corporateToggle')}</span>
+                    </h2>
+                    <p className="text-xs text-[#64748B] mt-0.5">
+                      {t('auth.corporateNameLabel')} · {t('auth.corporateRifLabel')} · {t('auth.corporateActaLabel')}
+                    </p>
+                  </div>
+                  {companyRecord ? (
+                    <span className="px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold">
+                      {companyRecord.verification_status === 'approved'
+                        ? t('profile.approved')
+                        : companyRecord.verification_status === 'rejected'
+                          ? t('profile.needsAdjustment')
+                          : t('profile.inReview')}
+                    </span>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setShowCorporateForm((prev) => !prev)}
+                      className="min-h-[40px] px-4 py-2 rounded-xl bg-[#0F1E36] hover:bg-[#2B4C7E] text-white text-xs font-semibold transition-colors"
+                    >
+                      {showCorporateForm ? '×' : t('auth.corporateToggle')}
+                    </button>
+                  )}
+                </div>
+
+                {companyRecord ? (
+                  <div className="rounded-xl border border-[#CBD5E1] bg-[#F8FAFC] p-4 grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                    <div>
+                      <p className="text-[#64748B]">{t('auth.corporateNameLabel')}</p>
+                      <p className="font-semibold text-[#0F1E36] mt-0.5">{companyRecord.business_name}</p>
+                    </div>
+                    <div>
+                      <p className="text-[#64748B]">{t('auth.corporateRifLabel')}</p>
+                      <p className="font-semibold text-[#0F1E36] mt-0.5">{companyRecord.rif}</p>
+                    </div>
+                    <div>
+                      <p className="text-[#64748B]">{t('auth.corporateAddressLabel')}</p>
+                      <p className="font-semibold text-[#0F1E36] mt-0.5">{companyRecord.address}</p>
+                    </div>
+                  </div>
+                ) : showCorporateForm ? (
+                  <form
+                    onSubmit={async (e) => {
+                      e.preventDefault();
+                      setCorpError(null);
+                      if (
+                        corpName.trim().length < 3 ||
+                        corpRif.trim().length < 6 ||
+                        corpAddress.trim().length < 8
+                      ) {
+                        setCorpError(t('auth.corporateErrorRequired'));
+                        return;
+                      }
+                      if (!corpActaFile || !corpRifFile) {
+                        setCorpError(t('auth.corporateErrorDocs'));
+                        return;
+                      }
+                      setCorpBusy(true);
+                      try {
+                        const fd = new FormData();
+                        fd.append('businessName', corpName.trim());
+                        fd.append('rif', corpRif.trim().toUpperCase());
+                        fd.append('address', corpAddress.trim());
+                        fd.append('actaFile', corpActaFile);
+                        fd.append('rifFile', corpRifFile);
+                        const res = await fetch('/api/companies/register', {
+                          method: 'POST',
+                          body: fd,
+                        });
+                        const data = (await res.json()) as {
+                          ok?: boolean;
+                          error?: string;
+                          company?: typeof companyRecord;
+                        };
+                        if (!res.ok || !data.ok) {
+                          throw new Error(data.error || 'Error registrando empresa.');
+                        }
+                        if (data.company) setCompanyRecord(data.company);
+                        setShowCorporateForm(false);
+                      } catch (err) {
+                        setCorpError(
+                          err instanceof Error ? err.message : 'Error registrando empresa.'
+                        );
+                      } finally {
+                        setCorpBusy(false);
+                      }
+                    }}
+                    className="space-y-4 pt-2 border-t border-[#E2E8F0]"
+                  >
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <div>
+                        <label htmlFor="prof-corp-name" className="block text-xs font-medium text-[#0F1E36]">
+                          {t('auth.corporateNameLabel')}
+                        </label>
+                        <input
+                          id="prof-corp-name"
+                          type="text"
+                          value={corpName}
+                          onChange={(e) => setCorpName(e.target.value)}
+                          placeholder={t('auth.corporateNamePlaceholder')}
+                          className="mt-1.5 w-full min-h-[42px] px-3 py-2 text-sm text-[#0F1E36] border border-[#CBD5E1] rounded-lg focus:outline-none focus:border-[#2B4C7E]"
+                        />
+                      </div>
+                      <div>
+                        <label htmlFor="prof-corp-rif" className="block text-xs font-medium text-[#0F1E36]">
+                          {t('auth.corporateRifLabel')}
+                        </label>
+                        <input
+                          id="prof-corp-rif"
+                          type="text"
+                          value={corpRif}
+                          onChange={(e) => setCorpRif(e.target.value)}
+                          placeholder={t('auth.corporateRifPlaceholder')}
+                          className="mt-1.5 w-full min-h-[42px] px-3 py-2 text-sm text-[#0F1E36] border border-[#CBD5E1] rounded-lg focus:outline-none focus:border-[#2B4C7E]"
+                        />
+                      </div>
+                    </div>
+
+                    <div>
+                      <label htmlFor="prof-corp-address" className="block text-xs font-medium text-[#0F1E36]">
+                        {t('auth.corporateAddressLabel')}
+                      </label>
+                      <input
+                        id="prof-corp-address"
+                        type="text"
+                        value={corpAddress}
+                        onChange={(e) => setCorpAddress(e.target.value)}
+                        placeholder={t('auth.corporateAddressPlaceholder')}
+                        className="mt-1.5 w-full min-h-[42px] px-3 py-2 text-sm text-[#0F1E36] border border-[#CBD5E1] rounded-lg focus:outline-none focus:border-[#2B4C7E]"
+                      />
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <div>
+                        <span className="block text-xs font-medium text-[#0F1E36] mb-1.5">
+                          {t('auth.corporateActaLabel')}
+                        </span>
+                        <label
+                          htmlFor="prof-corp-acta"
+                          className="flex items-center gap-2 min-h-[42px] px-3 py-2 rounded-lg border border-dashed border-[#CBD5E1] bg-[#F8FAFC] hover:border-[#2B4C7E] text-xs font-medium text-[#0F1E36] cursor-pointer"
+                        >
+                          <Upload className="w-4 h-4 text-[#2B4C7E] shrink-0" aria-hidden="true" />
+                          <span className="truncate">
+                            {corpActaFile ? corpActaFile.name : t('auth.corporateUploadBtn')}
+                          </span>
+                        </label>
+                        <input
+                          id="prof-corp-acta"
+                          type="file"
+                          accept=".pdf,image/jpeg,image/png,image/webp"
+                          onChange={(e) => setCorpActaFile(e.target.files?.[0] ?? null)}
+                          className="sr-only"
+                        />
+                      </div>
+
+                      <div>
+                        <span className="block text-xs font-medium text-[#0F1E36] mb-1.5">
+                          {t('auth.corporateRifDocLabel')}
+                        </span>
+                        <label
+                          htmlFor="prof-corp-rif-file"
+                          className="flex items-center gap-2 min-h-[42px] px-3 py-2 rounded-lg border border-dashed border-[#CBD5E1] bg-[#F8FAFC] hover:border-[#2B4C7E] text-xs font-medium text-[#0F1E36] cursor-pointer"
+                        >
+                          <Upload className="w-4 h-4 text-[#2B4C7E] shrink-0" aria-hidden="true" />
+                          <span className="truncate">
+                            {corpRifFile ? corpRifFile.name : t('auth.corporateUploadBtn')}
+                          </span>
+                        </label>
+                        <input
+                          id="prof-corp-rif-file"
+                          type="file"
+                          accept=".pdf,image/jpeg,image/png,image/webp"
+                          onChange={(e) => setCorpRifFile(e.target.files?.[0] ?? null)}
+                          className="sr-only"
+                        />
+                      </div>
+                    </div>
+
+                    {corpError && (
+                      <div
+                        role="alert"
+                        className="rounded-xl bg-red-50 border border-red-200 px-4 py-3 text-xs font-medium text-red-700"
+                      >
+                        {corpError}
+                      </div>
+                    )}
+
+                    <button
+                      type="submit"
+                      disabled={corpBusy}
+                      className="min-h-[44px] px-6 py-2.5 rounded-xl bg-[#0F1E36] hover:bg-[#2B4C7E] disabled:opacity-60 text-white text-sm font-semibold transition-colors"
+                    >
+                      {corpBusy ? t('kyc.sending') : t('profile.saveChanges')}
+                    </button>
+                  </form>
+                ) : null}
               </div>
             )}
           </div>

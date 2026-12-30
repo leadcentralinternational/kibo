@@ -4,10 +4,10 @@ import { useState, useMemo } from 'react';
 import Navbar from '@/components/Navbar';
 import HeroSearch from '@/components/HeroSearch';
 import VehicleGrid from '@/components/VehicleGrid';
-import HostSection from '@/components/HostSection';
 import Footer from '@/components/Footer';
 import VehicleBookingModal from '@/components/VehicleBookingModal';
 import { useKiboStore } from '@/lib/use-kibo-store';
+import { useTranslation } from '@/lib/LanguageContext';
 import {
   calculateTripDays,
   filterAndSortVehicles,
@@ -18,6 +18,7 @@ import {
 } from '@/lib/rental-logic';
 
 export default function KiboMarketplace() {
+  const { t } = useTranslation();
   const defaultDates = useMemo(() => getDefaultTripDates(), []);
   const { allVehicles, isVehicleAvailable, favoriteIds, toggleFavorite, addBooking } =
     useKiboStore();
@@ -60,7 +61,7 @@ export default function KiboMarketplace() {
 
   const handleSearchSubmit = () => {
     if (tripDays < 1) {
-      setDateError('La fecha de devolución debe ser posterior a la de retiro.');
+      setDateError(t('hero.dateError'));
       return;
     }
     setDateError(null);
@@ -123,8 +124,6 @@ export default function KiboMarketplace() {
           onSelectVehicle={(vehicle) => setSelectedVehicle(vehicle)}
           onClearFilters={handleClearFilters}
         />
-
-        <HostSection />
       </main>
 
       <Footer />

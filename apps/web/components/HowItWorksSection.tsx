@@ -1,54 +1,52 @@
+'use client';
+
 import { ShieldCheck, Lock, Clock, CreditCard } from 'lucide-react';
-
-const STEPS = [
-  {
-    number: '01.',
-    title: 'Elige el carro exacto',
-    description:
-      'Filtra por ciudad, aeropuerto o categoría y reserva el modelo real que ves en fotos, sin sorpresas de "vehículo similar".',
-  },
-  {
-    number: '02.',
-    title: 'Verificación ágil y pago en custodia',
-    description:
-      'Validamos licencia e identidad en menos de 24 horas. El pago se realiza a KIBO, nunca directo al propietario.',
-  },
-  {
-    number: '03.',
-    title: 'Retira sin filas y recupera tu depósito',
-    description:
-      'Al confirmar el pago recibes el punto exacto de entrega. Al devolver en las mismas condiciones, el depósito vuelve en máximo 48 horas.',
-  },
-];
-
-const GUARANTEES = [
-  {
-    icon: Lock,
-    title: 'Custodia de pagos y depósito',
-    detail:
-      'KIBO resguarda el alquiler y la garantía hasta completar la devolución con inspección fotográfica.',
-  },
-  {
-    icon: ShieldCheck,
-    title: 'Vehículos y dueños verificados',
-    detail:
-      'Registro de propiedad, seguro vigente y revisión de documentos antes de activar cualquier publicación.',
-  },
-  {
-    icon: Clock,
-    title: 'Entrega directa donde llegues',
-    detail:
-      'Retiro en aeropuerto o puntos acordados en ciudad sin mostradores ni esperas innecesarias.',
-  },
-  {
-    icon: CreditCard,
-    title: 'Pagos flexibles en dólares o bolívares',
-    detail:
-      'Aceptamos Tarjeta internacional, Zelle, Binance Pay y Pago Móvil con recibo inmediato.',
-  },
-];
+import { useTranslation } from '@/lib/LanguageContext';
 
 export default function HowItWorksSection() {
+  const { t } = useTranslation();
+
+  const STEPS = [
+    {
+      number: '01.',
+      title: t('howItWorks.step1Title'),
+      description: t('howItWorks.step1Desc'),
+    },
+    {
+      number: '02.',
+      title: t('howItWorks.step2Title'),
+      description: t('howItWorks.step2Desc'),
+    },
+    {
+      number: '03.',
+      title: t('howItWorks.step3Title'),
+      description: t('howItWorks.step3Desc'),
+    },
+  ];
+
+  const GUARANTEES = [
+    {
+      icon: Lock,
+      title: t('howItWorks.g1Title'),
+      detail: t('howItWorks.g1Desc'),
+    },
+    {
+      icon: ShieldCheck,
+      title: t('howItWorks.g2Title'),
+      detail: t('howItWorks.g2Desc'),
+    },
+    {
+      icon: Clock,
+      title: t('howItWorks.g3Title'),
+      detail: t('howItWorks.g3Desc'),
+    },
+    {
+      icon: CreditCard,
+      title: t('howItWorks.g4Title'),
+      detail: t('howItWorks.g4Desc'),
+    },
+  ];
+
   return (
     <section
       id="como-funciona"
@@ -59,11 +57,10 @@ export default function HowItWorksSection() {
           {/* Left column: Numbered editorial process */}
           <div className="lg:col-span-7">
             <h2 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[#0F1E36] text-balance">
-              Alquilar entre particulares, simple y protegido
+              {t('howItWorks.sectionTitle')}
             </h2>
             <p className="mt-3 text-base text-[#64748B] max-w-xl leading-relaxed">
-              Combinamos la variedad de dueños locales con reglas claras de
-              verificación, respaldo documental y reembolso garantizado.
+              {t('howItWorks.sectionSubtitle')}
             </p>
 
             <ol className="mt-8 divide-y divide-[#E2E8F0] border-t border-[#E2E8F0]">
@@ -91,11 +88,10 @@ export default function HowItWorksSection() {
           {/* Right column: Protection summary */}
           <div className="lg:col-span-5 bg-white border border-[#E2E8F0] rounded-2xl p-6 sm:p-8">
             <h3 className="font-display text-xl font-bold text-[#0F1E36]">
-              Respaldo en cada reserva
+              {t('howItWorks.guaranteesTitle')}
             </h3>
             <p className="mt-2 text-sm text-[#64748B]">
-              Tus datos personales y el contacto del propietario permanecen
-              privados hasta que confirmamos el pago.
+              {t('howItWorks.guaranteesSubtitle')}
             </p>
 
             <ul className="mt-6 space-y-5">

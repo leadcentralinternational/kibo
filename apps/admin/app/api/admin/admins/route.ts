@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import type { AdminRole } from '@kibo/types';
+import { sendKiboEmail } from '@kibo/db';
 import { requireActiveAdmin } from '@/lib/server-admin-auth';
 
 const VALID_ADMIN_ROLES: AdminRole[] = ['superadmin', 'operator', 'verifier'];
@@ -135,6 +136,19 @@ export async function POST(request: Request) {
         { status: 500 }
       );
     }
+
+    const adminUrl =
+      process.env.NEXT_PUBLIC_ADMIN_URL?.replace(/\/$/, '') ||
+      'https://admin.kibovenezuela.com';
+    void sendKiboEmail({
+      to: email,
+      subject: 'Tu acceso administrativo en KIBO está activo',
+      heading: `Bienvenido al panel de KIBO, ${fullName}`,
+      bodyHtml: `<p>Se ha creado tu cuenta administrativa con el rol <strong>${adminRole}</strong>.</p>
+                 <p>Puedes ingresar usando tu correo <strong>${email}</strong> y la contraseña inicial asignada.</p>`,
+      ctaLabel: 'Ir al Panel Admin',
+      ctaUrl: `${adminUrl}/login`,
+    });
 
     return NextResponse.json({ ok: true, admin: insertedAdmin }, { status: 201 });
   } catch (err) {

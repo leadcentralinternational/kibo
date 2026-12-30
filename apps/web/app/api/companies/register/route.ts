@@ -1,6 +1,10 @@
 import { cookies } from 'next/headers';
 import { NextResponse } from 'next/server';
-import { createAdminServiceClient, createServerSupabaseClient } from '@kibo/db';
+import {
+  createAdminServiceClient,
+  createServerSupabaseClient,
+  sendKiboNotificationEmail,
+} from '@kibo/db';
 import { SUPABASE_PRIVATE_BUCKETS } from '@kibo/types';
 
 async function getAuthenticatedUserId(): Promise<string | null> {
@@ -128,6 +132,15 @@ export async function POST(request: Request) {
     if (insertErr) {
       throw new Error(insertErr.message);
     }
+
+    void sendKiboNotificationEmail(admin, {
+      userId: ownerId,
+      subject: `KIBO — Solicitud de cuenta jurídica recibida (${businessName})`,
+      heading: 'Recibimos los documentos de tu empresa',
+      message: `Registramos la solicitud para <strong>${businessName}</strong> (RIF: <strong>${rif}</strong>). Nuestro equipo revisará tu Acta Constitutiva y RIF en menos de 24 horas.`,
+      ctaLabel: 'Ver mi perfil',
+      ctaPath: '/perfil?tab=datos',
+    });
 
     return NextResponse.json({ ok: true, company: inserted });
   } catch (err) {

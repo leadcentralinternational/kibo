@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { sendKiboNotificationEmail } from '@kibo/db';
 import { requireActiveAdmin } from '@/lib/server-admin-auth';
 
 export const dynamic = 'force-dynamic';
@@ -161,6 +162,25 @@ export async function POST(request: Request) {
             link_url: '/mis-viajes',
           },
         ]);
+
+        void sendKiboNotificationEmail(adminClient, {
+          userId: bookingRow.guest_id,
+          subject: `KIBO — Pago validado (${bookingRow.booking_code})`,
+          heading: `Tu reserva ${bookingRow.booking_code} está confirmada`,
+          message:
+            'Tu pago fue validado. Ya tienes acceso al contacto del anfitrión y al chat para coordinar la entrega del vehículo.',
+          ctaLabel: 'Ir a Mis Viajes',
+          ctaPath: '/mis-viajes',
+        });
+        void sendKiboNotificationEmail(adminClient, {
+          userId: bookingRow.host_id,
+          subject: `KIBO — Nueva reserva confirmada (${bookingRow.booking_code})`,
+          heading: `Reserva confirmada (${bookingRow.booking_code})`,
+          message:
+            'El pago del conductor fue validado. Ingresa a Mis Viajes para coordinar la entrega e iniciar el formulario de inspección.',
+          ctaLabel: 'Ver reserva',
+          ctaPath: '/mis-viajes',
+        });
       } else {
         await adminClient.from('notifications').insert({
           user_id: bookingRow.guest_id,
@@ -168,6 +188,16 @@ export async function POST(request: Request) {
           title: `Pago observado · ${bookingRow.booking_code}`,
           body: body.rejectionReason ?? 'El comprobante no pudo ser validado.',
           link_url: '/mis-viajes',
+        });
+        void sendKiboNotificationEmail(adminClient, {
+          userId: bookingRow.guest_id,
+          subject: `KIBO — Pago observado (${bookingRow.booking_code})`,
+          heading: `Revisamos tu pago (${bookingRow.booking_code})`,
+          message:
+            body.rejectionReason ??
+            'El comprobante no pudo ser validado. Ingresa a Mis Viajes para revisar los detalles.',
+          ctaLabel: 'Revisar en Mis Viajes',
+          ctaPath: '/mis-viajes',
         });
       }
     }

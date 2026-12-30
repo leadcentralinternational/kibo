@@ -235,7 +235,7 @@ export const translations = {
         'El acceso con Apple ID se habilitará próximamente. Por ahora ingresa con Google o con tu correo y contraseña.',
       accountCreated:
         '¡Cuenta creada! Revisa tu bandeja de entrada para confirmar tu correo antes de iniciar sesión.',
-      corporateToggle: 'Registrarme a nombre jurídico (empresa)',
+      corporateToggle: 'Convertir a cuenta jurídica (empresa)',
       corporateNameLabel: 'Nombre o Razón Social',
       corporateNamePlaceholder: 'Ej. Inversiones KIBO C.A.',
       corporateRifLabel: 'RIF',
@@ -580,7 +580,7 @@ export const translations = {
         'Sign in with Apple ID is coming soon. For now, please sign in with Google or your email and password.',
       accountCreated:
         'Account created! Check your inbox to confirm your email before signing in.',
-      corporateToggle: 'Register as a legal entity (company)',
+      corporateToggle: 'Convert to a corporate account (company)',
       corporateNameLabel: 'Company / Legal Name',
       corporateNamePlaceholder: 'e.g. KIBO Holdings LLC',
       corporateRifLabel: 'Tax ID / RIF',
@@ -923,7 +923,7 @@ export const translations = {
         'L’accesso con Apple ID sarà disponibile a breve. Per ora accedi con Google o con email e password.',
       accountCreated:
         'Account creato! Controlla la tua casella email per confermare prima di accedere.',
-      corporateToggle: 'Registrati come persona giuridica (azienda)',
+      corporateToggle: 'Converti in account aziendale (persona giuridica)',
       corporateNameLabel: 'Ragione Sociale',
       corporateNamePlaceholder: 'Es. KIBO S.r.l.',
       corporateRifLabel: 'Partita IVA / RIF',
@@ -1266,7 +1266,7 @@ export const translations = {
         'O acesso com Apple ID estará disponível em breve. Por enquanto entre com Google ou com seu e-mail e senha.',
       accountCreated:
         'Conta criada! Verifique sua caixa de entrada para confirmar seu e-mail antes de entrar.',
-      corporateToggle: 'Registrar como pessoa jurídica (empresa)',
+      corporateToggle: 'Converter para conta jurídica (empresa)',
       corporateNameLabel: 'Nome ou Razão Social',
       corporateNamePlaceholder: 'Ex. KIBO Ltda.',
       corporateRifLabel: 'RIF / CNPJ',
@@ -1609,7 +1609,7 @@ export const translations = {
         'Anmeldung mit Apple ID folgt in Kürze. Bitte nutze vorerst Google oder E-Mail und Passwort.',
       accountCreated:
         'Konto erstellt! Bitte bestätige deine E-Mail-Adresse über deinen Posteingang.',
-      corporateToggle: 'Als juristische Person (Firma) registrieren',
+      corporateToggle: 'In Firmenkonto umwandeln (juristische Person)',
       corporateNameLabel: 'Firmenname / Rechtsname',
       corporateNamePlaceholder: 'z. B. KIBO GmbH',
       corporateRifLabel: 'Steuer-ID / RIF',
@@ -1947,7 +1947,7 @@ export const translations = {
         'Logowanie przez Apple ID będzie dostępne wkrótce. Na razie użyj Google lub e-maila i hasła.',
       accountCreated:
         'Konto utworzone! Sprawdź skrzynkę, aby potwierdzić adres e-mail przed logowaniem.',
-      corporateToggle: 'Zarejestruj jako osoba prawna (firma)',
+      corporateToggle: 'Przekształć w konto firmowe (osoba prawna)',
       corporateNameLabel: 'Nazwa firmy',
       corporateNamePlaceholder: 'Np. KIBO Sp. z o.o.',
       corporateRifLabel: 'NIP / RIF',
@@ -2285,7 +2285,7 @@ export const translations = {
         'Вход через Apple ID появится скоро. Пока используйте Google или почту и пароль.',
       accountCreated:
         'Аккаунт создан! Проверьте почту для подтверждения адреса перед входом.',
-      corporateToggle: 'Регистрация от имени юридического лица (компании)',
+      corporateToggle: 'Перевести в корпоративный аккаунт (юрлицо)',
       corporateNameLabel: 'Название компании',
       corporateNamePlaceholder: 'Напр. ООО KIBO',
       corporateRifLabel: 'RIF / ИНН',
@@ -2600,7 +2600,7 @@ export const translations = {
       loginLink: '登录',
       appleSoon: 'Apple ID 登录即将上线，请先使用 Google 或邮箱密码登录。',
       accountCreated: '账户已创建！请查收邮件确认您的邮箱后再登录。',
-      corporateToggle: '以法人 / 公司名义注册',
+      corporateToggle: '转换为企业账户（法人）',
       corporateNameLabel: '公司名称',
       corporateNamePlaceholder: '例如：KIBO 有限公司',
       corporateRifLabel: '税号 / RIF',

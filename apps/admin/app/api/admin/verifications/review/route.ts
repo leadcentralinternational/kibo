@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getDocTypeLabel } from '@kibo/types';
+import { sendKiboNotificationEmail } from '@kibo/db';
 import { requireActiveAdmin } from '@/lib/server-admin-auth';
 
 export async function POST(request: Request) {
@@ -147,28 +148,51 @@ export async function POST(request: Request) {
 
         if (!approved) {
           const docLabel = getDocTypeLabel(updatedDoc?.doc_type ?? 'documento');
+          const notifTitle = `Actualización requerida (${isLevel1 ? 'Nivel 1' : 'Nivel 2'}): ${docLabel}`;
+          const notifBody =
+            body.reviewerNote ?? 'Por favor vuelve a subir este documento en Mi Perfil.';
+          const notifUrl = updatedDoc?.doc_type
+            ? `/perfil?doc=${updatedDoc.doc_type}#doc-${updatedDoc.doc_type}`
+            : isLevel1
+              ? '/perfil#nivel-1'
+              : '/perfil#nivel-2';
           await adminClient.from('notifications').insert({
             user_id: clientId,
             type: 'kyc_rejected',
-            title: `Actualización requerida (${isLevel1 ? 'Nivel 1' : 'Nivel 2'}): ${docLabel}`,
-            body: body.reviewerNote ?? 'Por favor vuelve a subir este documento en Mi Perfil.',
-            link_url: updatedDoc?.doc_type
-              ? `/perfil?doc=${updatedDoc.doc_type}#doc-${updatedDoc.doc_type}`
-              : isLevel1
-                ? '/perfil#nivel-1'
-                : '/perfil#nivel-2',
+            title: notifTitle,
+            body: notifBody,
+            link_url: notifUrl,
+          });
+          void sendKiboNotificationEmail(adminClient, {
+            userId: clientId,
+            subject: `KIBO — ${notifTitle}`,
+            heading: notifTitle,
+            message: notifBody,
+            ctaLabel: 'Actualizar documento',
+            ctaPath: notifUrl,
           });
         } else if (nextStageStatus === 'approved') {
+          const notifTitle = isLevel1
+            ? '¡Nivel 1 (Identidad) aprobado!'
+            : '¡Nivel 2 (Conducción) aprobado!';
+          const notifBody = isLevel1
+            ? 'Tu identidad fue verificada. Ya puedes publicar tus vehículos en KIBO. Completa Nivel 2 cuando desees alquilar.'
+            : 'Tu licencia y certificado médico fueron aprobados. Ya estás habilitado para alquilar vehículos en KIBO.';
+          const notifUrl = isLevel1 ? '/publicar' : '/explorar';
           await adminClient.from('notifications').insert({
             user_id: clientId,
             type: 'kyc_approved',
-            title: isLevel1
-              ? '¡Nivel 1 (Identidad) aprobado!'
-              : '¡Nivel 2 (Conducción) aprobado!',
-            body: isLevel1
-              ? 'Tu identidad fue verificada. Ya puedes publicar tus vehículos en KIBO. Completa Nivel 2 cuando desees alquilar.'
-              : 'Tu licencia y certificado médico fueron aprobados. Ya estás habilitado para alquilar vehículos en KIBO.',
-            link_url: isLevel1 ? '/publicar' : '/explorar',
+            title: notifTitle,
+            body: notifBody,
+            link_url: notifUrl,
+          });
+          void sendKiboNotificationEmail(adminClient, {
+            userId: clientId,
+            subject: `KIBO — ${notifTitle}`,
+            heading: notifTitle,
+            message: notifBody,
+            ctaLabel: isLevel1 ? 'Publicar mi carro' : 'Explorar carros',
+            ctaPath: notifUrl,
           });
         }
 
@@ -240,28 +264,40 @@ export async function POST(request: Request) {
         return NextResponse.json({ ok: false, error: clientErr.message }, { status: 500 });
       }
 
+      const globalTitle = approved
+        ? isLevel1
+          ? '¡Nivel 1 (Identidad) aprobado!'
+          : '¡Nivel 2 (Conducción) aprobado!'
+        : isLevel1
+          ? 'Tu Validación de Identidad (Nivel 1) requiere ajustes'
+          : 'Tu Validación de Conducción (Nivel 2) requiere ajustes';
+      const globalBody = approved
+        ? isLevel1
+          ? 'Tu identidad fue verificada. Ya puedes publicar tus vehículos en KIBO. Completa Nivel 2 cuando desees alquilar.'
+          : 'Tu licencia y certificado médico fueron aprobados. Ya puedes alquilar vehículos en KIBO.'
+        : body.reviewerNote ?? 'Revisa tus documentos en Mi Perfil.';
+      const globalPath = approved
+        ? isLevel1
+          ? '/publicar'
+          : '/explorar'
+        : isLevel1
+          ? '/perfil#nivel-1'
+          : '/perfil#nivel-2';
+
       await adminClient.from('notifications').insert({
         user_id: clientId,
         type: approved ? 'kyc_approved' : 'kyc_rejected',
-        title: approved
-          ? isLevel1
-            ? '¡Nivel 1 (Identidad) aprobado!'
-            : '¡Nivel 2 (Conducción) aprobado!'
-          : isLevel1
-            ? 'Tu Validación de Identidad (Nivel 1) requiere ajustes'
-            : 'Tu Validación de Conducción (Nivel 2) requiere ajustes',
-        body: approved
-          ? isLevel1
-            ? 'Tu identidad fue verificada. Ya puedes publicar tus vehículos en KIBO. Completa Nivel 2 cuando desees alquilar.'
-            : 'Tu licencia y certificado médico fueron aprobados. Ya puedes alquilar vehículos en KIBO.'
-          : body.reviewerNote ?? 'Revisa tus documentos en Mi Perfil.',
-        link_url: approved
-          ? isLevel1
-            ? '/publicar'
-            : '/explorar'
-          : isLevel1
-            ? '/perfil#nivel-1'
-            : '/perfil#nivel-2',
+        title: globalTitle,
+        body: globalBody,
+        link_url: globalPath,
+      });
+      void sendKiboNotificationEmail(adminClient, {
+        userId: clientId,
+        subject: `KIBO — ${globalTitle}`,
+        heading: globalTitle,
+        message: globalBody,
+        ctaLabel: approved ? (isLevel1 ? 'Publicar mi carro' : 'Explorar carros') : 'Ir a Mi Perfil',
+        ctaPath: globalPath,
       });
 
       return NextResponse.json({ ok: true, status: nextStageStatus });

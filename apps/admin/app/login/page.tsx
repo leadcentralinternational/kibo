@@ -11,6 +11,7 @@ function AdminLoginContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const urlError = searchParams.get('error');
+  const urlDetail = searchParams.get('detail');
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -18,7 +19,7 @@ function AdminLoginContent() {
     urlError === 'not_admin'
       ? 'Acceso denegado: tu cuenta no está registrada en la tabla de administradores (users).'
       : urlError
-        ? 'No se pudo completar el acceso administrativo.'
+        ? `No se pudo completar el acceso administrativo (${urlError}${urlDetail ? `: ${urlDetail}` : ''}).`
         : null
   );
   const [loading, setLoading] = useState(false);

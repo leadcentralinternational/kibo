@@ -5,6 +5,14 @@ import { createAdminServiceClient, createServerSupabaseClient } from '@kibo/db';
 export async function GET(request: Request) {
   const { searchParams, origin } = new URL(request.url);
   const code = searchParams.get('code');
+  const oauthError = searchParams.get('error');
+  const oauthDescription = searchParams.get('error_description');
+
+  if (oauthError) {
+    const params = new URLSearchParams({ error: oauthError });
+    if (oauthDescription) params.set('detail', oauthDescription);
+    return NextResponse.redirect(`${origin}/login?${params.toString()}`);
+  }
 
   if (!code) {
     return NextResponse.redirect(`${origin}/login?error=missing_code`);
@@ -28,7 +36,9 @@ export async function GET(request: Request) {
 
   const { data, error } = await userClient.auth.exchangeCodeForSession(code);
   if (error || !data.user) {
-    return NextResponse.redirect(`${origin}/login?error=auth_failed`);
+    const params = new URLSearchParams({ error: 'auth_failed' });
+    if (error?.message) params.set('detail', `exchange: ${error.message}`);
+    return NextResponse.redirect(`${origin}/login?${params.toString()}`);
   }
 
   const adminClient = createAdminServiceClient();
@@ -38,7 +48,9 @@ export async function GET(request: Request) {
 
   if (countError || count === null) {
     await userClient.auth.signOut();
-    return NextResponse.redirect(`${origin}/login?error=auth_failed`);
+    const params = new URLSearchParams({ error: 'auth_failed' });
+    if (countError?.message) params.set('detail', `users_count: ${countError.message}`);
+    return NextResponse.redirect(`${origin}/login?${params.toString()}`);
   }
 
   if (count === 0) {
@@ -66,7 +78,9 @@ export async function GET(request: Request) {
 
     if (insertErr) {
       await userClient.auth.signOut();
-      return NextResponse.redirect(`${origin}/login?error=bootstrap_failed`);
+      const params = new URLSearchParams({ error: 'bootstrap_failed' });
+      if (insertErr.message) params.set('detail', `bootstrap: ${insertErr.message}`);
+      return NextResponse.redirect(`${origin}/login?${params.toString()}`);
     }
 
     return NextResponse.redirect(`${origin}/`);

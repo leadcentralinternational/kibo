@@ -17,6 +17,8 @@ import { DecisionStatusLabel, FleetStatusLabel } from './AdminStatusText';
 
 interface AdminFleetSectionProps {
   vehicles: AdminVehicle[];
+  selectedVehicleId?: string | null;
+  onSelectVehicleId?: (id: string | null) => void;
   onAddVehicle: (vehicle: AdminVehicle) => void;
   onUpdateVehicleStatus: (
     vehicleId: string,
@@ -56,6 +58,8 @@ const INITIAL_VEHICLE_FORM: AdminVehicleFormInput = {
 
 export default function AdminFleetSection({
   vehicles,
+  selectedVehicleId: controlledVehicleId,
+  onSelectVehicleId,
   onAddVehicle,
   onUpdateVehicleStatus,
   onUpdateDailyRate,
@@ -70,9 +74,15 @@ export default function AdminFleetSection({
     'Todos' | FleetOperationalStatus
   >('Todos');
 
-  const [selectedVehicleId, setSelectedVehicleId] = useState<string | null>(
+  const [internalVehicleId, setInternalVehicleId] = useState<string | null>(
     null
   );
+  const selectedVehicleId =
+    controlledVehicleId !== undefined ? controlledVehicleId : internalVehicleId;
+  const setSelectedVehicleId = (id: string | null) => {
+    if (onSelectVehicleId) onSelectVehicleId(id);
+    else setInternalVehicleId(id);
+  };
   const [rateDraft, setRateDraft] = useState('');
   const [rateFeedback, setRateFeedback] = useState<string | null>(null);
 
@@ -168,6 +178,8 @@ export default function AdminFleetSection({
 
   return (
     <div className="space-y-6">
+      {!selectedVehicle && !openAddDrawer && (
+      <>
       {/* Header */}
       <div>
         <h1 className="font-display text-2xl sm:text-[28px] font-bold tracking-tight text-[#0F1E36] text-balance">
@@ -383,22 +395,17 @@ export default function AdminFleetSection({
           </div>
         )}
       </div>
+      </>
+      )}
 
-      {/* Vehicle Edit Slide-Over */}
+      {/* Vehicle Detail Full Screen */}
       {selectedVehicle && (
         <div
-          className="fixed inset-0 z-50 flex justify-end"
-          role="dialog"
-          aria-modal="true"
+          className="bg-white rounded-2xl border border-[#E2E8F0] shadow-xs overflow-hidden flex flex-col"
           aria-label={`Editar vehículo ${selectedVehicle.title}`}
         >
-          <div
-            className="fixed inset-0 bg-[#0F1E36]/40 backdrop-blur-[1px]"
-            onClick={() => setSelectedVehicleId(null)}
-            aria-hidden="true"
-          />
-          <div className="relative z-10 w-full max-w-md bg-white h-full border-l border-[#E2E8F0] flex flex-col">
-            <div className="px-6 py-4 border-b border-[#E2E8F0] flex items-center justify-between">
+          <div className="w-full flex flex-col">
+            <div className="px-6 py-4 border-b border-[#E2E8F0] bg-[#F8FAFC] flex items-center justify-between">
               <div>
                 <p className="font-mono text-xs font-semibold text-[#2B4C7E]">
                   Placa {selectedVehicle.plateNumber}
@@ -410,10 +417,10 @@ export default function AdminFleetSection({
               <button
                 type="button"
                 onClick={() => setSelectedVehicleId(null)}
-                aria-label="Cerrar panel de vehículo"
-                className="w-9 h-9 rounded-lg flex items-center justify-center text-[#64748B] hover:bg-[#F8FAFC]"
+                aria-label="Volver a flota"
+                className="min-h-[38px] px-3.5 py-2 rounded-lg border border-[#CBD5E1] bg-white hover:bg-[#F1F5F9] text-xs font-semibold text-[#0F1E36]"
               >
-                <X className="w-5 h-5" aria-hidden="true" />
+                ← Volver a flota
               </button>
             </div>
 
@@ -535,22 +542,15 @@ export default function AdminFleetSection({
         </div>
       )}
 
-      {/* Add Vehicle Slide-Over */}
+      {/* Add Vehicle Full Screen */}
       {openAddDrawer && (
         <div
-          className="fixed inset-0 z-50 flex justify-end"
-          role="dialog"
-          aria-modal="true"
+          className="bg-white rounded-2xl border border-[#E2E8F0] shadow-xs overflow-hidden"
           aria-label="Registrar nuevo vehículo en flota"
         >
-          <div
-            className="fixed inset-0 bg-[#0F1E36]/40 backdrop-blur-[1px]"
-            onClick={onCloseAddDrawer}
-            aria-hidden="true"
-          />
           <form
             onSubmit={handleSubmitNewVehicle}
-            className="relative z-10 w-full max-w-lg bg-white h-full border-l border-[#E2E8F0] flex flex-col"
+            className="w-full flex flex-col"
             noValidate
           >
             <div className="px-6 py-4 border-b border-[#E2E8F0] flex items-center justify-between">

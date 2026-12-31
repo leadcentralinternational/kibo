@@ -1,9 +1,20 @@
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { createAdminServiceClient, createServerSupabaseClient } from '@kibo/db';
+import type { AdminSectionId } from '@/lib/admin-logic';
 import AdminDashboardShell from '@/components/admin/AdminDashboardShell';
 
 export const dynamic = 'force-dynamic';
+
+const VALID_SECTIONS = new Set<AdminSectionId>([
+  'resumen',
+  'reservas',
+  'flota',
+  'verificaciones',
+  'usuarios',
+  'finanzas',
+  'configuracion',
+]);
 
 async function requireAuthenticatedAdmin() {
   const cookieStore = await cookies();
@@ -41,11 +52,24 @@ async function requireAuthenticatedAdmin() {
   return adminUser;
 }
 
-export default async function AdminHomePage() {
+export default async function AdminCatchAllPage({
+  params,
+}: {
+  params: Promise<{ slug?: string[] }>;
+}) {
   const adminUser = await requireAuthenticatedAdmin();
+  const { slug } = await params;
+
+  const rawSection = slug?.[0]?.toLowerCase() ?? 'resumen';
+  const initialSection: AdminSectionId = VALID_SECTIONS.has(rawSection as AdminSectionId)
+    ? (rawSection as AdminSectionId)
+    : 'resumen';
+  const initialRecordId = slug?.[1] ? decodeURIComponent(slug[1]) : null;
 
   return (
     <AdminDashboardShell
+      initialSection={initialSection}
+      initialRecordId={initialRecordId}
       adminUser={{
         fullName: adminUser.full_name,
         email: adminUser.email,

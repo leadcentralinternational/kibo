@@ -48,7 +48,7 @@ export const SEGMENTS: readonly SegmentDefinition[] = [
     label: 'Validaciones de usuarios (KYC)',
     description:
       'Elimina kyc_documents, purga bucket kyc-documents y resetea estado KYC/identidad/licencia en clients sin borrar cuentas.',
-    tables: ['kyc_documents'],
+    tables: ['companies', 'kyc_documents'],
     supabaseBuckets: ['kyc-documents'],
     purgeR2: false,
     requires: [],

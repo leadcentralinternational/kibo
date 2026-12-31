@@ -106,6 +106,11 @@ export default function BookingPaymentClient({ bookingId }: { bookingId: string 
             fields_json: [{ label: 'Info', value: t('bookingFlow.zelleInstruction') }],
           },
           {
+            id: 'paypal',
+            name: 'PayPal',
+            fields_json: [{ label: 'Info', value: t('bookingFlow.zelleInstruction') }],
+          },
+          {
             id: 'binance-pay',
             name: 'Binance Pay',
             fields_json: [{ label: 'Info', value: t('bookingFlow.binanceInstruction') }],

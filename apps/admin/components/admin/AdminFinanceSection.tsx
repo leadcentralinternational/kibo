@@ -42,7 +42,7 @@ interface AdminFinanceSectionProps {
   ) => void;
 }
 
-const DEFAULT_ENABLED_PAYMENTS = ['Tarjeta', 'Stripe', 'Zelle', 'Binance Pay', 'Pago Móvil'];
+const DEFAULT_ENABLED_PAYMENTS = ['PayPal', 'Stripe', 'Zelle', 'Binance Pay', 'Pago Móvil'];
 
 function getDefaultFieldsForMethod(methodName: string): { label: string; value: string }[] {
   const key = methodName.trim().toLowerCase();

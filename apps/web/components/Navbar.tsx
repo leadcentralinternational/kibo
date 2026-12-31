@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname, useRouter } from 'next/navigation';
-import { Building2, ChevronDown, LogOut, Menu, User, X } from 'lucide-react';
+import { Building2, CalendarRange, ChevronDown, LogOut, Menu, User, X } from 'lucide-react';
 import NotificationBell from '@/components/NotificationBell';
 import { getInitials } from '@/lib/auth-verification';
 import { useAuthStore } from '@/lib/use-auth-store';
@@ -180,6 +180,15 @@ export default function Navbar() {
                       <User className="w-3.5 h-3.5 text-[#2B4C7E]" aria-hidden="true" />
                       <span>{t('nav.profileMobile')}</span>
                     </Link>
+                    <Link
+                      href="/viajes"
+                      role="menuitem"
+                      onClick={() => setUserMenuOpen(false)}
+                      className="flex items-center gap-2 px-3.5 py-2 text-xs font-semibold text-[#0F1E36] hover:bg-[#F8FAFC]"
+                    >
+                      <CalendarRange className="w-3.5 h-3.5 text-[#0086A8]" aria-hidden="true" />
+                      <span>{t('profile.tripsTitle')}</span>
+                    </Link>
                     <button
                       type="button"
                       role="menuitem"
@@ -264,6 +273,13 @@ export default function Navbar() {
                   className="block w-full text-center px-4 py-3 text-sm font-semibold text-[#0F1E36] bg-[#00B4D8] rounded-lg hover:bg-[#00A2C4] transition-colors"
                 >
                   {t('nav.profileMobile')} ({user.fullName})
+                </Link>
+                <Link
+                  href="/viajes"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="block w-full text-center px-4 py-2.5 text-sm font-semibold text-[#0F1E36] border border-[#CBD5E1] rounded-lg hover:bg-[#F8FAFC] transition-colors"
+                >
+                  {t('profile.tripsTitle')}
                 </Link>
                 <button
                   type="button"

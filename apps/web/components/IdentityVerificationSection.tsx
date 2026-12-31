@@ -158,12 +158,15 @@ export default function IdentityVerificationSection({
     stageApproved: boolean,
     localFallback: VerificationStatus
   ): VerificationStatus => {
-    const dbStatus = dbDocStatuses?.[docTypeKey];
-    if (dbStatus === 'rejected') return 'pendiente';
-    if (dbStatus === 'approved') return 'verificado';
-    if (dbStatus === 'pending_review') return 'en_revision';
-    if (stageApproved) return 'verificado';
-    return localFallback;
+    if (dbDocStatuses !== undefined) {
+      const dbStatus = dbDocStatuses[docTypeKey];
+      if (dbStatus === 'rejected') return 'pendiente';
+      if (dbStatus === 'approved') return 'verificado';
+      if (dbStatus === 'pending_review') return 'en_revision';
+      if (stageApproved) return 'verificado';
+      return 'pendiente';
+    }
+    return stageApproved ? 'verificado' : localFallback;
   };
 
   const level1Approved = dbIdentityStatus === 'approved';

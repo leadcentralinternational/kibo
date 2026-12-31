@@ -34,12 +34,12 @@ export default function AdminVerificationsSection({
   onSelectItemId,
   onReviewDecision,
 }: AdminVerificationsSectionProps) {
-  const [kindFilter, setKindFilter] = useState<'todos' | 'identidad' | 'conduccion' | 'vehiculo'>(
+  const [kindFilter, setKindFilter] = useState<'todos' | 'identidad' | 'conduccion' | 'vehiculo' | 'empresa'>(
     'todos'
   );
   const [statusFilter, setStatusFilter] = useState<
     'pendientes' | 'todos' | 'verificado' | 'rechazado'
-  >('todos');
+  >('pendientes');
   const [noteDraft, setNoteDraft] = useState('');
   const [noteError, setNoteError] = useState<string | null>(null);
   const [docNotes, setDocNotes] = useState<Record<string, string>>({});
@@ -196,6 +196,7 @@ export default function AdminVerificationsSection({
               { id: 'identidad', label: 'Nivel 1 · Identidad' },
               { id: 'conduccion', label: 'Nivel 2 · Conducción' },
               { id: 'vehiculo', label: 'Vehículos INTT' },
+              { id: 'empresa', label: 'Empresas' },
             ] as const
           ).map((tab) => (
             <button

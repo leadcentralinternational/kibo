@@ -211,6 +211,7 @@ export default function ProfilePageClient() {
   } | null>(null);
   const [showCorporateForm, setShowCorporateForm] = useState(false);
   const [corpName, setCorpName] = useState('');
+  const [corpRifPrefix, setCorpRifPrefix] = useState<'J' | 'G' | 'V' | 'E'>('J');
   const [corpRif, setCorpRif] = useState('');
   const [corpAddress, setCorpAddress] = useState('');
   const [corpActaFile, setCorpActaFile] = useState<File | null>(null);
@@ -698,12 +699,26 @@ export default function ProfilePageClient() {
           <div className="pb-8 border-b border-[#E2E8F0] flex flex-col md:flex-row md:items-center justify-between gap-6">
             <div className="flex items-center gap-4">
               <div className="w-14 h-14 rounded-2xl bg-[#0F1E36] text-white font-display text-lg font-bold flex items-center justify-center shrink-0">
-                {getInitials(user.fullName)}
+                {getInitials(
+                  companyRecord?.verification_status === 'approved'
+                    ? companyRecord.business_name
+                    : user.fullName
+                )}
               </div>
               <div className="min-w-0">
-                <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[#0F1E36] truncate">
-                  {user.fullName}
-                </h1>
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[#0F1E36] truncate">
+                    {companyRecord?.verification_status === 'approved'
+                      ? companyRecord.business_name
+                      : user.fullName}
+                  </h1>
+                  {companyRecord?.verification_status === 'approved' && (
+                    <span className="px-2.5 py-0.5 rounded-full bg-[#0F1E36] text-[#05D69E] text-[11px] font-bold inline-flex items-center gap-1 shrink-0">
+                      <Building2 className="w-3 h-3" aria-hidden="true" />
+                      <span>Cuenta de empresa</span>
+                    </span>
+                  )}
+                </div>
                 <p className="mt-1 text-xs sm:text-sm text-[#64748B] flex flex-wrap items-center gap-x-2.5 gap-y-0.5">
                   <span>{user.email}</span>
                   <span aria-hidden="true">·</span>
@@ -1840,7 +1855,7 @@ export default function ProfilePageClient() {
                       try {
                         const fd = new FormData();
                         fd.append('businessName', corpName.trim());
-                        fd.append('rif', corpRif.trim().toUpperCase());
+                        fd.append('rif', `${corpRifPrefix}-${corpRif.replace(/[^\d]/g, '')}`);
                         fd.append('address', corpAddress.trim());
                         fd.append('actaFile', corpActaFile);
                         fd.append('rifFile', corpRifFile);
@@ -1886,14 +1901,29 @@ export default function ProfilePageClient() {
                         <label htmlFor="prof-corp-rif" className="block text-xs font-medium text-[#0F1E36]">
                           {t('auth.corporateRifLabel')}
                         </label>
-                        <input
-                          id="prof-corp-rif"
-                          type="text"
-                          value={corpRif}
-                          onChange={(e) => setCorpRif(e.target.value)}
-                          placeholder={t('auth.corporateRifPlaceholder')}
-                          className="mt-1.5 w-full min-h-[42px] px-3 py-2 text-sm text-[#0F1E36] border border-[#CBD5E1] rounded-lg focus:outline-none focus:border-[#2B4C7E]"
-                        />
+                        <div className="mt-1.5 flex min-h-[42px] rounded-lg border border-[#CBD5E1] bg-white overflow-hidden focus-within:border-[#2B4C7E]">
+                          <select
+                            aria-label="Prefijo RIF"
+                            value={corpRifPrefix}
+                            onChange={(e) => setCorpRifPrefix(e.target.value as 'J' | 'G' | 'V' | 'E')}
+                            className="border-r border-[#CBD5E1] bg-[#F8FAFC] px-2.5 py-2 text-xs font-semibold text-[#0F1E36] focus:outline-none"
+                          >
+                            <option value="J">J</option>
+                            <option value="G">G</option>
+                            <option value="V">V</option>
+                            <option value="E">E</option>
+                          </select>
+                          <input
+                            id="prof-corp-rif"
+                            type="text"
+                            inputMode="numeric"
+                            pattern="[0-9]*"
+                            value={corpRif}
+                            onChange={(e) => setCorpRif(e.target.value.replace(/[^\d]/g, ''))}
+                            placeholder="123456789"
+                            className="w-full min-w-0 px-3 py-2 text-sm text-[#0F1E36] tabular-nums focus:outline-none"
+                          />
+                        </div>
                       </div>
                     </div>
 

@@ -11,7 +11,7 @@ export async function POST(request: Request) {
 
     const body = (await request.json()) as {
       itemId?: string;
-      kind?: 'identidad' | 'conduccion' | 'vehiculo';
+      kind?: 'identidad' | 'conduccion' | 'vehiculo' | 'empresa';
       decision?: 'verificado' | 'rechazado';
       reviewerNote?: string;
       documentId?: string;
@@ -21,7 +21,10 @@ export async function POST(request: Request) {
 
     if (
       !body.itemId ||
-      (body.kind !== 'identidad' && body.kind !== 'conduccion' && body.kind !== 'vehiculo') ||
+      (body.kind !== 'identidad' &&
+        body.kind !== 'conduccion' &&
+        body.kind !== 'vehiculo' &&
+        body.kind !== 'empresa') ||
       (body.decision !== 'verificado' && body.decision !== 'rechazado')
     ) {
       return NextResponse.json({ ok: false, error: 'Datos o parámetros inválidos' }, { status: 400 });
@@ -39,6 +42,55 @@ export async function POST(request: Request) {
 
     const approved = body.decision === 'verificado';
     const now = new Date().toISOString();
+
+    if (body.kind === 'empresa') {
+      const companyId = body.itemId.replace(/^company:/, '');
+      const { data: updatedCo, error: coErr } = await adminClient
+        .from('companies')
+        .update({
+          verification_status: approved ? 'approved' : 'rejected',
+          updated_at: now,
+        })
+        .eq('id', companyId)
+        .select('owner_id, business_name, rif')
+        .maybeSingle();
+
+      if (coErr || !updatedCo) {
+        return NextResponse.json(
+          { ok: false, error: coErr?.message ?? 'Empresa no encontrada' },
+          { status: 500 }
+        );
+      }
+
+      await adminClient.from('notifications').insert({
+        user_id: updatedCo.owner_id,
+        type: approved ? 'company_approved' : 'company_rejected',
+        title: approved
+          ? 'Cuenta jurídica aprobada'
+          : 'Observación en solicitud de empresa',
+        body: approved
+          ? `${updatedCo.business_name} (${updatedCo.rif}) fue aprobada. Tu perfil ahora opera como Cuenta de empresa.`
+          : body.reviewerNote?.trim() || 'Por favor revisa los recaudos de tu empresa.',
+        link_url: '/perfil',
+      });
+
+      await sendKiboNotificationEmail(adminClient, {
+        userId: updatedCo.owner_id,
+        subject: approved
+          ? `Cuenta jurídica aprobada: ${updatedCo.business_name}`
+          : 'Observación en tu solicitud de cuenta jurídica',
+        heading: approved
+          ? '¡Tu cuenta jurídica fue aprobada!'
+          : 'Revisión requerida en tu solicitud empresarial',
+        message: approved
+          ? `${updatedCo.business_name} (${updatedCo.rif}) quedó verificada en KIBO.`
+          : body.reviewerNote?.trim() || 'Revisa los documentos de tu empresa en Mi perfil.',
+        ctaLabel: 'Ir a Mi perfil',
+        ctaPath: '/perfil',
+      });
+
+      return NextResponse.json({ ok: true });
+    }
 
     if (body.kind === 'identidad' || body.kind === 'conduccion') {
       const clientId = body.itemId.replace(/^driving:/, '');

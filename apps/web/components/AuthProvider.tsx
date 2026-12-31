@@ -64,9 +64,9 @@ export interface AuthContextValue {
   identity: IdentityVerificationState;
   signInWithEmail: (params: { email: string; password: string }) => Promise<unknown>;
   signUpWithEmail: (params: {
-    fullName: string;
+    fullName?: string;
     email: string;
-    phone: string;
+    phone?: string;
     password: string;
     role: UserRole;
   }) => Promise<{ user?: { id: string } | null; session: unknown | null }>;
@@ -359,9 +359,9 @@ export function AuthProvider({
 
   const signUpWithEmail = useCallback(
     async (params: {
-      fullName: string;
+      fullName?: string;
       email: string;
-      phone: string;
+      phone?: string;
       password: string;
       role: UserRole;
     }) => {
@@ -377,8 +377,8 @@ export function AuthProvider({
         options: {
           emailRedirectTo: redirectTo,
           data: {
-            full_name: params.fullName.trim(),
-            phone_whatsapp: params.phone.trim(),
+            ...(params.fullName?.trim() ? { full_name: params.fullName.trim() } : {}),
+            ...(params.phone?.trim() ? { phone_whatsapp: params.phone.trim() } : {}),
             user_mode: params.role,
           },
         },

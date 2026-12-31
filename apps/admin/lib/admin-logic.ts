@@ -82,7 +82,7 @@ export interface AdminVehicle extends Vehicle {
 export interface KycReviewItem {
   id: string;
   entityId?: string;
-  kind: 'identidad' | 'conduccion' | 'vehiculo';
+  kind: 'identidad' | 'conduccion' | 'vehiculo' | 'empresa';
   applicantName: string;
   applicantEmail: string;
   city: string;

@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname, useRouter } from 'next/navigation';
-import { ChevronDown, LogOut, Menu, User, X } from 'lucide-react';
+import { Building2, ChevronDown, LogOut, Menu, User, X } from 'lucide-react';
 import NotificationBell from '@/components/NotificationBell';
 import { getInitials } from '@/lib/auth-verification';
 import { useAuthStore } from '@/lib/use-auth-store';
@@ -18,6 +18,33 @@ export default function Navbar() {
   const userMenuRef = useRef<HTMLDivElement | null>(null);
   const { user, authLoading, signOut } = useAuthStore();
   const { t } = useTranslation();
+  const [approvedCompanyName, setApprovedCompanyName] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!user?.id) {
+      setApprovedCompanyName(null);
+      return;
+    }
+    let active = true;
+    fetch('/api/companies/register')
+      .then((r) => r.json())
+      .then((d: { ok?: boolean; company?: { business_name?: string; verification_status?: string } | null }) => {
+        if (!active) return;
+        if (d.ok && d.company?.verification_status === 'approved' && d.company.business_name) {
+          setApprovedCompanyName(d.company.business_name);
+        } else {
+          setApprovedCompanyName(null);
+        }
+      })
+      .catch(() => {
+        if (active) setApprovedCompanyName(null);
+      });
+    return () => {
+      active = false;
+    };
+  }, [user?.id, pathname]);
+
+  const displayAccountName = approvedCompanyName ?? user?.fullName ?? '';
 
   useEffect(() => {
     setUserMenuOpen(false);
@@ -125,17 +152,25 @@ export default function Navbar() {
                   }`}
                 >
                   <span className="w-6 h-6 rounded-full bg-[#00B4D8] text-[#0F1E36] text-[10px] font-bold flex items-center justify-center shrink-0">
-                    {getInitials(user.fullName)}
+                    {getInitials(displayAccountName)}
                   </span>
-                  <span className="max-w-[120px] truncate">{user.fullName}</span>
+                  <span className="max-w-[140px] truncate">{displayAccountName}</span>
                   <ChevronDown className="w-3.5 h-3.5 opacity-75 shrink-0" aria-hidden="true" />
                 </button>
 
                 {userMenuOpen && (
                   <div
                     role="menu"
-                    className="absolute right-0 mt-2 w-48 rounded-xl border border-[#E2E8F0] bg-white shadow-lg py-1.5 z-50"
+                    className="absolute right-0 mt-2 w-56 rounded-xl border border-[#E2E8F0] bg-white shadow-lg py-1.5 z-50"
                   >
+                    {approvedCompanyName && (
+                      <div className="px-3.5 py-2 border-b border-[#E2E8F0]">
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#0F1E36] text-[#05D69E] text-[10px] font-bold">
+                          <Building2 className="w-3 h-3" aria-hidden="true" />
+                          <span>Cuenta de empresa</span>
+                        </span>
+                      </div>
+                    )}
                     <Link
                       href="/perfil"
                       role="menuitem"

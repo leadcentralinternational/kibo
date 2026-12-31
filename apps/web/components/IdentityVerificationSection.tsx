@@ -402,21 +402,21 @@ export default function IdentityVerificationSection({
       fileName: docFile,
     });
     if (firstName.trim().length < 2) {
-      errs.firstName = 'Ingresa tus nombres tal como aparecen en tu documento.';
+      errs.firstName = t('kyc.docFirstNameReq');
     }
     if (lastName.trim().length < 2) {
-      errs.lastName = 'Ingresa tus apellidos tal como aparecen en tu documento.';
+      errs.lastName = t('kyc.docLastNameReq');
     }
     if (!birthDate) {
-      errs.birthDate = 'Indica tu fecha de nacimiento.';
+      errs.birthDate = t('kyc.docBirthReq');
     } else {
       const age = calculateAgeFromIsoDate(birthDate);
       if (Number.isNaN(age) || age < 21) {
-        errs.birthDate = 'Debes ser mayor de 21 años para operar en KIBO.';
+        errs.birthDate = t('kyc.docAge21Req');
       }
     }
     if (!docRawFile) {
-      errs.fileName = 'Adjunta el archivo real (imagen o PDF) de tu documento.';
+      errs.fileName = t('kyc.docAttachRealFile');
     }
     if (Object.keys(errs).length > 0) {
       setDocErrors(errs);
@@ -428,7 +428,7 @@ export default function IdentityVerificationSection({
       const supabase = createBrowserSupabaseClient();
       const { data } = await supabase.auth.getUser();
       if (!data.user) {
-        setDocErrors({ fileName: 'Tu sesión expiró. Vuelve a iniciar sesión.' });
+        setDocErrors({ fileName: t('kyc.docSessionExpired') });
         return;
       }
       const composedFullName = `${firstName.trim()} ${lastName.trim()}`.trim();

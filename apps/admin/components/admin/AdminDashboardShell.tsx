@@ -19,10 +19,12 @@ import AdminVerificationsSection from './AdminVerificationsSection';
 import AdminUsersSection from './AdminUsersSection';
 import AdminFinanceSection from './AdminFinanceSection';
 import AdminSettingsSection from './AdminSettingsSection';
+import AdminAppealsSection from './AdminAppealsSection';
 
 const SECTION_LABELS: Record<AdminSectionId, string> = {
   resumen: 'Resumen operativo',
   reservas: 'Reservas y viajes',
+  apelaciones: 'Apelaciones y disputas',
   flota: 'Flota y vehículos',
   verificaciones: 'Verificaciones KYC',
   usuarios: 'Usuarios y anfitriones',
@@ -89,6 +91,9 @@ export default function AdminDashboardShell({
   const [selectedKycId, setSelectedKycId] = useState<string | null>(
     initialSection === 'verificaciones' && initialRecordId ? initialRecordId : null
   );
+  const [selectedAppealId, setSelectedAppealId] = useState<string | null>(
+    initialSection === 'apelaciones' && initialRecordId ? initialRecordId : null
+  );
 
   useEffect(() => {
     setActiveSection(initialSection);
@@ -110,6 +115,9 @@ export default function AdminDashboardShell({
     );
     setSelectedKycId(
       initialSection === 'verificaciones' && initialRecordId ? initialRecordId : null
+    );
+    setSelectedAppealId(
+      initialSection === 'apelaciones' && initialRecordId ? initialRecordId : null
     );
   }, [initialSection, initialRecordId]);
 
@@ -135,6 +143,7 @@ export default function AdminDashboardShell({
     setSelectedVehicleId(null);
     setOpenAddVehicleDrawer(false);
     setSelectedKycId(null);
+    setSelectedAppealId(null);
     router.push(section === 'resumen' ? '/resumen' : `/${section}`);
     void refresh();
   };
@@ -296,6 +305,17 @@ export default function AdminDashboardShell({
                   setOpenCreateBookingModal(false);
                   router.push('/reservas');
                 }}
+              />
+            )}
+
+            {activeSection === 'apelaciones' && (
+              <AdminAppealsSection
+                selectedDisputeId={selectedAppealId}
+                onSelectDisputeId={(id) => {
+                  setSelectedAppealId(id);
+                  router.push(id ? `/apelaciones/${encodeURIComponent(id)}` : '/apelaciones');
+                }}
+                onUpdated={() => void refresh()}
               />
             )}
 

@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   CheckCircle2,
   FileText,
@@ -80,9 +80,27 @@ export default function AdminVerificationsSection({
   }, [verifications, kindFilter, statusFilter]);
 
   const activeItem =
-    verifications.find((v) => v.id === selectedItemId) ??
+    filteredItems.find((v) => v.id === selectedItemId) ??
     filteredItems[0] ??
     null;
+
+  useEffect(() => {
+    if (!activeItem) {
+      setNoteDraft('');
+      setDailyRateDraft('');
+      setPriceDecisionMode('approve_proposed');
+      setNoteError(null);
+      setDailyRateError(null);
+      return;
+    }
+    setNoteDraft(activeItem.reviewerNote ?? '');
+    setNoteError(null);
+    setPriceDecisionMode('approve_proposed');
+    setDailyRateDraft(
+      activeItem.dailyRateUsd && activeItem.dailyRateUsd > 0 ? String(activeItem.dailyRateUsd) : ''
+    );
+    setDailyRateError(null);
+  }, [activeItem?.id]);
 
   const handleSelectItem = (item: KycReviewItem) => {
     onSelectItemId(item.id);
@@ -153,6 +171,7 @@ export default function AdminVerificationsSection({
     if (!activeItem) return;
     const rateCheck = resolveVehicleRatePayload();
     if (!rateCheck.ok) return;
+    const nextCandidate = filteredItems.find((v) => v.id !== activeItem.id);
     onReviewDecision(
       activeItem.id,
       'verificado',
@@ -160,6 +179,7 @@ export default function AdminVerificationsSection({
       undefined,
       rateCheck.counterOfferUsd
     );
+    onSelectItemId(nextCandidate?.id ?? null);
     setNoteError(null);
   };
 
@@ -171,7 +191,9 @@ export default function AdminVerificationsSection({
       );
       return;
     }
+    const nextCandidate = filteredItems.find((v) => v.id !== activeItem.id);
     onReviewDecision(activeItem.id, 'rechazado', noteDraft.trim());
+    onSelectItemId(nextCandidate?.id ?? null);
     setNoteError(null);
   };
 

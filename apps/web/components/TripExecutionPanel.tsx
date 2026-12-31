@@ -43,7 +43,33 @@ interface CounterpartInfo {
 interface ChatMessage {
   id: string;
   sender_id: string;
+  sender_role?: 'user' | 'admin';
   body: string;
+  created_at: string;
+}
+
+interface AppealAttachment {
+  path: string;
+  name: string;
+  kind: 'image' | 'video' | string;
+  contentType?: string;
+  signedUrl?: string | null;
+}
+
+interface AppealDispute {
+  id: string;
+  dispute_code: string;
+  status: string;
+  description: string;
+  created_at: string;
+}
+
+interface AppealMessage {
+  id: string;
+  sender_id: string;
+  sender_role: 'host' | 'guest' | 'admin';
+  body: string;
+  attachments_json?: AppealAttachment[];
   created_at: string;
 }
 
@@ -340,6 +366,13 @@ export default function TripExecutionPanel({ userId }: { userId: string }) {
   const [counterpart, setCounterpart] = useState<CounterpartInfo | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [chatDraft, setChatDraft] = useState('');
+  const [appealDispute, setAppealDispute] = useState<AppealDispute | null>(null);
+  const [appealMessages, setAppealMessages] = useState<AppealMessage[]>([]);
+  const [appealDraft, setAppealDraft] = useState('');
+  const [appealAttachments, setAppealAttachments] = useState<AppealAttachment[]>([]);
+  const [appealBusy, setAppealBusy] = useState(false);
+  const [appealUploading, setAppealUploading] = useState(false);
+  const [appealError, setAppealError] = useState<string | null>(null);
   const [inspections, setInspections] = useState<InspectionRow[]>([]);
 
   const [odometer, setOdometer] = useState('');
@@ -418,10 +451,10 @@ export default function TripExecutionPanel({ userId }: { userId: string }) {
     const supabase = createBrowserSupabaseClient();
 
     const loadDetails = async () => {
-      const [msgRes, inspRes, cpRes] = await Promise.all([
+      const [msgRes, inspRes, cpRes, appealRes] = await Promise.all([
         supabase
           .from('messages')
-          .select('id, sender_id, body, created_at')
+          .select('*')
           .eq('booking_id', activeBooking.id)
           .order('created_at', { ascending: true }),
         supabase
@@ -433,6 +466,9 @@ export default function TripExecutionPanel({ userId }: { userId: string }) {
               p_booking_id: activeBooking.id,
             })
           : Promise.resolve({ data: null }),
+        fetch(`/api/trips/appeal/message?bookingId=${encodeURIComponent(activeBooking.id)}`)
+          .then((r) => (r.ok ? r.json() : null))
+          .catch(() => null),
       ]);
 
       if (!active) return;
@@ -441,6 +477,13 @@ export default function TripExecutionPanel({ userId }: { userId: string }) {
       const cpRow = Array.isArray(cpRes.data) ? cpRes.data[0] : cpRes.data;
       if (cpRow) setCounterpart(cpRow as CounterpartInfo);
       else setCounterpart(null);
+      if (appealRes?.ok) {
+        setAppealDispute(appealRes.dispute ?? null);
+        setAppealMessages(appealRes.messages ?? []);
+      } else {
+        setAppealDispute(null);
+        setAppealMessages([]);
+      }
     };
 
     void loadDetails();
@@ -608,6 +651,101 @@ export default function TripExecutionPanel({ userId }: { userId: string }) {
 
     await loadBookings();
     setDetailsTick((t) => t + 1);
+  };
+
+  const handleReceiveAndAppeal = async (
+    inspection: InspectionRow,
+    kind: 'check_in' | 'check_out'
+  ) => {
+    if (!activeBooking) return;
+    setAppealError(null);
+    setAppealBusy(true);
+    try {
+      const res = await fetch('/api/trips/appeal', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          bookingId: activeBooking.id,
+          inspectionId: inspection.id,
+          kind,
+        }),
+      });
+      const data = (await res.json()) as { ok?: boolean; error?: string };
+      if (!res.ok || !data.ok) {
+        throw new Error(data.error || 'No se pudo abrir la apelación.');
+      }
+      await loadBookings();
+      setDetailsTick((t) => t + 1);
+    } catch (err) {
+      setAppealError(err instanceof Error ? err.message : 'Error abriendo apelación.');
+    } finally {
+      setAppealBusy(false);
+    }
+  };
+
+  const handleAppealFileUpload = async (files: FileList | null) => {
+    if (!files || files.length === 0 || !appealDispute) return;
+    setAppealError(null);
+    setAppealUploading(true);
+    try {
+      for (const file of Array.from(files)) {
+        const fd = new FormData();
+        fd.append('disputeId', appealDispute.id);
+        fd.append('file', file);
+        const res = await fetch('/api/trips/appeal/upload', {
+          method: 'POST',
+          body: fd,
+        });
+        const data = (await res.json()) as {
+          ok?: boolean;
+          error?: string;
+          attachment?: AppealAttachment;
+        };
+        if (!res.ok || !data.ok || !data.attachment) {
+          throw new Error(data.error || 'No se pudo subir el archivo.');
+        }
+        setAppealAttachments((prev) => [...prev, data.attachment!]);
+      }
+    } catch (err) {
+      setAppealError(err instanceof Error ? err.message : 'Error subiendo archivo.');
+    } finally {
+      setAppealUploading(false);
+    }
+  };
+
+  const handleSendAppealMessage = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!appealDispute) return;
+    if (!appealDraft.trim() && appealAttachments.length === 0) return;
+    setAppealError(null);
+    setAppealBusy(true);
+    try {
+      const res = await fetch('/api/trips/appeal/message', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          disputeId: appealDispute.id,
+          body: appealDraft.trim(),
+          attachments: appealAttachments.map(({ path, name, kind, contentType }) => ({
+            path,
+            name,
+            kind,
+            contentType,
+          })),
+        }),
+      });
+      const data = (await res.json()) as { ok?: boolean; error?: string };
+      if (!res.ok || !data.ok) {
+        throw new Error(data.error || 'No se pudo enviar el mensaje.');
+      }
+      setAppealDraft('');
+      setAppealAttachments([]);
+      setDetailsTick((t) => t + 1);
+    } catch (err) {
+      setAppealError(err instanceof Error ? err.message : 'Error enviando mensaje.');
+    } finally {
+      setAppealBusy(false);
+    }
   };
 
   const statusLabel = (status: string) => {
@@ -830,17 +968,25 @@ export default function TripExecutionPanel({ userId }: { userId: string }) {
                   </p>
                 ) : (
                   messages.map((m) => {
-                    const mine = m.sender_id === userId;
+                    const isPlatform = m.sender_role === 'admin';
+                    const mine = !isPlatform && m.sender_id === userId;
                     return (
                       <div
                         key={m.id}
                         className={`max-w-[85%] rounded-xl px-3 py-2 ${
-                          mine
-                            ? 'ml-auto bg-[#0F1E36] text-white'
-                            : 'mr-auto bg-[#F1F5F9] text-[#0F1E36]'
+                          isPlatform
+                            ? 'mr-auto bg-[#0086A8]/12 border border-[#00B4D8]/40 text-[#0F1E36]'
+                            : mine
+                              ? 'ml-auto bg-[#0F1E36] text-white'
+                              : 'mr-auto bg-[#F1F5F9] text-[#0F1E36]'
                         }`}
                       >
-                        {m.body}
+                        {isPlatform && (
+                          <p className="text-[10px] font-bold uppercase tracking-wider text-[#0086A8] mb-0.5">
+                            KIBO · Plataforma
+                          </p>
+                        )}
+                        <p>{m.body}</p>
                       </div>
                     );
                   })
@@ -974,14 +1120,24 @@ export default function TripExecutionPanel({ userId }: { userId: string }) {
                         Verifica el kilometraje, nivel de combustible y las 4 fotos anteriores antes
                         de confirmar que recibes el vehículo conforme.
                       </p>
-                      <button
-                        type="button"
-                        onClick={() => void handleAcceptInspection(checkInRow, 'check_in')}
-                        className="min-h-[42px] px-4 py-2 rounded-lg bg-[#0F1E36] hover:bg-[#2B4C7E] text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 shrink-0 transition-colors"
-                      >
-                        <CheckCircle2 className="w-4 h-4" aria-hidden="true" />
-                        <span>Aceptar entrega conforme</span>
-                      </button>
+                      <div className="flex flex-wrap items-center gap-2 shrink-0">
+                        <button
+                          type="button"
+                          disabled={appealBusy}
+                          onClick={() => void handleReceiveAndAppeal(checkInRow, 'check_in')}
+                          className="min-h-[42px] px-4 py-2 rounded-lg border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-900 text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors"
+                        >
+                          <span>Recibir y apelar</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => void handleAcceptInspection(checkInRow, 'check_in')}
+                          className="min-h-[42px] px-4 py-2 rounded-lg bg-[#0F1E36] hover:bg-[#2B4C7E] text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors"
+                        >
+                          <CheckCircle2 className="w-4 h-4" aria-hidden="true" />
+                          <span>Aceptar entrega conforme</span>
+                        </button>
+                      </div>
                     </div>
                   ) : (
                     <p className="text-xs text-[#64748B] px-1">
@@ -1090,14 +1246,24 @@ export default function TripExecutionPanel({ userId }: { userId: string }) {
                         Revisa el odómetro, combustible, observaciones y las 4 fotos del conductor
                         antes de aceptar la devolución y cerrar el contrato.
                       </p>
-                      <button
-                        type="button"
-                        onClick={() => void handleAcceptInspection(checkOutRow, 'check_out')}
-                        className="min-h-[42px] px-4 py-2 rounded-lg bg-[#0F1E36] hover:bg-[#2B4C7E] text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 shrink-0 transition-colors"
-                      >
-                        <CheckCircle2 className="w-4 h-4" aria-hidden="true" />
-                        <span>Aceptar devolución conforme</span>
-                      </button>
+                      <div className="flex flex-wrap items-center gap-2 shrink-0">
+                        <button
+                          type="button"
+                          disabled={appealBusy}
+                          onClick={() => void handleReceiveAndAppeal(checkOutRow, 'check_out')}
+                          className="min-h-[42px] px-4 py-2 rounded-lg border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-900 text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors"
+                        >
+                          <span>Recibir y apelar</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => void handleAcceptInspection(checkOutRow, 'check_out')}
+                          className="min-h-[42px] px-4 py-2 rounded-lg bg-[#0F1E36] hover:bg-[#2B4C7E] text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors"
+                        >
+                          <CheckCircle2 className="w-4 h-4" aria-hidden="true" />
+                          <span>Aceptar devolución conforme</span>
+                        </button>
+                      </div>
                     </div>
                   ) : (
                     <p className="text-xs text-[#64748B] px-1">
@@ -1145,6 +1311,141 @@ export default function TripExecutionPanel({ userId }: { userId: string }) {
               )}
             </div>
           </div>
+        </div>
+      )}
+
+      {activeBooking && (appealDispute || activeBooking.status === 'disputed') && (
+        <div className="rounded-2xl border border-amber-200 bg-white overflow-hidden">
+          <div className="px-5 py-3.5 border-b border-amber-200 bg-amber-50 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 className="font-display text-sm font-bold text-[#0F1E36]">
+                Apelación de la orden {appealDispute?.dispute_code ?? activeBooking.booking_code}
+              </h3>
+              <p className="text-xs text-amber-900">
+                Continuidad del chat para revisar motivos con fotografías y videos entre anfitrión, conductor y KIBO.
+              </p>
+            </div>
+            <span className="px-2.5 py-1 rounded-full bg-white border border-amber-300 text-amber-900 text-[11px] font-semibold">
+              {appealDispute?.status ?? 'open'}
+            </span>
+          </div>
+
+          <div className="p-5 space-y-3 max-h-[420px] overflow-y-auto text-xs">
+            {appealMessages.length === 0 ? (
+              <p className="text-[#64748B]">Cargando mensajes de la apelación...</p>
+            ) : (
+              appealMessages.map((m) => {
+                const isAdmin = m.sender_role === 'admin';
+                const mine = !isAdmin && m.sender_id === userId;
+                return (
+                  <div
+                    key={m.id}
+                    className={`max-w-[88%] rounded-xl px-3.5 py-2.5 space-y-2 ${
+                      isAdmin
+                        ? 'mr-auto bg-[#0086A8]/12 border border-[#00B4D8]/40 text-[#0F1E36]'
+                        : mine
+                          ? 'ml-auto bg-[#0F1E36] text-white'
+                          : 'mr-auto bg-[#F1F5F9] text-[#0F1E36]'
+                    }`}
+                  >
+                    <p className="text-[10px] font-bold uppercase tracking-wider opacity-80">
+                      {isAdmin
+                        ? 'KIBO · Plataforma'
+                        : m.sender_role === 'host'
+                          ? 'Anfitrión'
+                          : 'Conductor'}
+                    </p>
+                    <p className="leading-relaxed">{m.body}</p>
+                    {Array.isArray(m.attachments_json) && m.attachments_json.length > 0 && (
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+                        {m.attachments_json.map((att, idx) =>
+                          att.kind === 'video' && att.signedUrl ? (
+                            <video
+                              key={idx}
+                              src={att.signedUrl}
+                              controls
+                              className="w-full max-h-48 rounded-lg bg-black"
+                            />
+                          ) : att.signedUrl ? (
+                            <a
+                              key={idx}
+                              href={att.signedUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="block"
+                            >
+                              {/* eslint-disable-next-line @next/next/no-img-element */}
+                              <img
+                                src={att.signedUrl}
+                                alt={att.name || 'Evidencia'}
+                                className="w-full h-36 object-cover rounded-lg border border-black/10"
+                              />
+                            </a>
+                          ) : (
+                            <span key={idx} className="text-[11px] underline">
+                              {att.name}
+                            </span>
+                          )
+                        )}
+                      </div>
+                    )}
+                  </div>
+                );
+              })
+            )}
+          </div>
+
+          {appealError && (
+            <p className="px-5 pb-2 text-xs font-medium text-red-700">{appealError}</p>
+          )}
+
+          {appealDispute && (
+            <form
+              onSubmit={handleSendAppealMessage}
+              className="p-4 border-t border-[#E2E8F0] bg-[#F8FAFC] space-y-3"
+            >
+              {appealAttachments.length > 0 && (
+                <div className="flex flex-wrap gap-2">
+                  {appealAttachments.map((att, i) => (
+                    <span
+                      key={i}
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white border border-[#CBD5E1] text-[11px] text-[#0F1E36]"
+                    >
+                      <span>{att.kind === 'video' ? '🎬' : '📷'} {att.name}</span>
+                    </span>
+                  ))}
+                </div>
+              )}
+              <div className="flex flex-wrap items-center gap-2">
+                <input
+                  type="text"
+                  value={appealDraft}
+                  onChange={(e) => setAppealDraft(e.target.value)}
+                  placeholder="Explica los motivos de la apelación..."
+                  className="flex-1 min-w-[200px] min-h-[40px] px-3 py-2 text-xs bg-white border border-[#CBD5E1] rounded-lg focus:outline-none focus:border-[#2B4C7E]"
+                />
+                <label className="min-h-[40px] px-3 py-2 rounded-lg border border-[#CBD5E1] bg-white hover:border-[#2B4C7E] text-xs font-medium text-[#0F1E36] cursor-pointer inline-flex items-center gap-1.5">
+                  <span>{appealUploading ? 'Subiendo...' : 'Foto / Video'}</span>
+                  <input
+                    type="file"
+                    accept="image/*,video/*"
+                    multiple
+                    disabled={appealUploading}
+                    onChange={(e) => void handleAppealFileUpload(e.target.files)}
+                    className="sr-only"
+                  />
+                </label>
+                <button
+                  type="submit"
+                  disabled={appealBusy || appealUploading}
+                  className="min-h-[40px] px-4 py-2 rounded-lg bg-[#0F1E36] hover:bg-[#2B4C7E] disabled:opacity-60 text-white text-xs font-semibold inline-flex items-center gap-1.5"
+                >
+                  <Send className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Enviar</span>
+                </button>
+              </div>
+            </form>
+          )}
         </div>
       )}
 

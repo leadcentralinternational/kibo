@@ -9,6 +9,7 @@ export const dynamic = 'force-dynamic';
 const VALID_SECTIONS = new Set<AdminSectionId>([
   'resumen',
   'reservas',
+  'apelaciones',
   'flota',
   'verificaciones',
   'usuarios',

@@ -297,8 +297,14 @@ export function useAdminStore() {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ status: dbStatus }),
-      }).then((res) => {
-        if (res.ok) void refresh();
+      }).then(async (res) => {
+        if (!res.ok) {
+          const data = (await res.json().catch(() => null)) as { error?: string } | null;
+          if (typeof window !== 'undefined') {
+            window.alert(data?.error ?? 'No se pudo actualizar el estado del vehículo.');
+          }
+        }
+        void refresh();
       });
     },
     [setVehicles, refresh]
@@ -398,8 +404,14 @@ export function useAdminStore() {
           ...(typeof dailyRateUsd === 'number' && dailyRateUsd > 0 ? { dailyRateUsd } : {}),
           ...(counterOfferOnly ? { counterOfferOnly: true } : {}),
         }),
-      }).then((res) => {
-        if (res.ok) void refresh();
+      }).then(async (res) => {
+        if (!res.ok) {
+          const data = (await res.json().catch(() => null)) as { error?: string } | null;
+          if (typeof window !== 'undefined') {
+            window.alert(data?.error ?? 'No se pudo completar la revisión.');
+          }
+        }
+        void refresh();
       });
 
       if (targetItem.kind === 'identidad') {

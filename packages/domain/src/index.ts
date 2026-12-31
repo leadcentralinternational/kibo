@@ -1,3 +1,6 @@
+import type { VehicleCatalogDisplayItem } from './vehicle-catalog';
+export * from './vehicle-catalog';
+
 export type VehicleCategory =
   | 'Todos'
   | 'SUV'
@@ -120,6 +123,7 @@ export interface Vehicle {
   instantBook: boolean;
   description: string;
   features: string[];
+  catalogItems?: VehicleCatalogDisplayItem[];
   pickupZone: string;
   isUserListed?: boolean;
 }

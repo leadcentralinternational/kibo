@@ -5,6 +5,14 @@ import Image from 'next/image';
 import { X, Upload, Trash2, Star, AlertTriangle } from 'lucide-react';
 import { createBrowserSupabaseClient } from '@kibo/db';
 import {
+  VEHICLE_CATALOG_SEED,
+  buildVehicleSelectedRowsForDb,
+  type VehicleCatalogItem,
+} from '@kibo/domain';
+import VehicleCatalogSelector, {
+  type CatalogSelectionMap,
+} from '@/components/VehicleCatalogSelector';
+import {
   BASE_FUEL_OPTIONS,
   formatHybridFuel,
   normalizeFuelType,
@@ -141,6 +149,53 @@ export default function VehicleEditModal({
 
   const [saving, setSaving] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [catalogItems, setCatalogItems] = useState<VehicleCatalogItem[]>(() =>
+    VEHICLE_CATALOG_SEED.map((item, idx) => ({ ...item, id: `seed-${idx}` }))
+  );
+  const [hasDbCatalog, setHasDbCatalog] = useState(false);
+  const [catalogSelections, setCatalogSelections] = useState<CatalogSelectionMap>({});
+
+  useEffect(() => {
+    let active = true;
+    const supabase = createBrowserSupabaseClient();
+    void Promise.all([
+      supabase
+        .from('vehicle_catalog_items')
+        .select('*')
+        .eq('active', true)
+        .order('sort_order', { ascending: true }),
+      supabase
+        .from('vehicle_selected_items')
+        .select('catalog_item_id, price_usd, quantity, enabled')
+        .eq('vehicle_id', vehicle.id)
+        .eq('enabled', true),
+    ]).then(([catRes, selRes]) => {
+      if (!active || catRes.error || !catRes.data || catRes.data.length === 0) return;
+      const items = catRes.data as VehicleCatalogItem[];
+      setCatalogItems(items);
+      setHasDbCatalog(true);
+      const idToSlug = new Map(items.map((i) => [i.id, i.slug]));
+      const nextSel: CatalogSelectionMap = {};
+      for (const row of (selRes.data ?? []) as Array<{
+        catalog_item_id: string;
+        price_usd: number;
+        quantity: number;
+        enabled: boolean;
+      }>) {
+        const slug = idToSlug.get(row.catalog_item_id);
+        if (!slug) continue;
+        nextSel[slug] = {
+          enabled: Boolean(row.enabled),
+          priceUsd: Number(row.price_usd ?? 0),
+          quantity: Number(row.quantity ?? 1),
+        };
+      }
+      setCatalogSelections(nextSel);
+    });
+    return () => {
+      active = false;
+    };
+  }, [vehicle.id]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -350,6 +405,30 @@ export default function VehicleEditModal({
 
       if (updErr) {
         throw new Error(updErr.message);
+      }
+
+      if (hasDbCatalog) {
+        await supabase
+          .from('vehicle_selected_items')
+          .delete()
+          .eq('vehicle_id', vehicle.id);
+
+        const effectiveSelections: CatalogSelectionMap = {
+          ...catalogSelections,
+          'airport-delivery-available': {
+            enabled: Boolean(airportDelivery),
+            priceUsd: 0,
+            quantity: 1,
+          },
+        };
+        const selectedRows = buildVehicleSelectedRowsForDb({
+          vehicleId: vehicle.id,
+          catalogItems,
+          selections: effectiveSelections,
+        });
+        if (selectedRows.length > 0) {
+          await supabase.from('vehicle_selected_items').insert(selectedRows);
+        }
       }
 
       newPhotos.forEach((p) => URL.revokeObjectURL(p.previewUrl));
@@ -750,6 +829,15 @@ export default function VehicleEditModal({
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               className="mt-1 w-full px-3 py-2 text-sm border border-[#CBD5E1] rounded-lg"
+            />
+          </div>
+
+          <div className="pt-2 border-t border-[#E2E8F0]">
+            <VehicleCatalogSelector
+              catalogItems={catalogItems}
+              selections={catalogSelections}
+              onChange={setCatalogSelections}
+              onSyncAirportDelivery={(enabled) => setAirportDelivery(enabled)}
             />
           </div>
 

@@ -10,6 +10,15 @@ import Footer from '@/components/Footer';
 import PhoneInput from '@/components/PhoneInput';
 import { useNotifications } from '@/components/NotificationsProvider';
 import { createBrowserSupabaseClient } from '@kibo/db';
+import {
+  DEFAULT_INCLUDED_SLUGS,
+  VEHICLE_CATALOG_SEED,
+  buildVehicleSelectedRowsForDb,
+  type VehicleCatalogItem,
+} from '@kibo/domain';
+import VehicleCatalogSelector, {
+  type CatalogSelectionMap,
+} from '@/components/VehicleCatalogSelector';
 import { uploadPrivateKyvDocument, uploadVehiclePhotoToR2 } from '@/lib/storage-client';
 import { useAuthStore } from '@/lib/use-auth-store';
 import {
@@ -82,6 +91,35 @@ export default function PublishCarPageClient() {
   const [publishNotice, setPublishNotice] = useState<string | null>(null);
   const [identityStatus, setIdentityStatus] = useState<string | null>(null);
   const [identityReason, setIdentityReason] = useState<string | null>(null);
+  const [catalogItems, setCatalogItems] = useState<VehicleCatalogItem[]>(() =>
+    VEHICLE_CATALOG_SEED.map((item, idx) => ({ ...item, id: `seed-${idx}` }))
+  );
+  const [hasDbCatalog, setHasDbCatalog] = useState(false);
+  const [catalogSelections, setCatalogSelections] = useState<CatalogSelectionMap>(() => {
+    const init: CatalogSelectionMap = {};
+    for (const slug of DEFAULT_INCLUDED_SLUGS) {
+      init[slug] = { enabled: true, priceUsd: 0, quantity: 1 };
+    }
+    return init;
+  });
+
+  useEffect(() => {
+    let active = true;
+    const supabase = createBrowserSupabaseClient();
+    void supabase
+      .from('vehicle_catalog_items')
+      .select('*')
+      .eq('active', true)
+      .order('sort_order', { ascending: true })
+      .then(({ data, error }) => {
+        if (!active || error || !data || data.length === 0) return;
+        setCatalogItems(data as VehicleCatalogItem[]);
+        setHasDbCatalog(true);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     if (!user?.id) {
@@ -271,6 +309,30 @@ export default function PublishCarPageClient() {
       );
       if (photoInsErr) {
         throw new Error(`No se pudieron guardar las fotos del vehículo: ${photoInsErr.message}`);
+      }
+
+      if (hasDbCatalog) {
+        const effectiveSelections: CatalogSelectionMap = {
+          ...catalogSelections,
+          'airport-delivery-available': {
+            enabled: Boolean(form.airportDelivery),
+            priceUsd: 0,
+            quantity: 1,
+          },
+        };
+        const selectedRows = buildVehicleSelectedRowsForDb({
+          vehicleId: insertedVehicle.id,
+          catalogItems,
+          selections: effectiveSelections,
+        });
+        if (selectedRows.length > 0) {
+          const { error: catErr } = await supabase
+            .from('vehicle_selected_items')
+            .insert(selectedRows);
+          if (catErr) {
+            console.warn('[PublishCar] Error guardando catálogo seleccionado:', catErr.message);
+          }
+        }
       }
       if (titleDocFile) {
         await uploadPrivateKyvDocument({
@@ -899,20 +961,49 @@ export default function PublishCarPageClient() {
                     <input
                       type="checkbox"
                       checked={form.airportDelivery}
-                      onChange={(e) =>
-                        setForm({ ...form, airportDelivery: e.target.checked })
-                      }
+                      onChange={(e) => {
+                        const checked = e.target.checked;
+                        setForm({ ...form, airportDelivery: checked });
+                        setCatalogSelections((prev) => ({
+                          ...prev,
+                          'airport-delivery-available': {
+                            enabled: checked,
+                            priceUsd: 0,
+                            quantity: 1,
+                          },
+                        }));
+                      }}
                       className="w-4 h-4 accent-[#0F1E36]"
                     />
                     <span>Ofrezco entrega directa en aeropuerto</span>
                   </label>
                 </section>
 
-                {/* Step 03: Propietario y descripción */}
+                {/* Step 03: Características, incluidos y extras */}
                 <section className="space-y-4">
                   <div className="pb-3 border-b border-[#E2E8F0]">
                     <h2 className="font-display text-lg font-bold text-[#0F1E36]">
-                      03. Datos del propietario y estado
+                      03. Características, incluidos y extras opcionales
+                    </h2>
+                    <p className="text-xs text-[#64748B] mt-0.5">
+                      Destaca el equipamiento de tu carro, beneficios incluidos y extras opcionales con precio.
+                    </p>
+                  </div>
+                  <VehicleCatalogSelector
+                    catalogItems={catalogItems}
+                    selections={catalogSelections}
+                    onChange={setCatalogSelections}
+                    onSyncAirportDelivery={(enabled) =>
+                      setForm((prev) => ({ ...prev, airportDelivery: enabled }))
+                    }
+                  />
+                </section>
+
+                {/* Step 04: Propietario y descripción */}
+                <section className="space-y-4">
+                  <div className="pb-3 border-b border-[#E2E8F0]">
+                    <h2 className="font-display text-lg font-bold text-[#0F1E36]">
+                      04. Datos del propietario y estado
                     </h2>
                     <p className="text-xs text-[#64748B] mt-0.5">
                       Tu teléfono y dirección nunca son públicos; se comparten

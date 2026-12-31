@@ -2,6 +2,7 @@
 
 import { useMemo, useSyncExternalStore, useCallback, useEffect, useState } from 'react';
 import { createBrowserSupabaseClient } from '@kibo/db';
+import { fetchVehicleCatalogDisplayItems } from '@/lib/vehicle-loader';
 import {
   calculatePublicVehicleRate,
   isVehicleAvailableWithBuffer,
@@ -140,6 +141,10 @@ export function useKiboStore() {
 
         if (!data) return;
 
+        const vehicleIds = data.map((v: Record<string, unknown>) => String(v.id));
+        const catalogByVehicle = await fetchVehicleCatalogDisplayItems(vehicleIds);
+        if (!active) return;
+
         const mapped: Vehicle[] = data.map((v: Record<string, unknown>) => {
           const body = String(v.body_type ?? 'sedan');
           const fuel = normalizeFuelType(v.fuel_type as string | null | undefined);
@@ -186,6 +191,7 @@ export function useKiboStore() {
             pickupZone: String(v.zone ?? v.city ?? 'Caracas'),
             description: String(v.description ?? ''),
             features: ['Verificado en KIBO'],
+            catalogItems: catalogByVehicle[String(v.id)] ?? [],
           };
         });
         setDbVehicles(mapped);

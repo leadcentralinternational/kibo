@@ -72,6 +72,7 @@ export default function PublishCarPageClient() {
   const [publishedVehicle, setPublishedVehicle] = useState<Vehicle | null>(null);
   const [photoFiles, setPhotoFiles] = useState<File[]>([]);
   const [photoPreviewUrls, setPhotoPreviewUrls] = useState<string[]>([]);
+  const [coverIndex, setCoverIndex] = useState(0);
   const [bannerIndex, setBannerIndex] = useState(0);
   const [plate, setPlate] = useState('');
   const [titleDocFile, setTitleDocFile] = useState<File | null>(null);
@@ -252,8 +253,15 @@ export default function PublishCarPageClient() {
       }
       persistedVehicleId = insertedVehicle.id;
 
+      const safeCoverIdx =
+        coverIndex >= 0 && coverIndex < uploadedPhotos.length ? coverIndex : 0;
+      const orderedUploadedPhotos = [
+        uploadedPhotos[safeCoverIdx],
+        ...uploadedPhotos.filter((_, idx) => idx !== safeCoverIdx),
+      ];
+
       const { error: photoInsErr } = await supabase.from('vehicle_photos').insert(
-        uploadedPhotos.map((p, idx) => ({
+        orderedUploadedPhotos.map((p, idx) => ({
           vehicle_id: insertedVehicle.id,
           object_key: p.objectKey,
           public_url: p.publicUrl,
@@ -292,6 +300,16 @@ export default function PublishCarPageClient() {
       setIsPublishing(false);
     }
 
+    const safePreviewCoverIdx =
+      coverIndex >= 0 && coverIndex < photoPreviewUrls.length ? coverIndex : 0;
+    const orderedPreviewUrls =
+      photoPreviewUrls.length > 0
+        ? [
+            photoPreviewUrls[safePreviewCoverIdx],
+            ...photoPreviewUrls.filter((_, idx) => idx !== safePreviewCoverIdx),
+          ]
+        : [finalImageUrl];
+
     const newVehicle: Vehicle = {
       id: persistedVehicleId,
       title: `${form.brand.trim()} ${form.model.trim()}`,
@@ -309,8 +327,8 @@ export default function PublishCarPageClient() {
       transmission: form.transmission,
       fuel: form.fuel,
       mileagePolicy: '300 km/día incluidos',
-      imageUrl: photoPreviewUrls[0] ?? finalImageUrl,
-      images: photoPreviewUrls.length > 0 ? photoPreviewUrls : [finalImageUrl],
+      imageUrl: orderedPreviewUrls[0] ?? finalImageUrl,
+      images: orderedPreviewUrls,
       hostName: form.hostName.trim(),
       hostTrips: 1,
       hostResponseMinutes: 10,
@@ -485,6 +503,7 @@ export default function PublishCarPageClient() {
                     photoPreviewUrls.forEach((u) => URL.revokeObjectURL(u));
                     setPhotoFiles([]);
                     setPhotoPreviewUrls([]);
+                    setCoverIndex(0);
                     setBannerIndex(0);
                     setPlate('');
                     setTitleDocFile(null);
@@ -1050,35 +1069,73 @@ export default function PublishCarPageClient() {
                       />
                     </label>
                     {photoPreviewUrls.length > 0 && (
-                      <div className="mt-2.5 grid grid-cols-5 gap-2">
-                        {photoPreviewUrls.map((url, idx) => (
-                          <div
-                            key={`${url}-${idx}`}
-                            className="relative aspect-[16/10] rounded-lg overflow-hidden border border-[#E2E8F0] bg-[#F8FAFC]"
-                          >
-                            <Image
-                              src={url}
-                              alt={`Foto ${idx + 1}`}
-                              fill
-                              unoptimized
-                              sizes="120px"
-                              className="object-cover"
-                            />
-                            <button
-                              type="button"
-                              aria-label={`Quitar foto ${idx + 1}`}
-                              onClick={() => {
-                                URL.revokeObjectURL(url);
-                                setPhotoFiles((prev) => prev.filter((_, i) => i !== idx));
-                                setPhotoPreviewUrls((prev) => prev.filter((_, i) => i !== idx));
-                                setBannerIndex(0);
-                              }}
-                              className="absolute top-1 right-1 w-5 h-5 rounded-full bg-black/65 text-white flex items-center justify-center"
+                      <div className="mt-3 grid grid-cols-2 sm:grid-cols-3 gap-3">
+                        {photoPreviewUrls.map((url, idx) => {
+                          const isCover = idx === coverIndex;
+                          return (
+                            <div
+                              key={`${url}-${idx}`}
+                              className={`rounded-xl overflow-hidden border transition-all bg-white ${
+                                isCover
+                                  ? 'border-[#00B4D8] ring-2 ring-[#00B4D8]/35'
+                                  : 'border-[#E2E8F0]'
+                              }`}
                             >
-                              <X className="w-3 h-3" aria-hidden="true" />
-                            </button>
-                          </div>
-                        ))}
+                              <div className="relative aspect-[16/10] bg-[#F8FAFC]">
+                                <Image
+                                  src={url}
+                                  alt={`Foto ${idx + 1}`}
+                                  fill
+                                  unoptimized
+                                  sizes="220px"
+                                  className="object-cover cursor-pointer"
+                                  onClick={() => setBannerIndex(idx)}
+                                />
+                                {isCover && (
+                                  <span className="absolute top-1.5 left-1.5 px-2 py-0.5 rounded-full bg-[#0F1E36]/85 text-[#00B4D8] text-[10px] font-bold">
+                                    Portada
+                                  </span>
+                                )}
+                                <button
+                                  type="button"
+                                  aria-label={`Quitar foto ${idx + 1}`}
+                                  onClick={() => {
+                                    URL.revokeObjectURL(url);
+                                    setPhotoFiles((prev) => prev.filter((_, i) => i !== idx));
+                                    setPhotoPreviewUrls((prev) => prev.filter((_, i) => i !== idx));
+                                    setCoverIndex((curr) => {
+                                      if (curr === idx) return 0;
+                                      if (idx < curr) return curr - 1;
+                                      return curr;
+                                    });
+                                    setBannerIndex(0);
+                                  }}
+                                  className="absolute top-1.5 right-1.5 w-5 h-5 rounded-full bg-black/65 hover:bg-black/85 text-white flex items-center justify-center"
+                                >
+                                  <X className="w-3 h-3" aria-hidden="true" />
+                                </button>
+                              </div>
+                              <label
+                                className={`flex items-center gap-1.5 px-2.5 py-2 text-[11px] cursor-pointer select-none border-t ${
+                                  isCover
+                                    ? 'bg-[#F0FDFA] border-[#00B4D8]/30 text-[#0F1E36] font-semibold'
+                                    : 'bg-white border-[#E2E8F0] text-[#475569] hover:bg-[#F8FAFC]'
+                                }`}
+                              >
+                                <input
+                                  type="checkbox"
+                                  checked={isCover}
+                                  onChange={() => {
+                                    setCoverIndex(idx);
+                                    setBannerIndex(idx);
+                                  }}
+                                  className="h-3.5 w-3.5 rounded border-[#CBD5E1] accent-[#0F1E36] shrink-0"
+                                />
+                                <span className="truncate">Seleccionar como foto de portada</span>
+                              </label>
+                            </div>
+                          );
+                        })}
                       </div>
                     )}
                     {errors.photo && (
@@ -1238,6 +1295,11 @@ export default function PublishCarPageClient() {
                               <ChevronRight className="w-4 h-4 text-white" aria-hidden="true" />
                             </button>
                           </>
+                        )}
+                        {bannerIndex === coverIndex && (
+                          <span className="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full bg-[#0F1E36]/85 text-[#00B4D8] text-[11px] font-bold">
+                            Foto de portada
+                          </span>
                         )}
                         <span className="absolute bottom-2.5 right-2.5 px-2 py-0.5 rounded-full bg-black/60 text-white text-[11px] font-semibold tabular-nums">
                           {bannerIndex + 1} / {photoPreviewUrls.length}

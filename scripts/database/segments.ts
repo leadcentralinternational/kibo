@@ -57,10 +57,10 @@ export const SEGMENTS: readonly SegmentDefinition[] = [
   {
     code: 2,
     key: 'clients',
-    label: 'Todos los usuarios del portal (incluye validaciones, vehículos y contratos)',
+    label: 'Todos los usuarios del portal (incluye empresas, validaciones, vehículos y contratos)',
     description:
-      'Elimina clientes y anfitriones (public.clients y auth.users no-admin) junto con todas sus dependencias operativas. Preserva public.users (admins).',
-    tables: ['clients'],
+      'Elimina clientes, empresas (public.companies) y anfitriones (public.clients y auth.users no-admin) junto con todas sus dependencias operativas. Preserva public.users (admins).',
+    tables: ['companies', 'clients'],
     supabaseBuckets: ALL_SUPABASE_BUCKETS,
     purgeR2: true,
     requires: ['kyc', 'vehicles', 'bookings', 'payments', 'payouts', 'disputes', 'comms'],
@@ -188,6 +188,7 @@ export const TABLE_DELETE_ORDER: readonly string[] = [
   'vehicle_blocks',
   'vehicles',
   'kyc_documents',
+  'companies',
   'clients',
   'payment_methods',
   'system_settings',
@@ -198,6 +199,7 @@ export const TABLE_DELETE_ORDER: readonly string[] = [
 export const ALL_PUBLIC_TABLES: readonly string[] = [
   'users',
   'clients',
+  'companies',
   'kyc_documents',
   'vehicles',
   'vehicle_photos',

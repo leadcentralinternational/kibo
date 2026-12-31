@@ -147,7 +147,19 @@ function getDefaultHostFieldsForMethod(
   ];
 }
 
-export default function ProfilePageClient() {
+const TAB_TO_PATH: Record<ProfileTab, string> = {
+  identidad: '/perfil/identidad',
+  reservas: '/perfil/reservas',
+  publicaciones: '/perfil/publicaciones',
+  carros: '/perfil/carros',
+  datos: '/perfil/pagos',
+};
+
+export default function ProfilePageClient({
+  initialTab = 'identidad',
+}: {
+  initialTab?: ProfileTab;
+} = {}) {
   const { t } = useTranslation();
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -167,18 +179,20 @@ export default function ProfilePageClient() {
   const tabFromUrl = searchParams.get('tab') as ProfileTab | null;
   const validTabs: ProfileTab[] = ['identidad', 'reservas', 'publicaciones', 'carros', 'datos'];
   const [activeTab, setActiveTabState] = useState<ProfileTab>(
-    tabFromUrl && validTabs.includes(tabFromUrl) ? tabFromUrl : 'identidad'
+    tabFromUrl && validTabs.includes(tabFromUrl) ? tabFromUrl : initialTab
   );
 
   useEffect(() => {
     if (tabFromUrl && validTabs.includes(tabFromUrl)) {
       setActiveTabState(tabFromUrl);
+    } else {
+      setActiveTabState(initialTab);
     }
-  }, [tabFromUrl]);
+  }, [tabFromUrl, initialTab]);
 
   const setActiveTab = (tab: ProfileTab) => {
     setActiveTabState(tab);
-    router.replace(`/perfil?tab=${tab}`, { scroll: false });
+    router.push(TAB_TO_PATH[tab]);
   };
 
   // Account edit fields (synced lazily on edit or from DB)
@@ -871,17 +885,14 @@ export default function ProfilePageClient() {
             </div>
           )}
 
-          {/* Profile section tabs */}
-          <div
-            role="tablist"
+          {/* Profile section links (independent routes) */}
+          <nav
             aria-label="Secciones del perfil"
             className="mt-6 flex items-center gap-2 overflow-x-auto pb-2"
           >
-            <button
-              type="button"
-              role="tab"
-              aria-selected={effectiveTab === 'identidad'}
-              onClick={() => setActiveTab('identidad')}
+            <Link
+              href="/perfil/identidad"
+              aria-current={effectiveTab === 'identidad' ? 'page' : undefined}
               className={`min-h-[42px] px-4 py-2 rounded-lg text-sm font-medium inline-flex items-center gap-2 transition-colors whitespace-nowrap shrink-0 tabular-nums ${effectiveTab === 'identidad'
                 ? 'bg-[#0F1E36] text-white'
                 : 'bg-[#F8FAFC] text-[#64748B] hover:text-[#0F1E36]'
@@ -892,14 +903,12 @@ export default function ProfilePageClient() {
                 {t('profile.tabIdentity')} ({effectiveIdentityCompleted}/
                 {identityProgress.total})
               </span>
-            </button>
+            </Link>
 
             {(myBookingsCount > 0 || hasHostAccess) && (
-              <button
-                type="button"
-                role="tab"
-                aria-selected={effectiveTab === 'reservas'}
-                onClick={() => setActiveTab('reservas')}
+              <Link
+                href="/perfil/reservas"
+                aria-current={effectiveTab === 'reservas' ? 'page' : undefined}
                 className={`min-h-[42px] px-4 py-2 rounded-lg text-sm font-medium inline-flex items-center gap-2 transition-colors whitespace-nowrap shrink-0 tabular-nums ${effectiveTab === 'reservas'
                   ? 'bg-[#0F1E36] text-white'
                   : 'bg-[#F8FAFC] text-[#64748B] hover:text-[#0F1E36]'
@@ -907,16 +916,14 @@ export default function ProfilePageClient() {
               >
                 <Clock className="w-4 h-4" aria-hidden="true" />
                 <span>{t('profile.tabBookings')} ({myBookingsCount})</span>
-              </button>
+              </Link>
             )}
 
             {hasHostAccess && (
               <>
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={effectiveTab === 'publicaciones'}
-                  onClick={() => setActiveTab('publicaciones')}
+                <Link
+                  href="/perfil/publicaciones"
+                  aria-current={effectiveTab === 'publicaciones' ? 'page' : undefined}
                   className={`min-h-[42px] px-4 py-2 rounded-lg text-sm font-medium inline-flex items-center gap-2 transition-colors whitespace-nowrap shrink-0 tabular-nums ${effectiveTab === 'publicaciones'
                     ? 'bg-[#0F1E36] text-white'
                     : 'bg-[#F8FAFC] text-[#64748B] hover:text-[#0F1E36]'
@@ -924,13 +931,11 @@ export default function ProfilePageClient() {
                 >
                   <Car className="w-4 h-4" aria-hidden="true" />
                   <span>{t('profile.tabPublications')} ({myVehicles.length})</span>
-                </button>
+                </Link>
 
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={effectiveTab === 'carros'}
-                  onClick={() => setActiveTab('carros')}
+                <Link
+                  href="/perfil/carros"
+                  aria-current={effectiveTab === 'carros' ? 'page' : undefined}
                   className={`min-h-[42px] px-4 py-2 rounded-lg text-sm font-medium inline-flex items-center gap-2 transition-colors whitespace-nowrap shrink-0 tabular-nums ${effectiveTab === 'carros'
                     ? 'bg-[#0F1E36] text-white'
                     : 'bg-[#F8FAFC] text-[#64748B] hover:text-[#0F1E36]'
@@ -938,16 +943,14 @@ export default function ProfilePageClient() {
                 >
                   <Car className="w-4 h-4" aria-hidden="true" />
                   <span>{t('profile.tabCars')} ({myVehicles.length})</span>
-                </button>
+                </Link>
               </>
             )}
 
             {hasHostAccess && (
-              <button
-                type="button"
-                role="tab"
-                aria-selected={effectiveTab === 'datos'}
-                onClick={() => setActiveTab('datos')}
+              <Link
+                href="/perfil/pagos"
+                aria-current={effectiveTab === 'datos' ? 'page' : undefined}
                 className={`min-h-[42px] px-4 py-2 rounded-lg text-sm font-medium inline-flex items-center gap-2 transition-colors whitespace-nowrap shrink-0 ${effectiveTab === 'datos'
                   ? 'bg-[#0F1E36] text-white'
                   : 'bg-[#F8FAFC] text-[#64748B] hover:text-[#0F1E36]'
@@ -955,7 +958,7 @@ export default function ProfilePageClient() {
               >
                 <User className="w-4 h-4" aria-hidden="true" />
                 <span>{t('profile.tabAccount')}</span>
-              </button>
+              </Link>
             )}
 
             {!hasHostAccess && (
@@ -972,7 +975,7 @@ export default function ProfilePageClient() {
                 <span>{t('profile.publishVehiclesBtn')}</span>
               </button>
             )}
-          </div>
+          </nav>
 
           {/* Active tab content */}
           <div className="mt-8">

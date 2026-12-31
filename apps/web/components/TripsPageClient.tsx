@@ -9,8 +9,10 @@ import Footer from '@/components/Footer';
 import TripExecutionPanel from '@/components/TripExecutionPanel';
 import { useAuthStore } from '@/lib/use-auth-store';
 import { useKiboStore } from '@/lib/use-kibo-store';
+import { useTranslation } from '@/lib/LanguageContext';
 
 export default function TripsPageClient() {
+  const { t } = useTranslation();
   const { user, authLoading } = useAuthStore();
   const {
     favoriteVehicles,
@@ -30,17 +32,16 @@ export default function TripsPageClient() {
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
             <div>
               <h1 className="font-display text-[clamp(1.85rem,3vw,2.6rem)] font-bold tracking-tight text-[#0F1E36]">
-                Mis viajes y favoritos
+                {t('profile.tripsTitle')}
               </h1>
               <p className="mt-1.5 text-sm text-[#64748B]">
-                Consulta tus reservas confirmadas, el estado del depósito y los
-                vehículos que guardaste.
+                {t('profile.tripsSubtitle')}
               </p>
             </div>
 
             <div
               role="tablist"
-              aria-label="Secciones de mis viajes"
+              aria-label={t('profile.tripsTitle')}
               className="inline-grid grid-cols-2 gap-1 p-1 bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl self-start"
             >
               <button
@@ -54,7 +55,7 @@ export default function TripsPageClient() {
                     : 'text-[#64748B] hover:text-[#0F1E36]'
                 }`}
               >
-                Reservas
+                {t('profile.tripsTabBookings')}
               </button>
               <button
                 type="button"
@@ -67,7 +68,7 @@ export default function TripsPageClient() {
                     : 'text-[#64748B] hover:text-[#0F1E36]'
                 }`}
               >
-                Favoritos ({favoriteVehicles.length})
+                {t('profile.tripsTabFavorites')} ({favoriteVehicles.length})
               </button>
             </div>
           </div>
@@ -86,16 +87,16 @@ export default function TripsPageClient() {
                 ) : (
                   <div className="rounded-2xl border border-[#E2E8F0] bg-[#F8FAFC] px-6 py-16 text-center">
                     <h2 className="font-display text-lg font-bold text-[#0F1E36]">
-                      Inicia sesión para ver tus viajes
+                      {t('profile.tripsLoginTitle')}
                     </h2>
                     <p className="mt-2 text-sm text-[#64748B] max-w-md mx-auto">
-                      Ingresa a tu cuenta para consultar tus reservas, el chat con tu contraparte y las actas de entrega.
+                      {t('profile.tripsLoginDesc')}
                     </p>
                     <Link
                       href="/ingresar"
                       className="mt-6 min-h-[44px] px-6 py-2.5 rounded-xl bg-[#0F1E36] text-white text-sm font-semibold hover:bg-[#2B4C7E] transition-colors inline-flex items-center gap-2"
                     >
-                      <span>Iniciar sesión</span>
+                      <span>{t('bookingFlow.loginBtn')}</span>
                       <ArrowRight className="w-4 h-4" aria-hidden="true" />
                     </Link>
                   </div>
@@ -104,17 +105,16 @@ export default function TripsPageClient() {
             ) : favoriteVehicles.length === 0 ? (
               <div className="rounded-2xl border border-[#E2E8F0] bg-[#F8FAFC] px-6 py-16 text-center">
                 <h2 className="font-display text-lg font-bold text-[#0F1E36]">
-                  No tienes vehículos guardados en favoritos
+                  {t('profile.tripsEmptyFavTitle')}
                 </h2>
                 <p className="mt-2 text-sm text-[#64748B] max-w-md mx-auto">
-                  Marca el corazón en cualquier carro para guardarlo aquí y
-                  compararlo cuando quieras.
+                  {t('profile.tripsEmptyFavDesc')}
                 </p>
                 <Link
                   href="/explorar"
                   className="mt-6 min-h-[44px] px-6 py-2.5 rounded-xl bg-[#0F1E36] text-white text-sm font-semibold hover:bg-[#2B4C7E] transition-colors inline-flex items-center gap-2"
                 >
-                  <span>Explorar vehículos</span>
+                  <span>{t('bookingFlow.exploreBtn')}</span>
                   <ArrowRight className="w-4 h-4" aria-hidden="true" />
                 </Link>
               </div>
@@ -138,7 +138,7 @@ export default function TripsPageClient() {
                         />
                       ) : (
                         <div className="w-full h-full flex items-center justify-center text-xs text-[#94A3B8]">
-                          Sin foto cargada
+                          {t('profile.tripsNoPhoto')}
                         </div>
                       )}
                     </div>
@@ -151,7 +151,7 @@ export default function TripsPageClient() {
                           {vehicle.title}
                         </h2>
                         <p className="mt-1 text-sm font-semibold text-[#0F1E36] tabular-nums">
-                          ${vehicle.dailyRate} / día
+                          ${vehicle.dailyRate} {t('bookingFlow.perDay')}
                         </p>
                       </div>
                       <div className="pt-3 border-t border-[#E2E8F0] flex items-center justify-between gap-3">
@@ -159,7 +159,7 @@ export default function TripsPageClient() {
                           href={`/vehiculos/${encodeURIComponent(vehicle.id)}`}
                           className="min-h-[40px] px-4 py-2 rounded-lg bg-[#0F1E36] text-white text-xs font-semibold hover:bg-[#2B4C7E] inline-flex items-center transition-colors"
                         >
-                          Ver y reservar
+                          {t('profile.tripsViewAndBook')}
                         </Link>
                         <button
                           type="button"
@@ -170,7 +170,7 @@ export default function TripsPageClient() {
                             className="w-3.5 h-3.5 fill-current"
                             aria-hidden="true"
                           />
-                          <span>Quitar</span>
+                          <span>{t('profile.tripsRemoveFav')}</span>
                         </button>
                       </div>
                     </div>

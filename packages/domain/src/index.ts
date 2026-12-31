@@ -70,7 +70,7 @@ export function resolveVehiclePhotoUrl(
   const rawUrl = (publicUrl ?? '').trim();
   const rawKey = (objectKey ?? '').trim().replace(/^\/+/, '');
 
-  if (rawUrl.startsWith('/api/storage/r2-image/')) {
+  if (rawUrl.startsWith('/api/storage/r2-image/') || rawUrl.startsWith('/images/')) {
     return rawUrl;
   }
   if (

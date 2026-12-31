@@ -73,14 +73,15 @@ export async function POST(request: Request) {
 
     const { error: payErr } = await adminClient.from('payments').insert({
       booking_id: booking.id,
-      payer_id: authData.user.id,
-      payment_type: 'rental_charge',
+      user_id: authData.user.id,
       method,
+      mode: 'manual_assisted',
       amount_usd: Number(booking.total_payable_usd ?? 0),
       reference_code: referenceCode,
       receipt_storage_path: receiptStoragePath,
-      status: 'pending_review',
-      metadata_json: { paid_at_date: paidAtDate },
+      paid_at_date: paidAtDate,
+      status: 'under_review',
+      terms_accepted_at: new Date().toISOString(),
     });
 
     if (payErr) {

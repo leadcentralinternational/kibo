@@ -87,23 +87,37 @@ export default function BookingPaymentClient({ bookingId }: { bookingId: string 
           setBooking(bookRes.data as unknown as BookingPaymentRow);
         }
         const rawMethods = (methRes.data ?? []) as SystemPaymentMethod[];
-        const fallbackMethods: SystemPaymentMethod[] =
-          rawMethods.length > 0
-            ? rawMethods
-            : [
-                {
-                  id: 'pago-movil',
-                  name: 'Pago Móvil',
-                  fields_json: [{ label: 'Instrucción', value: 'Reporta tu referencia y comprobante.' }],
-                },
-                {
-                  id: 'transferencia',
-                  name: 'Transferencia Bancaria',
-                  fields_json: [{ label: 'Instrucción', value: 'Reporta tu referencia y comprobante.' }],
-                },
-              ];
-        setMethods(fallbackMethods);
-        setSelectedMethod(fallbackMethods[0]?.name ?? 'Pago Móvil');
+        const defaultMethods: SystemPaymentMethod[] = [
+          {
+            id: 'pago-movil',
+            name: 'Pago Móvil',
+            fields_json: [{ label: 'Instrucción', value: 'Reporta tu referencia y comprobante.' }],
+          },
+          {
+            id: 'transferencia',
+            name: 'Transferencia Bancaria',
+            fields_json: [{ label: 'Instrucción', value: 'Reporta tu referencia y comprobante.' }],
+          },
+          {
+            id: 'zelle',
+            name: 'Zelle',
+            fields_json: [{ label: 'Instrucción', value: 'Envía tu pago vía Zelle y adjunta el comprobante.' }],
+          },
+          {
+            id: 'binance-pay',
+            name: 'Binance Pay',
+            fields_json: [{ label: 'Instrucción', value: 'Envía tu pago en USDT vía Binance Pay y adjunta el comprobante.' }],
+          },
+        ];
+        const mergedMethods = [...rawMethods];
+        for (const def of defaultMethods) {
+          const exists = mergedMethods.some(
+            (m) => m.name.trim().toLowerCase() === def.name.trim().toLowerCase()
+          );
+          if (!exists) mergedMethods.push(def);
+        }
+        setMethods(mergedMethods);
+        setSelectedMethod(mergedMethods[0]?.name ?? 'Pago Móvil');
       })
       .finally(() => {
         if (active) setLoading(false);

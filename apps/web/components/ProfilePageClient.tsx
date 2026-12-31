@@ -6,6 +6,7 @@ import Image from 'next/image';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { createBrowserSupabaseClient } from '@kibo/db';
 import { calculateAgeFromIsoDate, getDocTypeLabel } from '@kibo/types';
+import { VENEZUELAN_BANKS } from '@kibo/domain';
 import { resolveVehiclePhotoUrl } from '@/lib/rental-logic';
 import { uploadPrivateKyvDocument } from '@/lib/storage-client';
 import PhoneInput from '@/components/PhoneInput';
@@ -85,8 +86,6 @@ interface HostPayoutMethodConfig {
 const DEFAULT_ENABLED_PAYMENTS = [
   'Cuenta bancaria',
   'Pago Móvil',
-  'Zelle',
-  'Binance Pay',
 ];
 
 function getDefaultHostFieldsForMethod(
@@ -281,10 +280,16 @@ export default function ProfilePageClient() {
         | { enabledPayments?: string[] }
         | null
         | undefined;
-      const allowedList =
+      const rawAllowed =
         Array.isArray(settingsObj?.enabledPayments) && settingsObj.enabledPayments.length > 0
           ? settingsObj.enabledPayments
           : DEFAULT_ENABLED_PAYMENTS;
+      const filteredAllowed = rawAllowed.filter((m) => {
+        const lower = m.trim().toLowerCase();
+        return !lower.includes('binance') && !lower.includes('zelle');
+      });
+      const allowedList =
+        filteredAllowed.length > 0 ? filteredAllowed : DEFAULT_ENABLED_PAYMENTS;
       setEnabledPaymentOptions(allowedList);
 
       if (profRes.data) {
@@ -516,6 +521,12 @@ export default function ProfilePageClient() {
   const currentPhone = editPhone ?? user.phone;
   const currentCity = editCity ?? user.city;
   const currentRole = editRole ?? user.role;
+  const isPersonalInfoLocked = Boolean(
+    dbClient?.first_name &&
+      dbClient?.last_name &&
+      dbClient?.national_id_number &&
+      dbClient?.birth_date
+  );
   const hasHostAccess =
     user.role === 'anfitrion' || user.role === 'ambos' || myVehicles.length > 0;
   const effectiveTab: ProfileTab =
@@ -1341,6 +1352,52 @@ export default function ProfilePageClient() {
             )}
 
             {effectiveTab === 'datos' && (
+              isPersonalInfoLocked ? (
+                <div className="max-w-2xl rounded-2xl border border-[#E2E8F0] bg-white p-6 sm:p-7 space-y-5">
+                  <div className="pb-4 border-b border-[#E2E8F0] flex flex-wrap items-start justify-between gap-2">
+                    <div>
+                      <h2 className="font-display text-lg font-bold text-[#0F1E36]">
+                        Información personal
+                      </h2>
+                      <p className="text-xs text-[#64748B] mt-0.5">
+                        Tus datos personales registrados no se pueden modificar.
+                      </p>
+                    </div>
+                    <span className="px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[11px] font-semibold">
+                      Registrado
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
+                    <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-4 py-3">
+                      <p className="text-[11px] font-medium text-[#64748B]">{t('kyc.firstName')}</p>
+                      <p className="font-semibold text-[#0F1E36] mt-0.5">{currentFirstName || '—'}</p>
+                    </div>
+                    <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-4 py-3">
+                      <p className="text-[11px] font-medium text-[#64748B]">{t('kyc.lastName')}</p>
+                      <p className="font-semibold text-[#0F1E36] mt-0.5">{currentLastName || '—'}</p>
+                    </div>
+                    <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-4 py-3">
+                      <p className="text-[11px] font-medium text-[#64748B]">{t('profile.phoneLabel')}</p>
+                      <p className="font-semibold text-[#0F1E36] mt-0.5 tabular-nums">{currentPhone || '—'}</p>
+                    </div>
+                    <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-4 py-3">
+                      <p className="text-[11px] font-medium text-[#64748B]">{t('profile.cityLabel')}</p>
+                      <p className="font-semibold text-[#0F1E36] mt-0.5">{currentCity || '—'}</p>
+                    </div>
+                    <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-4 py-3">
+                      <p className="text-[11px] font-medium text-[#64748B]">{t('profile.birthDateLabel')}</p>
+                      <p className="font-semibold text-[#0F1E36] mt-0.5 tabular-nums">{editBirthDate || '—'}</p>
+                    </div>
+                    <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-4 py-3">
+                      <p className="text-[11px] font-medium text-[#64748B]">{t('profile.docNumberLabel')}</p>
+                      <p className="font-semibold text-[#0F1E36] mt-0.5 tabular-nums">
+                        {editDocType}-{editDocNumber || '—'}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              ) : (
               <form
                 onSubmit={handleSaveProfile}
                 className="max-w-2xl rounded-2xl border border-[#E2E8F0] bg-white p-6 sm:p-7 space-y-5"
@@ -1430,9 +1487,7 @@ export default function ProfilePageClient() {
                       />
                     </div>
                   </div>
-                </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <label
                       htmlFor="prof-city"
@@ -1451,30 +1506,6 @@ export default function ProfilePageClient() {
                       className="mt-1.5 w-full min-h-[44px] px-3.5 py-2 text-sm text-[#0F1E36] border border-[#CBD5E1] rounded-lg focus:outline-none focus:border-[#2B4C7E]"
                     />
                   </div>
-
-                  {hasHostAccess && (
-                    <div>
-                      <label
-                        htmlFor="prof-role"
-                        className="block text-xs font-medium text-[#0F1E36]"
-                      >
-                        {t('profile.roleLabel')}
-                      </label>
-                      <select
-                        id="prof-role"
-                        value={currentRole}
-                        onChange={(e) => {
-                          setEditRole(e.target.value as UserRole);
-                          setSavedNotice(false);
-                        }}
-                        className="mt-1.5 w-full min-h-[44px] px-3.5 py-2 text-sm text-[#0F1E36] bg-white border border-[#CBD5E1] rounded-lg focus:outline-none focus:border-[#2B4C7E]"
-                      >
-                        <option value="conductor">{t('profile.roleDriver')}</option>
-                        <option value="anfitrion">{t('profile.roleHost')}</option>
-                        <option value="ambos">{t('profile.roleBoth')}</option>
-                      </select>
-                    </div>
-                  )}
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -1549,6 +1580,7 @@ export default function ProfilePageClient() {
                   </button>
                 </div>
               </form>
+              )
             )}
 
             {effectiveTab === 'datos' && hasHostAccess && (
@@ -1699,72 +1731,77 @@ export default function ProfilePageClient() {
                     </div>
 
                     <div className="space-y-2.5">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-xs font-medium text-[#0F1E36]">
-                          {t('profile.payoutFieldsTitle')} ({selectedPayoutMethodName})
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setPayoutCustomFields((prev) => [...prev, { label: '', value: '' }])
-                          }
-                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-[#F1F5F9] hover:bg-[#E2E8F0] text-xs font-semibold text-[#0F1E36] transition-colors"
-                        >
-                          <Plus className="w-3.5 h-3.5" aria-hidden="true" />
-                          <span>{t('profile.payoutAddField')}</span>
-                        </button>
-                      </div>
+                      <span className="block text-xs font-medium text-[#0F1E36]">
+                        {t('profile.payoutFieldsTitle')} ({selectedPayoutMethodName})
+                      </span>
 
-                      {payoutCustomFields.map((field, idx) => (
-                        <div
-                          key={idx}
-                          className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center"
-                        >
-                          <input
-                            type="text"
-                            required
-                            value={field.label}
-                            onChange={(e) => {
-                              setPayoutCustomFields((prev) =>
-                                prev.map((f, i) =>
-                                  i === idx ? { ...f, label: e.target.value } : f
-                                )
-                              );
-                              setPayoutSavedNotice(false);
-                            }}
-                            placeholder="Título (ej. Correo, Banco, Titular)"
-                            className="sm:col-span-5 min-h-[42px] rounded-lg border border-[#CBD5E1] px-3 py-2 text-xs text-[#0F1E36] focus:outline-none focus:border-[#2B4C7E]"
-                          />
-                          <input
-                            type="text"
-                            required
-                            value={field.value}
-                            onChange={(e) => {
-                              setPayoutCustomFields((prev) =>
-                                prev.map((f, i) =>
-                                  i === idx ? { ...f, value: e.target.value } : f
-                                )
-                              );
-                              setPayoutSavedNotice(false);
-                            }}
-                            placeholder="Tu dato (ej. micorreo@gmail.com)"
-                            className="sm:col-span-6 min-h-[42px] rounded-lg border border-[#CBD5E1] px-3 py-2 text-xs text-[#0F1E36] focus:outline-none focus:border-[#2B4C7E]"
-                          />
-                          {payoutCustomFields.length > 1 && (
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setPayoutCustomFields((prev) => prev.filter((_, i) => i !== idx));
-                                setPayoutSavedNotice(false);
-                              }}
-                              aria-label="Eliminar campo"
-                              className="sm:col-span-1 min-h-[38px] text-[#94A3B8] hover:text-red-600 flex items-center justify-center"
-                            >
-                              <Trash2 className="w-4 h-4" aria-hidden="true" />
-                            </button>
-                          )}
-                        </div>
-                      ))}
+                      {payoutCustomFields.map((field, idx) => {
+                        const isBankField = field.label.toLowerCase().includes('banco');
+                        const isPhoneField = field.label.toLowerCase().includes('teléfono') || field.label.toLowerCase().includes('telefono');
+                        const isNameField = field.label.toLowerCase().includes('titular') || field.label.toLowerCase().includes('nombre');
+                        const resolvedVal = isNameField && !field.value.trim() ? currentName : field.value;
+                        return (
+                          <div
+                            key={idx}
+                            className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center"
+                          >
+                            <div className="sm:col-span-5 min-h-[42px] rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-2 flex items-center text-xs font-semibold text-[#0F1E36] select-none">
+                              {field.label}
+                            </div>
+                            {isBankField ? (
+                              <select
+                                required
+                                value={field.value}
+                                onChange={(e) => {
+                                  setPayoutCustomFields((prev) =>
+                                    prev.map((f, i) =>
+                                      i === idx ? { ...f, value: e.target.value } : f
+                                    )
+                                  );
+                                  setPayoutSavedNotice(false);
+                                }}
+                                className="sm:col-span-7 min-h-[42px] rounded-lg border border-[#CBD5E1] bg-white px-3 py-2 text-xs text-[#0F1E36] focus:outline-none focus:border-[#2B4C7E]"
+                              >
+                                <option value="">Selecciona un banco...</option>
+                                {VENEZUELAN_BANKS.map((bank) => {
+                                  const label = `${bank.code} - ${bank.name}`;
+                                  return (
+                                    <option key={bank.code} value={label}>
+                                      {label}
+                                    </option>
+                                  );
+                                })}
+                              </select>
+                            ) : (
+                              <input
+                                type={isPhoneField ? 'tel' : 'text'}
+                                required
+                                readOnly={isNameField}
+                                value={resolvedVal}
+                                onChange={(e) => {
+                                  if (isNameField) return;
+                                  setPayoutCustomFields((prev) =>
+                                    prev.map((f, i) =>
+                                      i === idx ? { ...f, value: e.target.value } : f
+                                    )
+                                  );
+                                  setPayoutSavedNotice(false);
+                                }}
+                                placeholder={
+                                  isPhoneField
+                                    ? 'Ej. 0412 555 1234'
+                                    : field.label.toLowerCase().includes('cuenta')
+                                      ? 'Ej. 0134 0000 00 0000000000'
+                                      : field.label.toLowerCase().includes('cédula') || field.label.toLowerCase().includes('cedula')
+                                        ? 'Ej. V-24567890'
+                                        : `Ingresa ${field.label.toLowerCase()}`
+                                }
+                                className={`sm:col-span-7 min-h-[42px] rounded-lg border border-[#CBD5E1] px-3 py-2 text-xs text-[#0F1E36] focus:outline-none focus:border-[#2B4C7E] ${isNameField ? 'bg-[#F8FAFC] text-[#64748B]' : 'bg-white'}`}
+                              />
+                            )}
+                          </div>
+                        );
+                      })}
                     </div>
 
                     {payoutError && (

@@ -64,9 +64,9 @@ export interface AuthContextValue {
   identity: IdentityVerificationState;
   signInWithEmail: (params: { email: string; password: string }) => Promise<unknown>;
   signUpWithEmail: (params: {
-    fullName: string;
+    fullName?: string;
     email: string;
-    phone: string;
+    phone?: string;
     password: string;
     role: UserRole;
   }) => Promise<{ user?: { id: string } | null; session: unknown | null }>;
@@ -195,7 +195,7 @@ export function AuthProvider({
                   phone_whatsapp:
                     (authUser.user_metadata?.phone_whatsapp as string | undefined) ?? null,
                   user_mode:
-                    (authUser.user_metadata?.user_mode as string | undefined) ?? 'ambos',
+                    (authUser.user_metadata?.user_mode as string | undefined) ?? 'conductor',
                 },
                 { onConflict: 'id' }
               )
@@ -232,7 +232,7 @@ export function AuthProvider({
               (authUser.user_metadata?.phone_whatsapp as string | undefined) ||
               '',
             city: clientRow?.city || 'Caracas',
-            role: (clientRow?.user_mode as UserRole | undefined) || 'ambos',
+            role: (clientRow?.user_mode as UserRole | undefined) || 'conductor',
             provider,
             createdAt: authUser.created_at,
           });
@@ -359,9 +359,9 @@ export function AuthProvider({
 
   const signUpWithEmail = useCallback(
     async (params: {
-      fullName: string;
+      fullName?: string;
       email: string;
-      phone: string;
+      phone?: string;
       password: string;
       role: UserRole;
     }) => {
@@ -377,8 +377,8 @@ export function AuthProvider({
         options: {
           emailRedirectTo: redirectTo,
           data: {
-            full_name: params.fullName.trim(),
-            phone_whatsapp: params.phone.trim(),
+            ...(params.fullName?.trim() ? { full_name: params.fullName.trim() } : {}),
+            ...(params.phone?.trim() ? { phone_whatsapp: params.phone.trim() } : {}),
             user_mode: params.role,
           },
         },
@@ -389,7 +389,7 @@ export function AuthProvider({
     []
   );
 
-  const signInWithGoogle = useCallback(async (nextPath = '/perfil') => {
+  const signInWithGoogle = useCallback(async (nextPath = '/profile') => {
     const supabase = createBrowserSupabaseClient();
     const redirectTo =
       typeof window !== 'undefined'

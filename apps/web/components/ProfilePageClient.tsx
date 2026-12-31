@@ -6,8 +6,10 @@ import Image from 'next/image';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { createBrowserSupabaseClient } from '@kibo/db';
 import { calculateAgeFromIsoDate, getDocTypeLabel } from '@kibo/types';
+import { VENEZUELAN_BANKS } from '@kibo/domain';
 import { resolveVehiclePhotoUrl } from '@/lib/rental-logic';
 import { uploadPrivateKyvDocument } from '@/lib/storage-client';
+import PhoneInput from '@/components/PhoneInput';
 import {
   LogOut,
   ShieldCheck,
@@ -29,6 +31,7 @@ import Footer from '@/components/Footer';
 import IdentityVerificationSection, {
   type DbClientKycSnapshot,
 } from '@/components/IdentityVerificationSection';
+import TripExecutionPanel from '@/components/TripExecutionPanel';
 import VehicleEditModal, {
   type EditableVehicleRecord,
 } from '@/components/VehicleEditModal';
@@ -44,7 +47,7 @@ import {
   type UserRole,
 } from '@/lib/auth-verification';
 
-type ProfileTab = 'identidad' | 'publicaciones' | 'carros' | 'datos';
+type ProfileTab = 'identidad' | 'reservas' | 'publicaciones' | 'carros' | 'datos';
 
 interface DbKycDoc {
   id: string;
@@ -84,9 +87,21 @@ interface HostPayoutMethodConfig {
 const DEFAULT_ENABLED_PAYMENTS = [
   'Cuenta bancaria',
   'Pago Móvil',
-  'Zelle',
-  'Binance Pay',
 ];
+
+const DOC_PREFIXES = ['V', 'E', 'P', 'J', 'G'] as const;
+
+function parseDocumentValue(raw: string | null | undefined): { prefix: string; digits: string } {
+  const trimmed = (raw ?? '').trim().toUpperCase();
+  const match = trimmed.match(/^([VEPJG])[- ]?(\d+)$/);
+  if (match) {
+    return { prefix: match[1], digits: match[2] };
+  }
+  return {
+    prefix: 'V',
+    digits: trimmed.replace(/[^\d]/g, ''),
+  };
+}
 
 function getDefaultHostFieldsForMethod(
   methodName: string,
@@ -96,14 +111,14 @@ function getDefaultHostFieldsForMethod(
   if (key.includes('móvil') || key.includes('movil')) {
     return [
       { label: 'Número de teléfono', value: '' },
-      { label: 'Cédula', value: '' },
+      { label: 'Documento', value: '' },
       { label: 'Banco', value: '' },
     ];
   }
   if (key.includes('cuenta') || key.includes('banco') || key.includes('transfer')) {
     return [
       { label: 'Número de cuenta', value: '' },
-      { label: 'Cédula', value: '' },
+      { label: 'Documento', value: '' },
       { label: 'Banco', value: '' },
     ];
   }
@@ -132,7 +147,19 @@ function getDefaultHostFieldsForMethod(
   ];
 }
 
-export default function ProfilePageClient() {
+const TAB_TO_PATH: Record<ProfileTab, string> = {
+  identidad: '/profile/identity',
+  reservas: '/profile/bookings',
+  publicaciones: '/profile/listings',
+  carros: '/profile/vehicles',
+  datos: '/profile/payments',
+};
+
+export default function ProfilePageClient({
+  initialTab = 'identidad',
+}: {
+  initialTab?: ProfileTab;
+} = {}) {
   const { t } = useTranslation();
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -149,7 +176,24 @@ export default function ProfilePageClient() {
   } = useAuthStore();
   const { lastEventTick } = useNotifications();
 
-  const [activeTab, setActiveTab] = useState<ProfileTab>('identidad');
+  const tabFromUrl = searchParams.get('tab') as ProfileTab | null;
+  const validTabs: ProfileTab[] = ['identidad', 'reservas', 'publicaciones', 'carros', 'datos'];
+  const [activeTab, setActiveTabState] = useState<ProfileTab>(
+    tabFromUrl && validTabs.includes(tabFromUrl) ? tabFromUrl : initialTab
+  );
+
+  useEffect(() => {
+    if (tabFromUrl && validTabs.includes(tabFromUrl)) {
+      setActiveTabState(tabFromUrl);
+    } else {
+      setActiveTabState(initialTab);
+    }
+  }, [tabFromUrl, initialTab]);
+
+  const setActiveTab = (tab: ProfileTab) => {
+    setActiveTabState(tab);
+    router.push(TAB_TO_PATH[tab]);
+  };
 
   // Account edit fields (synced lazily on edit or from DB)
   const [editFirstName, setEditFirstName] = useState<string | null>(null);
@@ -172,6 +216,7 @@ export default function ProfilePageClient() {
   const [dbDrivingStatus, setDbDrivingStatus] = useState<string>('not_submitted');
   const [dbKycDocs, setDbKycDocs] = useState<DbKycDoc[]>([]);
   const [myVehicles, setMyVehicles] = useState<DbMyVehicle[]>([]);
+  const [myBookingsCount, setMyBookingsCount] = useState(0);
   const [myVehicleDocs, setMyVehicleDocs] = useState<Record<string, DbVehicleDoc[]>>({});
   const [kyvResendFiles, setKyvResendFiles] = useState<Record<string, File | null>>({});
   const [kyvResendBusy, setKyvResendBusy] = useState<string | null>(null);
@@ -195,12 +240,20 @@ export default function ProfilePageClient() {
   } | null>(null);
   const [showCorporateForm, setShowCorporateForm] = useState(false);
   const [corpName, setCorpName] = useState('');
+  const [corpRifPrefix, setCorpRifPrefix] = useState<'J' | 'G' | 'V' | 'E'>('J');
   const [corpRif, setCorpRif] = useState('');
   const [corpAddress, setCorpAddress] = useState('');
   const [corpActaFile, setCorpActaFile] = useState<File | null>(null);
   const [corpRifFile, setCorpRifFile] = useState<File | null>(null);
+  const [corpLegalRep, setCorpLegalRep] = useState(false);
   const [corpError, setCorpError] = useState<string | null>(null);
   const [corpBusy, setCorpBusy] = useState(false);
+
+  // Host activation modal state ("Publicar vehículos")
+  const [showHostModal, setShowHostModal] = useState(false);
+  const [hostTermsAccepted, setHostTermsAccepted] = useState(false);
+  const [hostActivating, setHostActivating] = useState(false);
+  const [hostActivateError, setHostActivateError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!user?.id) return;
@@ -234,7 +287,7 @@ export default function ProfilePageClient() {
 
     const loadDbProfileData = async () => {
       await supabase.rpc('sync_expired_kyc_for_client', { p_client_id: user.id });
-      const [profRes, docsRes, vehRes, methodsRes, settingsRes] = await Promise.all([
+      const [profRes, docsRes, vehRes, methodsRes, settingsRes, bookingsCountRes] = await Promise.all([
         supabase
           .from('clients')
           .select(
@@ -264,9 +317,14 @@ export default function ProfilePageClient() {
           .select('value_json')
           .eq('key', 'platform_settings')
           .maybeSingle(),
+        supabase
+          .from('bookings')
+          .select('id', { count: 'exact', head: true })
+          .or(`guest_id.eq.${user.id},host_id.eq.${user.id}`),
       ]);
 
       if (!active) return;
+      setMyBookingsCount(bookingsCountRes.count ?? 0);
       const activeMethods = (methodsRes.data ?? []) as SystemPaymentMethodOption[];
       setSystemPaymentMethods(activeMethods);
 
@@ -274,10 +332,16 @@ export default function ProfilePageClient() {
         | { enabledPayments?: string[] }
         | null
         | undefined;
-      const allowedList =
+      const rawAllowed =
         Array.isArray(settingsObj?.enabledPayments) && settingsObj.enabledPayments.length > 0
           ? settingsObj.enabledPayments
           : DEFAULT_ENABLED_PAYMENTS;
+      const filteredAllowed = rawAllowed.filter((m) => {
+        const lower = m.trim().toLowerCase();
+        return !lower.includes('binance') && !lower.includes('zelle');
+      });
+      const allowedList =
+        filteredAllowed.length > 0 ? filteredAllowed : DEFAULT_ENABLED_PAYMENTS;
       setEnabledPaymentOptions(allowedList);
 
       if (profRes.data) {
@@ -481,14 +545,14 @@ export default function ProfilePageClient() {
             </p>
             <div className="mt-7 flex flex-col sm:flex-row justify-center gap-3">
               <Link
-                href="/ingresar"
+                href="/login"
                 className="min-h-[46px] px-6 py-3 rounded-xl bg-[#00B4D8] hover:bg-[#00A2C4] text-[#0F1E36] text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors"
               >
                 <span>Iniciar sesión</span>
                 <ArrowRight className="w-4 h-4" aria-hidden="true" />
               </Link>
               <Link
-                href="/registro"
+                href="/register"
                 className="min-h-[46px] px-6 py-3 rounded-xl border border-[#CBD5E1] text-[#0F1E36] text-sm font-medium hover:bg-[#F8FAFC] inline-flex items-center justify-center transition-colors"
               >
                 Crear cuenta
@@ -509,6 +573,19 @@ export default function ProfilePageClient() {
   const currentPhone = editPhone ?? user.phone;
   const currentCity = editCity ?? user.city;
   const currentRole = editRole ?? user.role;
+  const validatedDocValue =
+    companyRecord && companyRecord.verification_status === 'approved' && companyRecord.rif
+      ? companyRecord.rif.trim().toUpperCase()
+      : dbClient?.national_id_number
+        ? `${(dbClient.national_id_type || 'V').toUpperCase()}-${String(dbClient.national_id_number).replace(/[^\d]/g, '')}`
+        : '';
+  const hasHostAccess =
+    user.role === 'anfitrion' || user.role === 'ambos' || myVehicles.length > 0;
+  const effectiveTab: ProfileTab =
+    !hasHostAccess &&
+    (activeTab === 'publicaciones' || activeTab === 'carros' || activeTab === 'datos')
+      ? 'identidad'
+      : activeTab;
 
   const handleVehicleStatusChange = async (
     vehicleId: string,
@@ -652,12 +729,26 @@ export default function ProfilePageClient() {
           <div className="pb-8 border-b border-[#E2E8F0] flex flex-col md:flex-row md:items-center justify-between gap-6">
             <div className="flex items-center gap-4">
               <div className="w-14 h-14 rounded-2xl bg-[#0F1E36] text-white font-display text-lg font-bold flex items-center justify-center shrink-0">
-                {getInitials(user.fullName)}
+                {getInitials(
+                  companyRecord?.verification_status === 'approved'
+                    ? companyRecord.business_name
+                    : user.fullName
+                )}
               </div>
               <div className="min-w-0">
-                <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[#0F1E36] truncate">
-                  {user.fullName}
-                </h1>
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[#0F1E36] truncate">
+                    {companyRecord?.verification_status === 'approved'
+                      ? companyRecord.business_name
+                      : user.fullName}
+                  </h1>
+                  {companyRecord?.verification_status === 'approved' && (
+                    <span className="px-2.5 py-0.5 rounded-full bg-[#0F1E36] text-[#05D69E] text-[11px] font-bold inline-flex items-center gap-1 shrink-0">
+                      <Building2 className="w-3 h-3" aria-hidden="true" />
+                      <span>{t('profile.companyAccountBadge')}</span>
+                    </span>
+                  )}
+                </div>
                 <p className="mt-1 text-xs sm:text-sm text-[#64748B] flex flex-wrap items-center gap-x-2.5 gap-y-0.5">
                   <span>{user.email}</span>
                   <span aria-hidden="true">·</span>
@@ -687,18 +778,6 @@ export default function ProfilePageClient() {
                 </p>
               </div>
             </div>
-
-            <button
-              type="button"
-              onClick={async () => {
-                await signOut();
-                router.push('/ingresar');
-              }}
-              className="min-h-[42px] px-4 py-2 rounded-lg border border-[#CBD5E1] text-xs font-semibold text-[#0F1E36] hover:bg-[#F8FAFC] inline-flex items-center justify-center gap-2 self-start md:self-auto transition-colors whitespace-nowrap shrink-0"
-            >
-              <LogOut className="w-4 h-4 text-[#64748B]" aria-hidden="true" />
-              <span>{t('profile.signOut')}</span>
-            </button>
           </div>
 
           {/* Live DB Validation Status Banner (2 stages) */}
@@ -716,7 +795,37 @@ export default function ProfilePageClient() {
             </div>
           )}
 
-          {dbIdentityStatus === 'approved' && dbDrivingStatus !== 'approved' && (
+          {/* Persistent bank/Pago Móvil reminder for hosts with registered vehicles (above menu) */}
+          {myVehicles.length > 0 && !savedPayoutMethod && (
+            <div
+              role="alert"
+              className="mt-6 rounded-2xl border border-amber-300 bg-amber-50 px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+            >
+              <div className="flex items-start gap-3">
+                <Wallet className="w-5 h-5 text-amber-700 shrink-0 mt-0.5" aria-hidden="true" />
+                <div>
+                  <p className="text-sm font-bold text-amber-950">
+                    {t('profile.bankBannerTitle')}
+                  </p>
+                  <p className="text-xs text-amber-800 mt-0.5">
+                    {t('profile.bankBannerDesc')}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setActiveTab('datos')}
+                className="min-h-[40px] px-4 py-2 rounded-xl bg-amber-900 hover:bg-amber-950 text-white text-xs font-semibold whitespace-nowrap shrink-0 transition-colors"
+              >
+                {t('profile.bankBannerCta')}
+              </button>
+            </div>
+          )}
+
+          {hasHostAccess &&
+            myVehicles.length === 0 &&
+            dbIdentityStatus === 'approved' &&
+            dbDrivingStatus !== 'approved' && (
             <div className="mt-6 rounded-xl border border-[#00B4D8]/40 bg-[#F0FDFA] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="flex items-start gap-3">
                 <CheckCircle2 className="w-5 h-5 text-[#0086A8] shrink-0 mt-0.5" aria-hidden="true" />
@@ -730,7 +839,7 @@ export default function ProfilePageClient() {
                 </div>
               </div>
               <Link
-                href="/publicar"
+                href="/publish"
                 className="min-h-[38px] px-4 py-2 rounded-lg bg-[#0F1E36] hover:bg-[#2B4C7E] text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 shrink-0"
               >
                 <span>{t('profile.publishMyCar')}</span>
@@ -777,18 +886,15 @@ export default function ProfilePageClient() {
             </div>
           )}
 
-          {/* Profile section tabs */}
-          <div
-            role="tablist"
+          {/* Profile section links (independent routes) */}
+          <nav
             aria-label="Secciones del perfil"
             className="mt-6 flex items-center gap-2 overflow-x-auto pb-2"
           >
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeTab === 'identidad'}
-              onClick={() => setActiveTab('identidad')}
-              className={`min-h-[42px] px-4 py-2 rounded-lg text-sm font-medium inline-flex items-center gap-2 transition-colors whitespace-nowrap shrink-0 tabular-nums ${activeTab === 'identidad'
+            <Link
+              href="/profile/identity"
+              aria-current={effectiveTab === 'identidad' ? 'page' : undefined}
+              className={`min-h-[42px] px-4 py-2 rounded-lg text-sm font-medium inline-flex items-center gap-2 transition-colors whitespace-nowrap shrink-0 tabular-nums ${effectiveTab === 'identidad'
                 ? 'bg-[#0F1E36] text-white'
                 : 'bg-[#F8FAFC] text-[#64748B] hover:text-[#0F1E36]'
                 }`}
@@ -798,99 +904,351 @@ export default function ProfilePageClient() {
                 {t('profile.tabIdentity')} ({effectiveIdentityCompleted}/
                 {identityProgress.total})
               </span>
-            </button>
+            </Link>
 
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeTab === 'publicaciones'}
-              onClick={() => setActiveTab('publicaciones')}
-              className={`min-h-[42px] px-4 py-2 rounded-lg text-sm font-medium inline-flex items-center gap-2 transition-colors whitespace-nowrap shrink-0 tabular-nums ${activeTab === 'publicaciones'
-                ? 'bg-[#0F1E36] text-white'
-                : 'bg-[#F8FAFC] text-[#64748B] hover:text-[#0F1E36]'
-                }`}
-            >
-              <Car className="w-4 h-4" aria-hidden="true" />
-              <span>{t('profile.tabPublications')} ({myVehicles.length})</span>
-            </button>
+            {(myBookingsCount > 0 || hasHostAccess) && (
+              <Link
+                href="/profile/bookings"
+                aria-current={effectiveTab === 'reservas' ? 'page' : undefined}
+                className={`min-h-[42px] px-4 py-2 rounded-lg text-sm font-medium inline-flex items-center gap-2 transition-colors whitespace-nowrap shrink-0 tabular-nums ${effectiveTab === 'reservas'
+                  ? 'bg-[#0F1E36] text-white'
+                  : 'bg-[#F8FAFC] text-[#64748B] hover:text-[#0F1E36]'
+                  }`}
+              >
+                <Clock className="w-4 h-4" aria-hidden="true" />
+                <span>{t('profile.tabBookings')} ({myBookingsCount})</span>
+              </Link>
+            )}
 
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeTab === 'carros'}
-              onClick={() => setActiveTab('carros')}
-              className={`min-h-[42px] px-4 py-2 rounded-lg text-sm font-medium inline-flex items-center gap-2 transition-colors whitespace-nowrap shrink-0 tabular-nums ${activeTab === 'carros'
-                ? 'bg-[#0F1E36] text-white'
-                : 'bg-[#F8FAFC] text-[#64748B] hover:text-[#0F1E36]'
-                }`}
-            >
-              <Car className="w-4 h-4" aria-hidden="true" />
-              <span>{t('profile.tabCars')} ({myVehicles.length})</span>
-            </button>
+            {hasHostAccess && (
+              <>
+                <Link
+                  href="/profile/listings"
+                  aria-current={effectiveTab === 'publicaciones' ? 'page' : undefined}
+                  className={`min-h-[42px] px-4 py-2 rounded-lg text-sm font-medium inline-flex items-center gap-2 transition-colors whitespace-nowrap shrink-0 tabular-nums ${effectiveTab === 'publicaciones'
+                    ? 'bg-[#0F1E36] text-white'
+                    : 'bg-[#F8FAFC] text-[#64748B] hover:text-[#0F1E36]'
+                    }`}
+                >
+                  <Car className="w-4 h-4" aria-hidden="true" />
+                  <span>{t('profile.tabPublications')} ({myVehicles.length})</span>
+                </Link>
 
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeTab === 'datos'}
-              onClick={() => setActiveTab('datos')}
-              className={`min-h-[42px] px-4 py-2 rounded-lg text-sm font-medium inline-flex items-center gap-2 transition-colors whitespace-nowrap shrink-0 ${activeTab === 'datos'
-                ? 'bg-[#0F1E36] text-white'
-                : 'bg-[#F8FAFC] text-[#64748B] hover:text-[#0F1E36]'
-                }`}
-            >
-              <User className="w-4 h-4" aria-hidden="true" />
-              <span>{t('profile.tabAccount')}</span>
-            </button>
-          </div>
+                <Link
+                  href="/profile/vehicles"
+                  aria-current={effectiveTab === 'carros' ? 'page' : undefined}
+                  className={`min-h-[42px] px-4 py-2 rounded-lg text-sm font-medium inline-flex items-center gap-2 transition-colors whitespace-nowrap shrink-0 tabular-nums ${effectiveTab === 'carros'
+                    ? 'bg-[#0F1E36] text-white'
+                    : 'bg-[#F8FAFC] text-[#64748B] hover:text-[#0F1E36]'
+                    }`}
+                >
+                  <Car className="w-4 h-4" aria-hidden="true" />
+                  <span>{t('profile.tabCars')} ({myVehicles.length})</span>
+                </Link>
+              </>
+            )}
 
-          {/* Persistent bank/Pago Móvil reminder for hosts with registered vehicles */}
-          {myVehicles.length > 0 && !savedPayoutMethod && (
-            <div
-              role="alert"
-              className="mt-6 rounded-2xl border border-amber-300 bg-amber-50 px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-            >
-              <div className="flex items-start gap-3">
-                <Wallet className="w-5 h-5 text-amber-700 shrink-0 mt-0.5" aria-hidden="true" />
-                <div>
-                  <p className="text-sm font-bold text-amber-950">
-                    {t('profile.bankBannerTitle')}
-                  </p>
-                  <p className="text-xs text-amber-800 mt-0.5">
-                    {t('profile.bankBannerDesc')}
-                  </p>
-                </div>
-              </div>
+            {hasHostAccess && (
+              <Link
+                href="/profile/payments"
+                aria-current={effectiveTab === 'datos' ? 'page' : undefined}
+                className={`min-h-[42px] px-4 py-2 rounded-lg text-sm font-medium inline-flex items-center gap-2 transition-colors whitespace-nowrap shrink-0 ${effectiveTab === 'datos'
+                  ? 'bg-[#0F1E36] text-white'
+                  : 'bg-[#F8FAFC] text-[#64748B] hover:text-[#0F1E36]'
+                  }`}
+              >
+                <User className="w-4 h-4" aria-hidden="true" />
+                <span>{t('profile.tabAccount')}</span>
+              </Link>
+            )}
+
+            {!hasHostAccess && (
               <button
                 type="button"
-                onClick={() => setActiveTab('datos')}
-                className="min-h-[40px] px-4 py-2 rounded-xl bg-amber-900 hover:bg-amber-950 text-white text-xs font-semibold whitespace-nowrap shrink-0 transition-colors"
+                onClick={() => {
+                  setHostTermsAccepted(false);
+                  setHostActivateError(null);
+                  setShowHostModal(true);
+                }}
+                className="min-h-[42px] px-4 py-2 rounded-lg text-sm font-semibold inline-flex items-center gap-2 transition-colors whitespace-nowrap shrink-0 bg-[#05D69E]/15 text-[#0F1E36] border border-[#05D69E]/50 hover:bg-[#05D69E]/25"
               >
-                {t('profile.bankBannerCta')}
+                <Car className="w-4 h-4 text-[#047857]" aria-hidden="true" />
+                <span>{t('profile.publishVehiclesBtn')}</span>
               </button>
-            </div>
-          )}
+            )}
+          </nav>
 
           {/* Active tab content */}
           <div className="mt-8">
-            {activeTab === 'identidad' && (
-              <IdentityVerificationSection
-                identity={identity}
-                dbClient={dbClient}
-                dbIdentityStatus={dbIdentityStatus}
-                dbDrivingStatus={dbDrivingStatus}
-                dbDocStatuses={dbDocStatuses}
-                dbDocNotes={dbDocNotes}
-                dbDocFiles={dbDocFiles}
-                dbDocMetadata={dbDocMetadata}
-                onDocumentUploaded={() => setReloadTick((t) => t + 1)}
-                onSubmitDocument={submitIdentityDocument}
-                onSubmitSelfie={submitIdentitySelfie}
-                onSubmitLicense={submitDriverLicense}
-                onSubmitMedicalCert={submitMedicalCert}
-              />
+            {effectiveTab === 'identidad' && (
+              <>
+                <IdentityVerificationSection
+                  identity={identity}
+                  dbClient={dbClient}
+                  dbIdentityStatus={dbIdentityStatus}
+                  hidePublishLink={!hasHostAccess || myVehicles.length > 0}
+                  dbDrivingStatus={dbDrivingStatus}
+                  dbDocStatuses={dbDocStatuses}
+                  dbDocNotes={dbDocNotes}
+                  dbDocFiles={dbDocFiles}
+                  dbDocMetadata={dbDocMetadata}
+                  onDocumentUploaded={() => setReloadTick((t) => t + 1)}
+                  onSubmitDocument={submitIdentityDocument}
+                  onSubmitSelfie={submitIdentitySelfie}
+                  onSubmitLicense={submitDriverLicense}
+                  onSubmitMedicalCert={submitMedicalCert}
+                />
+
+                <div className="mt-8 rounded-2xl border border-[#E2E8F0] bg-white p-6 space-y-4">
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div>
+                      <h2 className="font-display text-lg font-bold text-[#0F1E36] flex items-center gap-2">
+                        <Building2 className="w-5 h-5 text-[#2B4C7E]" aria-hidden="true" />
+                        <span>{t('auth.corporateToggle')}</span>
+                      </h2>
+                      <p className="text-xs text-[#64748B] mt-0.5">
+                        {t('auth.corporateNameLabel')} · {t('auth.corporateRifLabel')} · {t('auth.corporateActaLabel')}
+                      </p>
+                    </div>
+                    {companyRecord ? (
+                      <span className="px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold">
+                        {companyRecord.verification_status === 'approved'
+                          ? t('profile.approved')
+                          : companyRecord.verification_status === 'rejected'
+                            ? t('profile.needsAdjustment')
+                            : t('profile.inReview')}
+                      </span>
+                    ) : dbIdentityStatus === 'approved' ? (
+                      <button
+                        type="button"
+                        onClick={() => setShowCorporateForm((prev) => !prev)}
+                        className="min-h-[40px] px-4 py-2 rounded-xl bg-[#0F1E36] hover:bg-[#2B4C7E] text-white text-xs font-semibold transition-colors"
+                      >
+                        {showCorporateForm ? '×' : t('auth.corporateToggle')}
+                      </button>
+                    ) : (
+                      <span className="px-3 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-xs font-semibold">
+                        {t('kyc.level1Title')}
+                      </span>
+                    )}
+                  </div>
+
+                  {!companyRecord && dbIdentityStatus !== 'approved' && (
+                    <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-900">
+                      {t('auth.corporateRequiresLevel1')}
+                    </div>
+                  )}
+
+                  {companyRecord ? (
+                    <div className="rounded-xl border border-[#CBD5E1] bg-[#F8FAFC] p-4 grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                      <div>
+                        <p className="text-[#64748B]">{t('auth.corporateNameLabel')}</p>
+                        <p className="font-semibold text-[#0F1E36] mt-0.5">{companyRecord.business_name}</p>
+                      </div>
+                      <div>
+                        <p className="text-[#64748B]">{t('auth.corporateRifLabel')}</p>
+                        <p className="font-semibold text-[#0F1E36] mt-0.5">{companyRecord.rif}</p>
+                      </div>
+                      <div>
+                        <p className="text-[#64748B]">{t('auth.corporateAddressLabel')}</p>
+                        <p className="font-semibold text-[#0F1E36] mt-0.5">{companyRecord.address}</p>
+                      </div>
+                    </div>
+                  ) : showCorporateForm && dbIdentityStatus === 'approved' ? (
+                    <form
+                      onSubmit={async (e) => {
+                        e.preventDefault();
+                        setCorpError(null);
+                        if (
+                          corpName.trim().length < 3 ||
+                          corpRif.trim().length < 6 ||
+                          corpAddress.trim().length < 8
+                        ) {
+                          setCorpError(t('auth.corporateErrorRequired'));
+                          return;
+                        }
+                        if (!corpActaFile || !corpRifFile) {
+                          setCorpError(t('auth.corporateErrorDocs'));
+                          return;
+                        }
+                        if (!corpLegalRep) {
+                          setCorpError(t('auth.corporateErrorLegalRep'));
+                          return;
+                        }
+                        setCorpBusy(true);
+                        try {
+                          const fd = new FormData();
+                          fd.append('businessName', corpName.trim());
+                          fd.append('rif', `${corpRifPrefix}-${corpRif.replace(/[^\d]/g, '')}`);
+                          fd.append('address', corpAddress.trim());
+                          fd.append('isLegalRepresentative', 'true');
+                          fd.append('actaFile', corpActaFile);
+                          fd.append('rifFile', corpRifFile);
+                          const res = await fetch('/api/companies/register', {
+                            method: 'POST',
+                            body: fd,
+                          });
+                          const data = (await res.json()) as {
+                            ok?: boolean;
+                            error?: string;
+                            company?: typeof companyRecord;
+                          };
+                          if (!res.ok || !data.ok) {
+                            throw new Error(data.error || 'Error registrando empresa.');
+                          }
+                          if (data.company) setCompanyRecord(data.company);
+                          setShowCorporateForm(false);
+                        } catch (err) {
+                          setCorpError(
+                            err instanceof Error ? err.message : 'Error registrando empresa.'
+                          );
+                        } finally {
+                          setCorpBusy(false);
+                        }
+                      }}
+                      className="space-y-4 pt-2 border-t border-[#E2E8F0]"
+                    >
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                          <label htmlFor="prof-corp-name" className="block text-xs font-medium text-[#0F1E36]">
+                            {t('auth.corporateNameLabel')}
+                          </label>
+                          <input
+                            id="prof-corp-name"
+                            type="text"
+                            value={corpName}
+                            onChange={(e) => setCorpName(e.target.value)}
+                            placeholder={t('auth.corporateNamePlaceholder')}
+                            className="mt-1.5 w-full min-h-[42px] px-3 py-2 text-sm text-[#0F1E36] border border-[#CBD5E1] rounded-lg focus:outline-none focus:border-[#2B4C7E]"
+                          />
+                        </div>
+                        <div>
+                          <label htmlFor="prof-corp-rif" className="block text-xs font-medium text-[#0F1E36]">
+                            {t('auth.corporateRifLabel')}
+                          </label>
+                          <div className="mt-1.5 flex min-h-[42px] rounded-lg border border-[#CBD5E1] bg-white overflow-hidden focus-within:border-[#2B4C7E]">
+                            <select
+                              aria-label="Prefijo RIF"
+                              value={corpRifPrefix}
+                              onChange={(e) => setCorpRifPrefix(e.target.value as 'J' | 'G' | 'V' | 'E')}
+                              className="border-r border-[#CBD5E1] bg-[#F8FAFC] px-2.5 py-2 text-xs font-semibold text-[#0F1E36] focus:outline-none"
+                            >
+                              <option value="J">J</option>
+                              <option value="G">G</option>
+                              <option value="V">V</option>
+                              <option value="E">E</option>
+                            </select>
+                            <input
+                              id="prof-corp-rif"
+                              type="text"
+                              inputMode="numeric"
+                              pattern="[0-9]*"
+                              value={corpRif}
+                              onChange={(e) => setCorpRif(e.target.value.replace(/[^\d]/g, ''))}
+                              placeholder="123456789"
+                              className="w-full min-w-0 px-3 py-2 text-sm text-[#0F1E36] tabular-nums focus:outline-none"
+                            />
+                          </div>
+                        </div>
+                      </div>
+
+                      <div>
+                        <label htmlFor="prof-corp-address" className="block text-xs font-medium text-[#0F1E36]">
+                          {t('auth.corporateAddressLabel')}
+                        </label>
+                        <input
+                          id="prof-corp-address"
+                          type="text"
+                          value={corpAddress}
+                          onChange={(e) => setCorpAddress(e.target.value)}
+                          placeholder={t('auth.corporateAddressPlaceholder')}
+                          className="mt-1.5 w-full min-h-[42px] px-3 py-2 text-sm text-[#0F1E36] border border-[#CBD5E1] rounded-lg focus:outline-none focus:border-[#2B4C7E]"
+                        />
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                          <span className="block text-xs font-medium text-[#0F1E36] mb-1.5">
+                            {t('auth.corporateActaLabel')}
+                          </span>
+                          <label
+                            htmlFor="prof-corp-acta"
+                            className="flex items-center gap-2 min-h-[42px] px-3 py-2 rounded-lg border border-dashed border-[#CBD5E1] bg-[#F8FAFC] hover:border-[#2B4C7E] text-xs font-medium text-[#0F1E36] cursor-pointer"
+                          >
+                            <Upload className="w-4 h-4 text-[#2B4C7E] shrink-0" aria-hidden="true" />
+                            <span className="truncate">
+                              {corpActaFile ? corpActaFile.name : t('auth.corporateUploadBtn')}
+                            </span>
+                          </label>
+                          <input
+                            id="prof-corp-acta"
+                            type="file"
+                            accept=".pdf,image/jpeg,image/png,image/webp"
+                            onChange={(e) => setCorpActaFile(e.target.files?.[0] ?? null)}
+                            className="sr-only"
+                          />
+                        </div>
+
+                        <div>
+                          <span className="block text-xs font-medium text-[#0F1E36] mb-1.5">
+                            {t('auth.corporateRifDocLabel')}
+                          </span>
+                          <label
+                            htmlFor="prof-corp-rif-file"
+                            className="flex items-center gap-2 min-h-[42px] px-3 py-2 rounded-lg border border-dashed border-[#CBD5E1] bg-[#F8FAFC] hover:border-[#2B4C7E] text-xs font-medium text-[#0F1E36] cursor-pointer"
+                          >
+                            <Upload className="w-4 h-4 text-[#2B4C7E] shrink-0" aria-hidden="true" />
+                            <span className="truncate">
+                              {corpRifFile ? corpRifFile.name : t('auth.corporateUploadBtn')}
+                            </span>
+                          </label>
+                          <input
+                            id="prof-corp-rif-file"
+                            type="file"
+                            accept=".pdf,image/jpeg,image/png,image/webp"
+                            onChange={(e) => setCorpRifFile(e.target.files?.[0] ?? null)}
+                            className="sr-only"
+                          />
+                        </div>
+                      </div>
+
+                      <label className="flex items-start gap-2.5 rounded-xl border border-[#CBD5E1] bg-[#F8FAFC] p-3 text-xs text-[#0F1E36] cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={corpLegalRep}
+                          onChange={(e) => setCorpLegalRep(e.target.checked)}
+                          className="mt-0.5 h-4 w-4 rounded border-[#CBD5E1] text-[#0F1E36] focus:ring-[#2B4C7E]"
+                        />
+                        <span>{t('auth.corporateLegalRepLabel')}</span>
+                      </label>
+
+                      {corpError && (
+                        <div
+                          role="alert"
+                          className="rounded-xl bg-red-50 border border-red-200 px-4 py-3 text-xs font-medium text-red-700"
+                        >
+                          {corpError}
+                        </div>
+                      )}
+
+                      <button
+                        type="submit"
+                        disabled={corpBusy}
+                        className="min-h-[44px] px-6 py-2.5 rounded-xl bg-[#0F1E36] hover:bg-[#2B4C7E] disabled:opacity-60 text-white text-sm font-semibold transition-colors"
+                      >
+                        {corpBusy ? t('kyc.sending') : t('profile.saveChanges')}
+                      </button>
+                    </form>
+                  ) : null}
+                </div>
+              </>
             )}
 
-            {activeTab === 'publicaciones' && (
+            {(myBookingsCount > 0 || hasHostAccess) && effectiveTab === 'reservas' && (
+              <TripExecutionPanel userId={user.id} />
+            )}
+
+            {hasHostAccess && effectiveTab === 'publicaciones' && (
               <div className="space-y-4">
                 <div className="flex items-center justify-between gap-4">
                   <div>
@@ -902,7 +1260,7 @@ export default function ProfilePageClient() {
                     </p>
                   </div>
                   <Link
-                    href="/publicar"
+                    href="/publish"
                     className="min-h-[40px] px-4 py-2 rounded-lg bg-[#00B4D8] hover:bg-[#00A2C4] text-[#0F1E36] text-xs font-semibold inline-flex items-center gap-1.5"
                   >
                     <span>Publicar vehículo</span>
@@ -1084,7 +1442,7 @@ export default function ProfilePageClient() {
               </div>
             )}
 
-            {activeTab === 'carros' && (
+            {hasHostAccess && effectiveTab === 'carros' && (
               <div className="space-y-4">
                 <div className="flex items-center justify-between gap-4">
                   <div>
@@ -1096,7 +1454,7 @@ export default function ProfilePageClient() {
                     </p>
                   </div>
                   <Link
-                    href="/publicar"
+                    href="/publish"
                     className="min-h-[40px] px-4 py-2 rounded-lg bg-[#00B4D8] hover:bg-[#00A2C4] text-[#0F1E36] text-xs font-semibold inline-flex items-center gap-1.5"
                   >
                     <span>Publicar vehículo</span>
@@ -1304,217 +1662,39 @@ export default function ProfilePageClient() {
               </div>
             )}
 
-            {activeTab === 'datos' && (
-              <form
-                onSubmit={handleSaveProfile}
-                className="max-w-2xl rounded-2xl border border-[#E2E8F0] bg-white p-6 sm:p-7 space-y-5"
-              >
-                <div className="pb-4 border-b border-[#E2E8F0]">
-                  <h2 className="font-display text-lg font-bold text-[#0F1E36]">
-                    Información personal
-                  </h2>
-                  <p className="text-xs text-[#64748B] mt-0.5">
-                    Estos datos se usan para prellenar tus reservas y publicaciones.
-                  </p>
-                </div>
-
-                {profileError && (
-                  <div
-                    role="alert"
-                    className="rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs text-red-700"
-                  >
-                    {profileError}
-                  </div>
-                )}
-
-                {savedNotice && (
-                  <div
-                    role="status"
-                    className="rounded-xl bg-[#F8FAFC] border border-[#00B4D8]/40 px-4 py-3 text-xs font-medium text-[#0F1E36] flex items-center gap-2"
-                  >
-                    <CheckCircle2 className="w-4 h-4 text-[#0086A8]" aria-hidden="true" />
-                    <span>{t('profile.savedProfileMsg')}</span>
-                  </div>
-                )}
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <label
-                      htmlFor="prof-first-name"
-                      className="block text-xs font-medium text-[#0F1E36]"
-                    >
-                      {t('kyc.firstName')}
-                    </label>
-                    <input
-                      id="prof-first-name"
-                      type="text"
-                      value={currentFirstName}
-                      onChange={(e) => {
-                        setEditFirstName(e.target.value);
-                        setSavedNotice(false);
-                      }}
-                      className="mt-1.5 w-full min-h-[44px] px-3.5 py-2 text-sm text-[#0F1E36] border border-[#CBD5E1] rounded-lg focus:outline-none focus:border-[#2B4C7E]"
-                    />
-                  </div>
-
-                  <div>
-                    <label
-                      htmlFor="prof-last-name"
-                      className="block text-xs font-medium text-[#0F1E36]"
-                    >
-                      {t('kyc.lastName')}
-                    </label>
-                    <input
-                      id="prof-last-name"
-                      type="text"
-                      value={currentLastName}
-                      onChange={(e) => {
-                        setEditLastName(e.target.value);
-                        setSavedNotice(false);
-                      }}
-                      className="mt-1.5 w-full min-h-[44px] px-3.5 py-2 text-sm text-[#0F1E36] border border-[#CBD5E1] rounded-lg focus:outline-none focus:border-[#2B4C7E]"
-                    />
-                  </div>
-
-                  <div>
-                    <label
-                      htmlFor="prof-phone"
-                      className="block text-xs font-medium text-[#0F1E36]"
-                    >
-                      {t('profile.phoneLabel')}
-                    </label>
-                    <input
-                      id="prof-phone"
-                      type="tel"
-                      value={currentPhone}
-                      onChange={(e) => {
-                        setEditPhone(e.target.value);
-                        setSavedNotice(false);
-                      }}
-                      className="mt-1.5 w-full min-h-[44px] px-3.5 py-2 text-sm text-[#0F1E36] border border-[#CBD5E1] rounded-lg focus:outline-none focus:border-[#2B4C7E]"
-                    />
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <label
-                      htmlFor="prof-city"
-                      className="block text-xs font-medium text-[#0F1E36]"
-                    >
-                      {t('profile.cityLabel')}
-                    </label>
-                    <input
-                      id="prof-city"
-                      type="text"
-                      value={currentCity}
-                      onChange={(e) => {
-                        setEditCity(e.target.value);
-                        setSavedNotice(false);
-                      }}
-                      className="mt-1.5 w-full min-h-[44px] px-3.5 py-2 text-sm text-[#0F1E36] border border-[#CBD5E1] rounded-lg focus:outline-none focus:border-[#2B4C7E]"
-                    />
-                  </div>
-
-                  <div>
-                    <label
-                      htmlFor="prof-role"
-                      className="block text-xs font-medium text-[#0F1E36]"
-                    >
-                      {t('profile.roleLabel')}
-                    </label>
-                    <select
-                      id="prof-role"
-                      value={currentRole}
-                      onChange={(e) => {
-                        setEditRole(e.target.value as UserRole);
-                        setSavedNotice(false);
-                      }}
-                      className="mt-1.5 w-full min-h-[44px] px-3.5 py-2 text-sm text-[#0F1E36] bg-white border border-[#CBD5E1] rounded-lg focus:outline-none focus:border-[#2B4C7E]"
-                    >
-                      <option value="conductor">{t('profile.roleDriver')}</option>
-                      <option value="anfitrion">{t('profile.roleHost')}</option>
-                      <option value="ambos">{t('profile.roleBoth')}</option>
-                    </select>
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                  <div>
-                    <label
-                      htmlFor="prof-birth"
-                      className="block text-xs font-medium text-[#0F1E36]"
-                    >
-                      {t('profile.birthDateLabel')}
-                    </label>
-                    <input
-                      id="prof-birth"
-                      type="date"
-                      value={editBirthDate}
-                      onChange={(e) => {
-                        setEditBirthDate(e.target.value);
-                        setSavedNotice(false);
-                      }}
-                      className="mt-1.5 w-full min-h-[44px] px-3.5 py-2 text-sm text-[#0F1E36] border border-[#CBD5E1] rounded-lg focus:outline-none focus:border-[#2B4C7E]"
-                    />
-                  </div>
-
-                  <div>
-                    <label
-                      htmlFor="prof-doc-type"
-                      className="block text-xs font-medium text-[#0F1E36]"
-                    >
-                      {t('profile.docTypeLabel')}
-                    </label>
-                    <select
-                      id="prof-doc-type"
-                      value={editDocType}
-                      onChange={(e) => {
-                        setEditDocType(e.target.value as 'V' | 'E' | 'P');
-                        setSavedNotice(false);
-                      }}
-                      className="mt-1.5 w-full min-h-[44px] px-3.5 py-2 text-sm text-[#0F1E36] bg-white border border-[#CBD5E1] rounded-lg focus:outline-none focus:border-[#2B4C7E]"
-                    >
-                      <option value="V">Cédula (V)</option>
-                      <option value="E">Cédula Extranjero (E)</option>
-                      <option value="P">Pasaporte (P)</option>
-                    </select>
-                  </div>
-
-                  <div>
-                    <label
-                      htmlFor="prof-doc-number"
-                      className="block text-xs font-medium text-[#0F1E36]"
-                    >
-                      {t('profile.docNumberLabel')}
-                    </label>
-                    <input
-                      id="prof-doc-number"
-                      type="text"
-                      value={editDocNumber}
-                      onChange={(e) => {
-                        setEditDocNumber(e.target.value);
-                        setSavedNotice(false);
-                      }}
-                      placeholder="Ej. 24567890"
-                      className="mt-1.5 w-full min-h-[44px] px-3.5 py-2 text-sm text-[#0F1E36] border border-[#CBD5E1] rounded-lg focus:outline-none focus:border-[#2B4C7E]"
-                    />
-                  </div>
-                </div>
-
-                <div className="pt-2">
+            {effectiveTab === 'datos' && !hasHostAccess && (
+              <div className="max-w-2xl rounded-2xl border border-[#E2E8F0] bg-white p-6 space-y-3">
+                <h2 className="font-display text-lg font-bold text-[#0F1E36]">
+                  Datos de cuenta
+                </h2>
+                <p className="text-xs text-[#64748B] leading-relaxed">
+                  Tu información personal se gestiona en la pestaña <strong>Identidad</strong>. Cuando actives la publicación de vehículos, aquí podrás registrar tu cuenta bancaria o Pago Móvil para recibir cobros.
+                </p>
+                <div className="flex flex-wrap gap-2 pt-1">
                   <button
-                    type="submit"
-                    className="min-h-[44px] px-6 py-2.5 rounded-xl bg-[#0F1E36] hover:bg-[#2B4C7E] text-white text-sm font-semibold transition-colors"
+                    type="button"
+                    onClick={() => setActiveTab('identidad')}
+                    className="min-h-[40px] px-4 py-2 rounded-xl border border-[#CBD5E1] text-xs font-semibold text-[#0F1E36] hover:bg-[#F8FAFC]"
                   >
-                    {t('profile.saveChanges')}
+                    Ir a Identidad
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setHostTermsAccepted(false);
+                      setHostActivateError(null);
+                      setShowHostModal(true);
+                    }}
+                    className="min-h-[40px] px-4 py-2 rounded-xl bg-[#0F1E36] hover:bg-[#2B4C7E] text-white text-xs font-semibold"
+                  >
+                    Publicar vehículos
                   </button>
                 </div>
-              </form>
+              </div>
             )}
 
-            {activeTab === 'datos' && (
-              <div className="mt-6 rounded-2xl border border-[#E2E8F0] bg-white p-6 space-y-5">
+            {effectiveTab === 'datos' && hasHostAccess && (
+              <div className="rounded-2xl border border-[#E2E8F0] bg-white p-6 space-y-5">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
                     <h2 className="font-display text-lg font-bold text-[#0F1E36] flex items-center gap-2">
@@ -1563,7 +1743,19 @@ export default function ProfilePageClient() {
                         return;
                       }
                       const cleanedFields = payoutCustomFields
-                        .map((f) => ({ label: f.label.trim(), value: f.value.trim() }))
+                        .map((f) => {
+                          const normalizedLabel =
+                            f.label.trim().toLowerCase() === 'cédula' ||
+                            f.label.trim().toLowerCase() === 'cedula'
+                              ? 'Documento'
+                              : f.label.trim();
+                          const isDocField = normalizedLabel.toLowerCase() === 'documento';
+                          const resolvedValue =
+                            isDocField && validatedDocValue
+                              ? validatedDocValue
+                              : f.value.trim();
+                          return { label: normalizedLabel, value: resolvedValue };
+                        })
                         .filter((f) => f.label.length > 0 || f.value.length > 0);
                       if (cleanedFields.length === 0) {
                         setPayoutError('Agrega al menos un campo con título y dato de tu cuenta.');
@@ -1661,72 +1853,153 @@ export default function ProfilePageClient() {
                     </div>
 
                     <div className="space-y-2.5">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-xs font-medium text-[#0F1E36]">
-                          {t('profile.payoutFieldsTitle')} ({selectedPayoutMethodName})
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setPayoutCustomFields((prev) => [...prev, { label: '', value: '' }])
-                          }
-                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-[#F1F5F9] hover:bg-[#E2E8F0] text-xs font-semibold text-[#0F1E36] transition-colors"
-                        >
-                          <Plus className="w-3.5 h-3.5" aria-hidden="true" />
-                          <span>{t('profile.payoutAddField')}</span>
-                        </button>
-                      </div>
+                      <span className="block text-xs font-medium text-[#0F1E36]">
+                        {t('profile.payoutFieldsTitle')} ({selectedPayoutMethodName})
+                      </span>
 
-                      {payoutCustomFields.map((field, idx) => (
-                        <div
-                          key={idx}
-                          className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center"
-                        >
-                          <input
-                            type="text"
-                            required
-                            value={field.label}
-                            onChange={(e) => {
-                              setPayoutCustomFields((prev) =>
-                                prev.map((f, i) =>
-                                  i === idx ? { ...f, label: e.target.value } : f
-                                )
-                              );
-                              setPayoutSavedNotice(false);
-                            }}
-                            placeholder="Título (ej. Correo, Banco, Titular)"
-                            className="sm:col-span-5 min-h-[42px] rounded-lg border border-[#CBD5E1] px-3 py-2 text-xs text-[#0F1E36] focus:outline-none focus:border-[#2B4C7E]"
-                          />
-                          <input
-                            type="text"
-                            required
-                            value={field.value}
-                            onChange={(e) => {
-                              setPayoutCustomFields((prev) =>
-                                prev.map((f, i) =>
-                                  i === idx ? { ...f, value: e.target.value } : f
-                                )
-                              );
-                              setPayoutSavedNotice(false);
-                            }}
-                            placeholder="Tu dato (ej. micorreo@gmail.com)"
-                            className="sm:col-span-6 min-h-[42px] rounded-lg border border-[#CBD5E1] px-3 py-2 text-xs text-[#0F1E36] focus:outline-none focus:border-[#2B4C7E]"
-                          />
-                          {payoutCustomFields.length > 1 && (
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setPayoutCustomFields((prev) => prev.filter((_, i) => i !== idx));
-                                setPayoutSavedNotice(false);
-                              }}
-                              aria-label="Eliminar campo"
-                              className="sm:col-span-1 min-h-[38px] text-[#94A3B8] hover:text-red-600 flex items-center justify-center"
-                            >
-                              <Trash2 className="w-4 h-4" aria-hidden="true" />
-                            </button>
-                          )}
-                        </div>
-                      ))}
+                      {payoutCustomFields.map((field, idx) => {
+                        const lowerLabel = field.label.trim().toLowerCase();
+                        const displayLabel =
+                          lowerLabel === 'cédula' || lowerLabel === 'cedula'
+                            ? 'Documento'
+                            : field.label;
+                        const isBankField = lowerLabel.includes('banco');
+                        const isPhoneField =
+                          lowerLabel.includes('teléfono') || lowerLabel.includes('telefono');
+                        const isNameField =
+                          lowerLabel.includes('titular') || lowerLabel.includes('nombre');
+                        const isDocField =
+                          lowerLabel === 'documento' ||
+                          lowerLabel === 'cédula' ||
+                          lowerLabel === 'cedula';
+                        const resolvedVal = isNameField && !field.value.trim() ? currentName : field.value;
+                        const docSource = isDocField && validatedDocValue ? validatedDocValue : field.value;
+                        const parsedDoc = parseDocumentValue(docSource);
+                        const isDocLocked = Boolean(isDocField && validatedDocValue);
+
+                        return (
+                          <div
+                            key={idx}
+                            className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center"
+                          >
+                            <div className="sm:col-span-5 min-h-[42px] rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-2 flex items-center text-xs font-semibold text-[#0F1E36] select-none">
+                              {displayLabel}
+                            </div>
+                            {isBankField ? (
+                              <select
+                                required
+                                value={field.value}
+                                onChange={(e) => {
+                                  setPayoutCustomFields((prev) =>
+                                    prev.map((f, i) =>
+                                      i === idx ? { ...f, value: e.target.value } : f
+                                    )
+                                  );
+                                  setPayoutSavedNotice(false);
+                                }}
+                                className="sm:col-span-7 min-h-[42px] rounded-lg border border-[#CBD5E1] bg-white px-3 py-2 text-xs text-[#0F1E36] focus:outline-none focus:border-[#2B4C7E]"
+                              >
+                                <option value="">Selecciona un banco...</option>
+                                {VENEZUELAN_BANKS.map((bank) => {
+                                  const label = `${bank.code} - ${bank.name}`;
+                                  return (
+                                    <option key={bank.code} value={label}>
+                                      {label}
+                                    </option>
+                                  );
+                                })}
+                              </select>
+                            ) : isDocField ? (
+                              <div
+                                className={`sm:col-span-7 flex min-h-[42px] rounded-lg border border-[#CBD5E1] overflow-hidden ${isDocLocked ? 'bg-[#F8FAFC]' : 'bg-white focus-within:border-[#2B4C7E]'}`}
+                              >
+                                <select
+                                  aria-label="Tipo de documento"
+                                  disabled={isDocLocked}
+                                  value={parsedDoc.prefix}
+                                  onChange={(e) => {
+                                    if (isDocLocked) return;
+                                    const nextPrefix = e.target.value;
+                                    setPayoutCustomFields((prev) =>
+                                      prev.map((f, i) =>
+                                        i === idx
+                                          ? {
+                                              ...f,
+                                              label: 'Documento',
+                                              value: parsedDoc.digits
+                                                ? `${nextPrefix}-${parsedDoc.digits}`
+                                                : '',
+                                            }
+                                          : f
+                                      )
+                                    );
+                                    setPayoutSavedNotice(false);
+                                  }}
+                                  className={`border-r border-[#CBD5E1] px-2.5 py-2 text-xs font-semibold focus:outline-none ${isDocLocked ? 'bg-[#F1F5F9] text-[#64748B] cursor-not-allowed' : 'bg-[#F8FAFC] text-[#0F1E36]'}`}
+                                >
+                                  {DOC_PREFIXES.map((p) => (
+                                    <option key={p} value={p}>
+                                      {p}
+                                    </option>
+                                  ))}
+                                </select>
+                                <input
+                                  type="text"
+                                  inputMode="numeric"
+                                  pattern="[0-9]*"
+                                  required
+                                  readOnly={isDocLocked}
+                                  value={parsedDoc.digits}
+                                  onChange={(e) => {
+                                    if (isDocLocked) return;
+                                    const onlyDigits = e.target.value.replace(/[^\d]/g, '');
+                                    setPayoutCustomFields((prev) =>
+                                      prev.map((f, i) =>
+                                        i === idx
+                                          ? {
+                                              ...f,
+                                              label: 'Documento',
+                                              value: onlyDigits
+                                                ? `${parsedDoc.prefix}-${onlyDigits}`
+                                                : '',
+                                            }
+                                          : f
+                                      )
+                                    );
+                                    setPayoutSavedNotice(false);
+                                  }}
+                                  placeholder="24567890"
+                                  className={`w-full min-w-0 px-3 py-2 text-xs tabular-nums focus:outline-none ${isDocLocked ? 'bg-[#F8FAFC] text-[#64748B] cursor-not-allowed' : 'bg-white text-[#0F1E36]'}`}
+                                />
+                              </div>
+                            ) : (
+                              <input
+                                type={isPhoneField ? 'tel' : 'text'}
+                                required
+                                readOnly={isNameField}
+                                value={resolvedVal}
+                                onChange={(e) => {
+                                  if (isNameField) return;
+                                  setPayoutCustomFields((prev) =>
+                                    prev.map((f, i) =>
+                                      i === idx ? { ...f, value: e.target.value } : f
+                                    )
+                                  );
+                                  setPayoutSavedNotice(false);
+                                }}
+                                placeholder={
+                                  isPhoneField
+                                    ? 'Ej. 0412 555 1234'
+                                    : lowerLabel.includes('cuenta')
+                                      ? 'Ej. 0134 0000 00 0000000000'
+                                      : `Ingresa ${displayLabel.toLowerCase()}`
+                                }
+                                className={`sm:col-span-7 min-h-[42px] rounded-lg border border-[#CBD5E1] px-3 py-2 text-xs text-[#0F1E36] focus:outline-none focus:border-[#2B4C7E] ${isNameField ? 'bg-[#F8FAFC] text-[#64748B]' : 'bg-white'}`}
+                              />
+                            )}
+                          </div>
+                        );
+                      })}
                     </div>
 
                     {payoutError && (
@@ -1763,214 +2036,114 @@ export default function ProfilePageClient() {
                 )}
               </div>
             )}
-
-            {activeTab === 'datos' && (
-              <div className="mt-6 rounded-2xl border border-[#E2E8F0] bg-white p-6 space-y-4">
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div>
-                    <h2 className="font-display text-lg font-bold text-[#0F1E36] flex items-center gap-2">
-                      <Building2 className="w-5 h-5 text-[#2B4C7E]" aria-hidden="true" />
-                      <span>{t('auth.corporateToggle')}</span>
-                    </h2>
-                    <p className="text-xs text-[#64748B] mt-0.5">
-                      {t('auth.corporateNameLabel')} · {t('auth.corporateRifLabel')} · {t('auth.corporateActaLabel')}
-                    </p>
-                  </div>
-                  {companyRecord ? (
-                    <span className="px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold">
-                      {companyRecord.verification_status === 'approved'
-                        ? t('profile.approved')
-                        : companyRecord.verification_status === 'rejected'
-                          ? t('profile.needsAdjustment')
-                          : t('profile.inReview')}
-                    </span>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => setShowCorporateForm((prev) => !prev)}
-                      className="min-h-[40px] px-4 py-2 rounded-xl bg-[#0F1E36] hover:bg-[#2B4C7E] text-white text-xs font-semibold transition-colors"
-                    >
-                      {showCorporateForm ? '×' : t('auth.corporateToggle')}
-                    </button>
-                  )}
-                </div>
-
-                {companyRecord ? (
-                  <div className="rounded-xl border border-[#CBD5E1] bg-[#F8FAFC] p-4 grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-                    <div>
-                      <p className="text-[#64748B]">{t('auth.corporateNameLabel')}</p>
-                      <p className="font-semibold text-[#0F1E36] mt-0.5">{companyRecord.business_name}</p>
-                    </div>
-                    <div>
-                      <p className="text-[#64748B]">{t('auth.corporateRifLabel')}</p>
-                      <p className="font-semibold text-[#0F1E36] mt-0.5">{companyRecord.rif}</p>
-                    </div>
-                    <div>
-                      <p className="text-[#64748B]">{t('auth.corporateAddressLabel')}</p>
-                      <p className="font-semibold text-[#0F1E36] mt-0.5">{companyRecord.address}</p>
-                    </div>
-                  </div>
-                ) : showCorporateForm ? (
-                  <form
-                    onSubmit={async (e) => {
-                      e.preventDefault();
-                      setCorpError(null);
-                      if (
-                        corpName.trim().length < 3 ||
-                        corpRif.trim().length < 6 ||
-                        corpAddress.trim().length < 8
-                      ) {
-                        setCorpError(t('auth.corporateErrorRequired'));
-                        return;
-                      }
-                      if (!corpActaFile || !corpRifFile) {
-                        setCorpError(t('auth.corporateErrorDocs'));
-                        return;
-                      }
-                      setCorpBusy(true);
-                      try {
-                        const fd = new FormData();
-                        fd.append('businessName', corpName.trim());
-                        fd.append('rif', corpRif.trim().toUpperCase());
-                        fd.append('address', corpAddress.trim());
-                        fd.append('actaFile', corpActaFile);
-                        fd.append('rifFile', corpRifFile);
-                        const res = await fetch('/api/companies/register', {
-                          method: 'POST',
-                          body: fd,
-                        });
-                        const data = (await res.json()) as {
-                          ok?: boolean;
-                          error?: string;
-                          company?: typeof companyRecord;
-                        };
-                        if (!res.ok || !data.ok) {
-                          throw new Error(data.error || 'Error registrando empresa.');
-                        }
-                        if (data.company) setCompanyRecord(data.company);
-                        setShowCorporateForm(false);
-                      } catch (err) {
-                        setCorpError(
-                          err instanceof Error ? err.message : 'Error registrando empresa.'
-                        );
-                      } finally {
-                        setCorpBusy(false);
-                      }
-                    }}
-                    className="space-y-4 pt-2 border-t border-[#E2E8F0]"
-                  >
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                      <div>
-                        <label htmlFor="prof-corp-name" className="block text-xs font-medium text-[#0F1E36]">
-                          {t('auth.corporateNameLabel')}
-                        </label>
-                        <input
-                          id="prof-corp-name"
-                          type="text"
-                          value={corpName}
-                          onChange={(e) => setCorpName(e.target.value)}
-                          placeholder={t('auth.corporateNamePlaceholder')}
-                          className="mt-1.5 w-full min-h-[42px] px-3 py-2 text-sm text-[#0F1E36] border border-[#CBD5E1] rounded-lg focus:outline-none focus:border-[#2B4C7E]"
-                        />
-                      </div>
-                      <div>
-                        <label htmlFor="prof-corp-rif" className="block text-xs font-medium text-[#0F1E36]">
-                          {t('auth.corporateRifLabel')}
-                        </label>
-                        <input
-                          id="prof-corp-rif"
-                          type="text"
-                          value={corpRif}
-                          onChange={(e) => setCorpRif(e.target.value)}
-                          placeholder={t('auth.corporateRifPlaceholder')}
-                          className="mt-1.5 w-full min-h-[42px] px-3 py-2 text-sm text-[#0F1E36] border border-[#CBD5E1] rounded-lg focus:outline-none focus:border-[#2B4C7E]"
-                        />
-                      </div>
-                    </div>
-
-                    <div>
-                      <label htmlFor="prof-corp-address" className="block text-xs font-medium text-[#0F1E36]">
-                        {t('auth.corporateAddressLabel')}
-                      </label>
-                      <input
-                        id="prof-corp-address"
-                        type="text"
-                        value={corpAddress}
-                        onChange={(e) => setCorpAddress(e.target.value)}
-                        placeholder={t('auth.corporateAddressPlaceholder')}
-                        className="mt-1.5 w-full min-h-[42px] px-3 py-2 text-sm text-[#0F1E36] border border-[#CBD5E1] rounded-lg focus:outline-none focus:border-[#2B4C7E]"
-                      />
-                    </div>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                      <div>
-                        <span className="block text-xs font-medium text-[#0F1E36] mb-1.5">
-                          {t('auth.corporateActaLabel')}
-                        </span>
-                        <label
-                          htmlFor="prof-corp-acta"
-                          className="flex items-center gap-2 min-h-[42px] px-3 py-2 rounded-lg border border-dashed border-[#CBD5E1] bg-[#F8FAFC] hover:border-[#2B4C7E] text-xs font-medium text-[#0F1E36] cursor-pointer"
-                        >
-                          <Upload className="w-4 h-4 text-[#2B4C7E] shrink-0" aria-hidden="true" />
-                          <span className="truncate">
-                            {corpActaFile ? corpActaFile.name : t('auth.corporateUploadBtn')}
-                          </span>
-                        </label>
-                        <input
-                          id="prof-corp-acta"
-                          type="file"
-                          accept=".pdf,image/jpeg,image/png,image/webp"
-                          onChange={(e) => setCorpActaFile(e.target.files?.[0] ?? null)}
-                          className="sr-only"
-                        />
-                      </div>
-
-                      <div>
-                        <span className="block text-xs font-medium text-[#0F1E36] mb-1.5">
-                          {t('auth.corporateRifDocLabel')}
-                        </span>
-                        <label
-                          htmlFor="prof-corp-rif-file"
-                          className="flex items-center gap-2 min-h-[42px] px-3 py-2 rounded-lg border border-dashed border-[#CBD5E1] bg-[#F8FAFC] hover:border-[#2B4C7E] text-xs font-medium text-[#0F1E36] cursor-pointer"
-                        >
-                          <Upload className="w-4 h-4 text-[#2B4C7E] shrink-0" aria-hidden="true" />
-                          <span className="truncate">
-                            {corpRifFile ? corpRifFile.name : t('auth.corporateUploadBtn')}
-                          </span>
-                        </label>
-                        <input
-                          id="prof-corp-rif-file"
-                          type="file"
-                          accept=".pdf,image/jpeg,image/png,image/webp"
-                          onChange={(e) => setCorpRifFile(e.target.files?.[0] ?? null)}
-                          className="sr-only"
-                        />
-                      </div>
-                    </div>
-
-                    {corpError && (
-                      <div
-                        role="alert"
-                        className="rounded-xl bg-red-50 border border-red-200 px-4 py-3 text-xs font-medium text-red-700"
-                      >
-                        {corpError}
-                      </div>
-                    )}
-
-                    <button
-                      type="submit"
-                      disabled={corpBusy}
-                      className="min-h-[44px] px-6 py-2.5 rounded-xl bg-[#0F1E36] hover:bg-[#2B4C7E] disabled:opacity-60 text-white text-sm font-semibold transition-colors"
-                    >
-                      {corpBusy ? t('kyc.sending') : t('profile.saveChanges')}
-                    </button>
-                  </form>
-                ) : null}
-              </div>
-            )}
           </div>
         </div>
       </main>
+
+      {showHostModal && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="host-activate-title"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+        >
+          <div className="w-full max-w-md rounded-2xl bg-white border border-[#E2E8F0] p-6 shadow-2xl space-y-4">
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-center gap-2.5">
+                <div className="w-10 h-10 rounded-xl bg-[#05D69E]/15 flex items-center justify-center shrink-0">
+                  <Car className="w-5 h-5 text-[#047857]" aria-hidden="true" />
+                </div>
+                <div>
+                  <h2 id="host-activate-title" className="font-display text-lg font-bold text-[#0F1E36]">
+                    {t('profile.hostActivateTitle')}
+                  </h2>
+                  <p className="text-xs text-[#64748B]">
+                    {t('profile.hostActivateSubtitle')}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                aria-label={t('profile.hostActivateCancel')}
+                onClick={() => setShowHostModal(false)}
+                className="p-1.5 rounded-lg text-[#64748B] hover:text-[#0F1E36] hover:bg-[#F8FAFC]"
+              >
+                ×
+              </button>
+            </div>
+
+            <p className="text-sm text-[#334155] leading-relaxed">
+              {t('profile.hostActivateDesc')}
+            </p>
+
+            <label className="flex items-start gap-2.5 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-3.5 text-xs text-[#0F1E36] cursor-pointer">
+              <input
+                type="checkbox"
+                checked={hostTermsAccepted}
+                onChange={(e) => {
+                  setHostTermsAccepted(e.target.checked);
+                  setHostActivateError(null);
+                }}
+                className="mt-0.5 h-4 w-4 rounded border-[#CBD5E1] text-[#0F1E36] focus:ring-[#00B4D8]"
+              />
+              <span>
+                {t('profile.hostActivateTermsPrefix')}{' '}
+                <Link
+                  href="/terms"
+                  target="_blank"
+                  className="font-semibold text-[#0086A8] underline underline-offset-2"
+                >
+                  {t('profile.hostActivateTermsLink')}
+                </Link>
+                .
+              </span>
+            </label>
+
+            {hostActivateError && (
+              <p role="alert" className="text-xs font-medium text-red-700">
+                {hostActivateError}
+              </p>
+            )}
+
+            <div className="flex items-center justify-end gap-2.5 pt-2">
+              <button
+                type="button"
+                onClick={() => setShowHostModal(false)}
+                className="min-h-[42px] px-4 py-2 rounded-xl border border-[#CBD5E1] text-xs font-semibold text-[#475569] hover:text-[#0F1E36]"
+              >
+                {t('profile.hostActivateCancel')}
+              </button>
+              <button
+                type="button"
+                disabled={hostActivating}
+                onClick={async () => {
+                  if (!hostTermsAccepted) {
+                    setHostActivateError(t('profile.hostActivateTermsError'));
+                    return;
+                  }
+                  setHostActivating(true);
+                  setHostActivateError(null);
+                  try {
+                    await updateProfile({ role: 'ambos' });
+                    setEditRole('ambos');
+                    setShowHostModal(false);
+                    setActiveTab('publicaciones');
+                  } catch (err) {
+                    setHostActivateError(
+                      err instanceof Error ? err.message : t('profile.hostActivateGenericError')
+                    );
+                  } finally {
+                    setHostActivating(false);
+                  }
+                }}
+                className="min-h-[42px] px-5 py-2 rounded-xl bg-[#0F1E36] hover:bg-[#2B4C7E] disabled:opacity-60 text-white text-xs font-semibold transition-colors"
+              >
+                {hostActivating ? t('kyc.sending') : t('profile.hostActivateConfirm')}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {editingVehicle && (
         <VehicleEditModal

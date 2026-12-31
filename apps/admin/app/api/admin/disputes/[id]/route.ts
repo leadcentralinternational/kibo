@@ -120,14 +120,14 @@ export async function PATCH(
           type: 'dispute_resolved',
           title: `Disputa resuelta (${dispute.dispute_code})`,
           body: noteText,
-          link_url: '/mis-viajes',
+          link_url: '/trips',
         },
         {
           user_id: dispute.against_user_id,
           type: 'dispute_resolved',
           title: `Disputa resuelta (${dispute.dispute_code})`,
           body: noteText,
-          link_url: '/mis-viajes',
+          link_url: '/trips',
         },
       ]);
     }

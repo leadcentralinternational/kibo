@@ -5,12 +5,21 @@ import { createServerSupabaseClient } from '@kibo/db';
 export async function GET(request: Request) {
   const { searchParams, origin } = new URL(request.url);
   const code = searchParams.get('code');
-  const next = searchParams.get('next') ?? '/perfil';
+  const oauthError = searchParams.get('error');
+  const oauthDescription = searchParams.get('error_description');
+  const next = searchParams.get('next') ?? '/profile';
   const safeNext =
     next.startsWith('/') && !next.startsWith('//') && !next.includes('\\')
       ? next
-      : '/perfil';
+      : '/profile';
 
+  if (oauthError) {
+    const params = new URLSearchParams({ error: oauthError });
+    if (oauthDescription) params.set('detail', oauthDescription);
+    return NextResponse.redirect(`${origin}/login?${params.toString()}`);
+  }
+
+  let exchangeErrorMsg: string | null = null;
   if (code) {
     const cookieStore = await cookies();
     const supabase = createServerSupabaseClient({
@@ -29,6 +38,9 @@ export async function GET(request: Request) {
     });
 
     const { data, error } = await supabase.auth.exchangeCodeForSession(code);
+    if (error) {
+      exchangeErrorMsg = error.message;
+    }
     if (!error && data.user) {
       const { data: isAdmin } = await supabase.rpc('is_admin');
       if (isAdmin) {
@@ -50,7 +62,7 @@ export async function GET(request: Request) {
           phone_whatsapp:
             (data.user.user_metadata?.phone_whatsapp as string | undefined) ?? null,
           user_mode:
-            (data.user.user_metadata?.user_mode as string | undefined) ?? 'ambos',
+            (data.user.user_metadata?.user_mode as string | undefined) ?? 'conductor',
         },
         { onConflict: 'id', ignoreDuplicates: true }
       );
@@ -59,5 +71,8 @@ export async function GET(request: Request) {
     }
   }
 
-  return NextResponse.redirect(`${origin}/ingresar?error=auth_callback_failed`);
+  const errParams = new URLSearchParams({ error: 'auth_callback_failed' });
+  if (exchangeErrorMsg) errParams.set('detail', exchangeErrorMsg);
+  else if (!code) errParams.set('detail', 'missing_code');
+  return NextResponse.redirect(`${origin}/login?${errParams.toString()}`);
 }

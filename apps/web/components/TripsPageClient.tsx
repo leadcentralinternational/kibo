@@ -1,30 +1,25 @@
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { Calendar, MapPin, Heart, ArrowRight } from 'lucide-react';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
-import VehicleBookingModal from '@/components/VehicleBookingModal';
 import TripExecutionPanel from '@/components/TripExecutionPanel';
 import { useAuthStore } from '@/lib/use-auth-store';
 import { useKiboStore } from '@/lib/use-kibo-store';
-import { getDefaultTripDates, type Vehicle } from '@/lib/rental-logic';
 
 export default function TripsPageClient() {
-  const defaultDates = useMemo(() => getDefaultTripDates(), []);
   const { user, authLoading } = useAuthStore();
   const {
     favoriteVehicles,
     toggleFavorite,
-    addBooking,
   } = useKiboStore();
 
   const [activeTab, setActiveTab] = useState<'reservas' | 'favoritos'>(
     'reservas'
   );
-  const [selectedVehicle, setSelectedVehicle] = useState<Vehicle | null>(null);
 
   return (
     <div className="min-h-screen flex flex-col bg-white text-[#0F1E36]">
@@ -97,7 +92,7 @@ export default function TripsPageClient() {
                       Ingresa a tu cuenta para consultar tus reservas, el chat con tu contraparte y las actas de entrega.
                     </p>
                     <Link
-                      href="/ingresar"
+                      href="/login"
                       className="mt-6 min-h-[44px] px-6 py-2.5 rounded-xl bg-[#0F1E36] text-white text-sm font-semibold hover:bg-[#2B4C7E] transition-colors inline-flex items-center gap-2"
                     >
                       <span>Iniciar sesión</span>
@@ -116,7 +111,7 @@ export default function TripsPageClient() {
                   compararlo cuando quieras.
                 </p>
                 <Link
-                  href="/explorar"
+                  href="/explore"
                   className="mt-6 min-h-[44px] px-6 py-2.5 rounded-xl bg-[#0F1E36] text-white text-sm font-semibold hover:bg-[#2B4C7E] transition-colors inline-flex items-center gap-2"
                 >
                   <span>Explorar vehículos</span>
@@ -160,13 +155,12 @@ export default function TripsPageClient() {
                         </p>
                       </div>
                       <div className="pt-3 border-t border-[#E2E8F0] flex items-center justify-between gap-3">
-                        <button
-                          type="button"
-                          onClick={() => setSelectedVehicle(vehicle)}
-                          className="min-h-[40px] px-4 py-2 rounded-lg bg-[#0F1E36] text-white text-xs font-semibold hover:bg-[#2B4C7E] transition-colors"
+                        <Link
+                          href={`/vehicles/${encodeURIComponent(vehicle.id)}`}
+                          className="min-h-[40px] px-4 py-2 rounded-lg bg-[#0F1E36] text-white text-xs font-semibold hover:bg-[#2B4C7E] inline-flex items-center transition-colors"
                         >
                           Ver y reservar
-                        </button>
+                        </Link>
                         <button
                           type="button"
                           onClick={() => toggleFavorite(vehicle.id)}
@@ -189,16 +183,6 @@ export default function TripsPageClient() {
       </main>
 
       <Footer />
-
-      {selectedVehicle && (
-        <VehicleBookingModal
-          vehicle={selectedVehicle}
-          initialStartDate={defaultDates.startDate}
-          initialEndDate={defaultDates.endDate}
-          onClose={() => setSelectedVehicle(null)}
-          onConfirmBooking={addBooking}
-        />
-      )}
     </div>
   );
 }

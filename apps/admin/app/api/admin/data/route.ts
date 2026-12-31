@@ -67,6 +67,7 @@ export async function GET() {
       disputesRes,
       settingsRes,
       authUsersRes,
+      companiesRes,
     ] = await Promise.all([
       adminClient.from('clients').select('*').order('created_at', { ascending: false }),
       adminClient.from('kyc_documents').select('*').order('created_at', { ascending: false }),
@@ -79,6 +80,7 @@ export async function GET() {
       adminClient.from('disputes').select('*').order('created_at', { ascending: false }),
       adminClient.from('system_settings').select('key, value_json').eq('key', 'platform_settings').maybeSingle(),
       adminClient.auth.admin.listUsers({ perPage: 1000 }),
+      adminClient.from('companies').select('*').order('created_at', { ascending: false }),
     ]);
 
     const emailById = new Map<string, string>();
@@ -95,6 +97,7 @@ export async function GET() {
     const rawPayments = paymentsRes.data ?? [];
     const rawPayouts = payoutsRes.data ?? [];
     const rawDisputes = disputesRes.data ?? [];
+    const rawCompanies = companiesRes.data ?? [];
 
     const clientMap = new Map(clients.map((c) => [c.id, c]));
 
@@ -420,13 +423,63 @@ export async function GET() {
       };
     });
 
+    const companyVerifications: KycReviewItem[] = rawCompanies.map((co) => {
+      const owner = clientMap.get(co.owner_id);
+      return {
+        id: `company:${co.id}`,
+        entityId: co.id,
+        kind: 'empresa',
+        applicantName: owner?.full_name ?? co.business_name ?? 'Empresa',
+        applicantEmail: emailById.get(co.owner_id) ?? '',
+        city: owner?.city ?? 'Venezuela',
+        roleLabel: 'Cuenta jurídica',
+        subjectTitle: `${co.business_name} (${co.rif})`,
+        documentCode: co.rif ?? '',
+        expiryDate: '',
+        submittedAt: String(co.created_at ?? '').slice(0, 10),
+        status: mapKycStatus(co.verification_status),
+        checklist: [
+          { label: 'Razón social', value: String(co.business_name ?? ''), fileName: '' },
+          { label: 'RIF', value: String(co.rif ?? ''), fileName: '' },
+          { label: 'Dirección fiscal', value: String(co.address ?? ''), fileName: '' },
+          ...(co.acta_constitutiva_path
+            ? [
+                {
+                  label: 'Acta constitutiva',
+                  value: String(co.acta_constitutiva_path).split('/').pop() ?? 'Acta',
+                  fileName: String(co.acta_constitutiva_path).split('/').pop() ?? 'acta',
+                  storagePath: String(co.acta_constitutiva_path),
+                  bucket: 'kyc-documents',
+                },
+              ]
+            : []),
+          ...(co.rif_doc_path
+            ? [
+                {
+                  label: 'Documento RIF',
+                  value: String(co.rif_doc_path).split('/').pop() ?? 'RIF',
+                  fileName: String(co.rif_doc_path).split('/').pop() ?? 'rif',
+                  storagePath: String(co.rif_doc_path),
+                  bucket: 'kyc-documents',
+                },
+              ]
+            : []),
+        ],
+      };
+    });
+
     const settings = (settingsRes.data?.value_json as PlatformSettings | undefined) ?? null;
 
     return NextResponse.json({
       ok: true,
       users,
       vehicles,
-      verifications: [...identityVerifications, ...drivingVerifications, ...vehicleVerifications],
+      verifications: [
+        ...identityVerifications,
+        ...drivingVerifications,
+        ...vehicleVerifications,
+        ...companyVerifications,
+      ],
       bookings,
       settings,
     });

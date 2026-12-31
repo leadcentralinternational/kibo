@@ -169,14 +169,14 @@ export async function reconcileBinancePayment(params: {
         type: 'payment_verified',
         title: `Pago confirmado en Binance Pay · ${bookingRow.booking_code}`,
         body: 'Verificamos tu transferencia en Binance Pay al instante. Ya puedes coordinar la entrega en Mis viajes.',
-        link_url: '/mis-viajes',
+        link_url: '/trips',
       },
       {
         user_id: bookingRow.host_id,
         type: 'booking_confirmed',
         title: `Reserva pagada y confirmada · ${bookingRow.booking_code}`,
         body: 'El pago del conductor en Binance Pay fue confirmado automáticamente. Ya tienes el chat activo en Mis viajes.',
-        link_url: '/mis-viajes',
+        link_url: '/trips',
       },
     ]);
   }

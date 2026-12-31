@@ -1,6 +1,7 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { motion } from 'motion/react';
 import { Menu, Plus, ChevronRight } from 'lucide-react';
 import {
@@ -18,10 +19,12 @@ import AdminVerificationsSection from './AdminVerificationsSection';
 import AdminUsersSection from './AdminUsersSection';
 import AdminFinanceSection from './AdminFinanceSection';
 import AdminSettingsSection from './AdminSettingsSection';
+import AdminAppealsSection from './AdminAppealsSection';
 
 const SECTION_LABELS: Record<AdminSectionId, string> = {
   resumen: 'Resumen operativo',
   reservas: 'Reservas y viajes',
+  apelaciones: 'Apelaciones y disputas',
   flota: 'Flota y vehículos',
   verificaciones: 'Verificaciones KYC',
   usuarios: 'Usuarios y anfitriones',
@@ -30,6 +33,8 @@ const SECTION_LABELS: Record<AdminSectionId, string> = {
 };
 
 interface AdminDashboardShellProps {
+  initialSection?: AdminSectionId;
+  initialRecordId?: string | null;
   adminUser?: {
     fullName: string;
     email: string;
@@ -37,7 +42,12 @@ interface AdminDashboardShellProps {
   };
 }
 
-export default function AdminDashboardShell({ adminUser }: AdminDashboardShellProps) {
+export default function AdminDashboardShell({
+  initialSection = 'resumen',
+  initialRecordId = null,
+  adminUser,
+}: AdminDashboardShellProps) {
+  const router = useRouter();
   const {
     bookings,
     vehicles,
@@ -59,15 +69,57 @@ export default function AdminDashboardShell({ adminUser }: AdminDashboardShellPr
     resetSettings,
   } = useAdminStore();
 
-  const [activeSection, setActiveSection] = useState<AdminSectionId>('resumen');
+  const [activeSection, setActiveSection] = useState<AdminSectionId>(initialSection);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const [selectedBookingId, setSelectedBookingId] = useState<string | null>(
-    null
+    initialSection === 'reservas' && initialRecordId && initialRecordId !== 'nueva'
+      ? initialRecordId
+      : null
   );
-  const [openCreateBookingModal, setOpenCreateBookingModal] = useState(false);
-  const [openAddVehicleDrawer, setOpenAddVehicleDrawer] = useState(false);
-  const [selectedKycId, setSelectedKycId] = useState<string | null>(null);
+  const [openCreateBookingModal, setOpenCreateBookingModal] = useState(
+    initialSection === 'reservas' && initialRecordId === 'nueva'
+  );
+  const [selectedVehicleId, setSelectedVehicleId] = useState<string | null>(
+    initialSection === 'flota' && initialRecordId && initialRecordId !== 'nuevo'
+      ? initialRecordId
+      : null
+  );
+  const [openAddVehicleDrawer, setOpenAddVehicleDrawer] = useState(
+    initialSection === 'flota' && initialRecordId === 'nuevo'
+  );
+  const [selectedKycId, setSelectedKycId] = useState<string | null>(
+    initialSection === 'verificaciones' && initialRecordId ? initialRecordId : null
+  );
+  const [selectedAppealId, setSelectedAppealId] = useState<string | null>(
+    initialSection === 'apelaciones' && initialRecordId ? initialRecordId : null
+  );
+
+  useEffect(() => {
+    setActiveSection(initialSection);
+    setSelectedBookingId(
+      initialSection === 'reservas' && initialRecordId && initialRecordId !== 'nueva'
+        ? initialRecordId
+        : null
+    );
+    setOpenCreateBookingModal(
+      initialSection === 'reservas' && initialRecordId === 'nueva'
+    );
+    setSelectedVehicleId(
+      initialSection === 'flota' && initialRecordId && initialRecordId !== 'nuevo'
+        ? initialRecordId
+        : null
+    );
+    setOpenAddVehicleDrawer(
+      initialSection === 'flota' && initialRecordId === 'nuevo'
+    );
+    setSelectedKycId(
+      initialSection === 'verificaciones' && initialRecordId ? initialRecordId : null
+    );
+    setSelectedAppealId(
+      initialSection === 'apelaciones' && initialRecordId ? initialRecordId : null
+    );
+  }, [initialSection, initialRecordId]);
 
   const kpis = useMemo(
     () =>
@@ -86,24 +138,55 @@ export default function AdminDashboardShell({ adminUser }: AdminDashboardShellPr
 
   const handleSelectSection = (section: AdminSectionId) => {
     setActiveSection(section);
+    setSelectedBookingId(null);
+    setOpenCreateBookingModal(false);
+    setSelectedVehicleId(null);
+    setOpenAddVehicleDrawer(false);
+    setSelectedKycId(null);
+    setSelectedAppealId(null);
+    router.push(section === 'resumen' ? '/resumen' : `/${section}`);
     void refresh();
+  };
+
+  const handleSelectBooking = (bookingKey: string | null) => {
+    setSelectedBookingId(bookingKey);
+    if (bookingKey) {
+      const match = bookings.find(
+        (b) => b.id === bookingKey || b.code.toLowerCase() === bookingKey.toLowerCase()
+      );
+      router.push(`/reservas/${encodeURIComponent(match?.code || bookingKey)}`);
+    } else {
+      router.push('/reservas');
+    }
+  };
+
+  const handleSelectVehicle = (vehicleId: string | null) => {
+    setSelectedVehicleId(vehicleId);
+    if (vehicleId) {
+      router.push(`/flota/${encodeURIComponent(vehicleId)}`);
+    } else {
+      router.push('/flota');
+    }
   };
 
   const handleOpenManualBooking = () => {
     setActiveSection('reservas');
+    setSelectedBookingId(null);
     setOpenCreateBookingModal(true);
+    router.push('/reservas/nueva');
     void refresh();
   };
 
   const handleInspectKycFromOverview = (itemId: string) => {
     setSelectedKycId(itemId);
     setActiveSection('verificaciones');
+    router.push(`/verificaciones/${encodeURIComponent(itemId)}`);
     void refresh();
   };
 
   const handleInspectBookingFromOverview = (bookingId: string) => {
-    setSelectedBookingId(bookingId);
     setActiveSection('reservas');
+    handleSelectBooking(bookingId);
     void refresh();
   };
 
@@ -153,7 +236,10 @@ export default function AdminDashboardShell({ adminUser }: AdminDashboardShellPr
             {activeSection === 'flota' ? (
               <button
                 type="button"
-                onClick={() => setOpenAddVehicleDrawer(true)}
+                onClick={() => {
+                  setOpenAddVehicleDrawer(true);
+                  router.push('/flota/nuevo');
+                }}
                 className="min-h-[38px] px-3.5 py-2 rounded-lg bg-[#0F1E36] hover:bg-[#2B4C7E] text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#00B4D8]"
               >
                 <Plus className="w-4 h-4" aria-hidden="true" />
@@ -211,22 +297,41 @@ export default function AdminDashboardShell({ adminUser }: AdminDashboardShellPr
                 vehicles={vehicles}
                 settings={settings}
                 selectedBookingId={selectedBookingId}
-                onSelectBookingId={setSelectedBookingId}
+                onSelectBookingId={handleSelectBooking}
                 onUpdateBookingAction={updateBookingAction}
                 onCreateBooking={addBooking}
                 openCreateModal={openCreateBookingModal}
-                onCloseCreateModal={() => setOpenCreateBookingModal(false)}
+                onCloseCreateModal={() => {
+                  setOpenCreateBookingModal(false);
+                  router.push('/reservas');
+                }}
+              />
+            )}
+
+            {activeSection === 'apelaciones' && (
+              <AdminAppealsSection
+                selectedDisputeId={selectedAppealId}
+                onSelectDisputeId={(id) => {
+                  setSelectedAppealId(id);
+                  router.push(id ? `/apelaciones/${encodeURIComponent(id)}` : '/apelaciones');
+                }}
+                onUpdated={() => void refresh()}
               />
             )}
 
             {activeSection === 'flota' && (
               <AdminFleetSection
                 vehicles={vehicles}
+                selectedVehicleId={selectedVehicleId}
+                onSelectVehicleId={handleSelectVehicle}
                 onAddVehicle={addVehicle}
                 onUpdateVehicleStatus={updateVehicleStatus}
                 onUpdateDailyRate={updateVehicleDailyRate}
                 openAddDrawer={openAddVehicleDrawer}
-                onCloseAddDrawer={() => setOpenAddVehicleDrawer(false)}
+                onCloseAddDrawer={() => {
+                  setOpenAddVehicleDrawer(false);
+                  router.push('/flota');
+                }}
               />
             )}
 
@@ -234,7 +339,10 @@ export default function AdminDashboardShell({ adminUser }: AdminDashboardShellPr
               <AdminVerificationsSection
                 verifications={verifications}
                 selectedItemId={selectedKycId}
-                onSelectItemId={setSelectedKycId}
+                onSelectItemId={(id) => {
+                  setSelectedKycId(id);
+                  router.push(id ? `/verificaciones/${encodeURIComponent(id)}` : '/verificaciones');
+                }}
                 onReviewDecision={reviewVerification}
               />
             )}

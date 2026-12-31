@@ -7,7 +7,6 @@ import { captureFirstTouchUtm } from '@/lib/utm';
 import {
   Mail,
   Lock,
-  User,
   Phone,
   ShieldCheck,
   Car,
@@ -34,20 +33,21 @@ export default function AuthPageClient({ mode }: AuthPageClientProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const urlError = searchParams.get('error');
+  const urlDetail = searchParams.get('detail');
   const nextRaw = searchParams.get('next');
   const safeNext =
     nextRaw && nextRaw.startsWith('/') && !nextRaw.startsWith('//') && !nextRaw.includes('\\')
       ? nextRaw
-      : '/perfil';
+      : '/profile';
   const { user, signInWithEmail, signUpWithEmail, signInWithGoogle } =
     useAuthStore();
 
   const [authStatusMessage, setAuthStatusMessage] = useState<string | null>(null);
   const [authErrorMessage, setAuthErrorMessage] = useState<string | null>(
-    urlError === 'admin_not_allowed'
+    urlError === 'admin_not_allowed' || urlError === 'admin_account_blocked'
       ? 'Las cuentas administrativas deben ingresar exclusivamente por el Backoffice Admin.'
-      : urlError === 'auth_callback_failed'
-        ? 'No se pudo completar el inicio de sesión. Intenta nuevamente.'
+      : urlError
+        ? `No se pudo completar el inicio de sesión (${urlError}${urlDetail ? `: ${urlDetail}` : ''}). Intenta nuevamente.`
         : null
   );
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -67,10 +67,8 @@ export default function AuthPageClient({ mode }: AuthPageClientProps) {
   const [loginPassword, setLoginPassword] = useState('');
 
   // Email register state
-  const [fullName, setFullName] = useState('');
   const [regEmail, setRegEmail] = useState('');
-  const [regPhone, setRegPhone] = useState('');
-  const [regRole, setRegRole] = useState<UserRole>('ambos');
+  const regRole: UserRole = 'conductor';
   const [regPassword, setRegPassword] = useState('');
   const [regConfirm, setRegConfirm] = useState('');
 
@@ -110,7 +108,7 @@ export default function AuthPageClient({ mode }: AuthPageClientProps) {
     setIsSubmitting(true);
     try {
       await signInWithEmail({ email: loginEmail, password: loginPassword });
-      router.push('/perfil');
+      router.push('/profile');
     } catch (err) {
       setAuthErrorMessage(
         err instanceof Error ? err.message : 'Correo o contraseña inválidos.'
@@ -125,9 +123,7 @@ export default function AuthPageClient({ mode }: AuthPageClientProps) {
     setAuthErrorMessage(null);
     setAuthStatusMessage(null);
     const validationErrors = validateRegisterForm({
-      fullName,
       email: regEmail,
-      phone: regPhone,
       password: regPassword,
       confirmPassword: regConfirm,
     });
@@ -139,15 +135,13 @@ export default function AuthPageClient({ mode }: AuthPageClientProps) {
     setIsSubmitting(true);
     try {
       const data = await signUpWithEmail({
-        fullName,
         email: regEmail,
-        phone: regPhone,
         password: regPassword,
         role: regRole,
       });
 
       if (data.session) {
-        router.push('/perfil');
+        router.push('/profile');
       } else {
         setAuthStatusMessage(t('auth.accountCreated'));
       }
@@ -189,7 +183,7 @@ export default function AuthPageClient({ mode }: AuthPageClientProps) {
                     </p>
                   </div>
                   <Link
-                    href="/perfil"
+                    href="/profile"
                     className="min-h-[40px] px-4 py-2 rounded-lg bg-[#0F1E36] text-white text-xs font-semibold hover:bg-[#2B4C7E] transition-colors whitespace-nowrap shrink-0 inline-flex items-center gap-1.5"
                   >
                     <span>{t('auth.goProfile')}</span>
@@ -248,7 +242,7 @@ export default function AuthPageClient({ mode }: AuthPageClientProps) {
                 <div className="flex items-center justify-between gap-4 pb-5 border-b border-[#E2E8F0]">
                   <div className="flex items-center gap-6 text-sm font-semibold">
                     <Link
-                      href="/ingresar"
+                      href="/login"
                       aria-current={mode === 'login' ? 'page' : undefined}
                       className={`pb-2 -mb-[21px] border-b-2 transition-colors ${
                         mode === 'login'
@@ -259,7 +253,7 @@ export default function AuthPageClient({ mode }: AuthPageClientProps) {
                       {t('auth.tabLogin')}
                     </Link>
                     <Link
-                      href="/registro"
+                      href="/register"
                       aria-current={mode === 'register' ? 'page' : undefined}
                       className={`pb-2 -mb-[21px] border-b-2 transition-colors ${
                         mode === 'register'
@@ -356,7 +350,7 @@ export default function AuthPageClient({ mode }: AuthPageClientProps) {
                               {t('auth.passwordLabel')}
                             </label>
                             <Link
-                              href="/recuperar-clave"
+                              href="/forgot-password"
                               className="text-xs font-medium text-[#2B4C7E] hover:underline"
                             >
                               {t('auth.forgotPassword')}
@@ -393,7 +387,7 @@ export default function AuthPageClient({ mode }: AuthPageClientProps) {
                         <p className="pt-2 text-center text-xs text-[#64748B]">
                           {t('auth.firstTime')}{' '}
                           <Link
-                            href="/registro"
+                            href="/register"
                             className="font-semibold text-[#2B4C7E] hover:text-[#0F1E36] underline underline-offset-4"
                           >
                             {t('auth.createAccountLink')}
@@ -406,70 +400,6 @@ export default function AuthPageClient({ mode }: AuthPageClientProps) {
                         noValidate
                         className="space-y-4"
                       >
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                          <div>
-                            <label
-                              htmlFor="reg-name"
-                              className="block text-xs font-medium text-[#0F1E36]"
-                            >
-                              {t('auth.nameLabel')}
-                            </label>
-                            <div className="mt-1.5 relative">
-                              <User
-                                className="w-4 h-4 text-[#64748B] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
-                                aria-hidden="true"
-                              />
-                              <input
-                                id="reg-name"
-                                type="text"
-                                value={fullName}
-                                onChange={(e) => setFullName(e.target.value)}
-                                placeholder={t('auth.namePlaceholder')}
-                                className="w-full min-h-[44px] pl-10 pr-3.5 py-2 text-sm text-[#0F1E36] border border-[#CBD5E1] rounded-lg focus:outline-none focus:border-[#2B4C7E]"
-                              />
-                            </div>
-                            {errors.fullName && (
-                              <p
-                                role="alert"
-                                className="mt-1 text-xs text-red-700"
-                              >
-                                {errors.fullName}
-                              </p>
-                            )}
-                          </div>
-
-                          <div>
-                            <label
-                              htmlFor="reg-phone"
-                              className="block text-xs font-medium text-[#0F1E36]"
-                            >
-                              {t('auth.phoneLabel')}
-                            </label>
-                            <div className="mt-1.5 relative">
-                              <Phone
-                                className="w-4 h-4 text-[#64748B] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
-                                aria-hidden="true"
-                              />
-                              <input
-                                id="reg-phone"
-                                type="tel"
-                                value={regPhone}
-                                onChange={(e) => setRegPhone(e.target.value)}
-                                placeholder="+58 412 555 1234"
-                                className="w-full min-h-[44px] pl-10 pr-3.5 py-2 text-sm text-[#0F1E36] border border-[#CBD5E1] rounded-lg focus:outline-none focus:border-[#2B4C7E]"
-                              />
-                            </div>
-                            {errors.phone && (
-                              <p
-                                role="alert"
-                                className="mt-1 text-xs text-red-700"
-                              >
-                                {errors.phone}
-                              </p>
-                            )}
-                          </div>
-                        </div>
-
                         <div>
                           <label
                             htmlFor="reg-email"
@@ -496,35 +426,6 @@ export default function AuthPageClient({ mode }: AuthPageClientProps) {
                               {errors.email}
                             </p>
                           )}
-                        </div>
-
-                        <div>
-                          <span className="block text-xs font-medium text-[#0F1E36]">
-                            {t('auth.roleQuestion')}
-                          </span>
-                          <div className="mt-1.5 grid grid-cols-3 gap-2">
-                            {(
-                              [
-                                { id: 'conductor', label: t('auth.roleRenter') },
-                                { id: 'anfitrion', label: t('auth.roleHost') },
-                                { id: 'ambos', label: t('auth.roleBoth') },
-                              ] as { id: UserRole; label: string }[]
-                            ).map((opt) => (
-                              <button
-                                key={opt.id}
-                                type="button"
-                                aria-pressed={regRole === opt.id}
-                                onClick={() => setRegRole(opt.id)}
-                                className={`min-h-[40px] px-2.5 py-2 text-xs font-medium rounded-lg border transition-colors ${
-                                  regRole === opt.id
-                                    ? 'bg-[#0F1E36] text-white border-[#0F1E36]'
-                                    : 'bg-white text-[#64748B] border-[#CBD5E1] hover:text-[#0F1E36]'
-                                }`}
-                              >
-                                {opt.label}
-                              </button>
-                            ))}
-                          </div>
                         </div>
 
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -589,7 +490,7 @@ export default function AuthPageClient({ mode }: AuthPageClientProps) {
                         <p className="pt-2 text-center text-xs text-[#64748B]">
                           {t('auth.alreadyAccount')}{' '}
                           <Link
-                            href="/ingresar"
+                            href="/login"
                             className="font-semibold text-[#2B4C7E] hover:text-[#0F1E36] underline underline-offset-4"
                           >
                             {t('auth.loginLink')}

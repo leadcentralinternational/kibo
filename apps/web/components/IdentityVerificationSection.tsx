@@ -68,6 +68,7 @@ interface IdentityVerificationSectionProps {
   dbDocNotes?: Record<string, string | null>;
   dbDocFiles?: Record<string, string>;
   dbDocMetadata?: Record<string, SelfieCaptureMetadata | null>;
+  hidePublishLink?: boolean;
   onDocumentUploaded?: () => void;
   onSubmitDocument: (payload: Omit<IdentityDocumentStep, 'status' | 'updatedAt'>) => void;
   onSubmitSelfie: (payload: Omit<IdentitySelfieStep, 'status' | 'updatedAt'>) => void;
@@ -138,6 +139,7 @@ export default function IdentityVerificationSection({
   dbDocNotes,
   dbDocFiles,
   dbDocMetadata,
+  hidePublishLink = false,
   onDocumentUploaded,
   onSubmitDocument,
   onSubmitSelfie,
@@ -400,21 +402,21 @@ export default function IdentityVerificationSection({
       fileName: docFile,
     });
     if (firstName.trim().length < 2) {
-      errs.firstName = 'Ingresa tus nombres tal como aparecen en tu documento.';
+      errs.firstName = t('kyc.docFirstNameReq');
     }
     if (lastName.trim().length < 2) {
-      errs.lastName = 'Ingresa tus apellidos tal como aparecen en tu documento.';
+      errs.lastName = t('kyc.docLastNameReq');
     }
     if (!birthDate) {
-      errs.birthDate = 'Indica tu fecha de nacimiento.';
+      errs.birthDate = t('kyc.docBirthReq');
     } else {
       const age = calculateAgeFromIsoDate(birthDate);
       if (Number.isNaN(age) || age < 21) {
-        errs.birthDate = 'Debes ser mayor de 21 años para operar en KIBO.';
+        errs.birthDate = t('kyc.docAge21Req');
       }
     }
     if (!docRawFile) {
-      errs.fileName = 'Adjunta el archivo real (imagen o PDF) de tu documento.';
+      errs.fileName = t('kyc.docAttachRealFile');
     }
     if (Object.keys(errs).length > 0) {
       setDocErrors(errs);
@@ -426,7 +428,7 @@ export default function IdentityVerificationSection({
       const supabase = createBrowserSupabaseClient();
       const { data } = await supabase.auth.getUser();
       if (!data.user) {
-        setDocErrors({ fileName: 'Tu sesión expiró. Vuelve a iniciar sesión.' });
+        setDocErrors({ fileName: t('kyc.docSessionExpired') });
         return;
       }
       const composedFullName = `${firstName.trim()} ${lastName.trim()}`.trim();
@@ -717,9 +719,9 @@ export default function IdentityVerificationSection({
               />
             </div>
           </div>
-          {level1Approved && (
+          {level1Approved && !hidePublishLink && (
             <Link
-              href="/publicar"
+              href="/publish"
               className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0086A8] hover:text-[#0F1E36]"
             >
               <Car className="w-3.5 h-3.5" aria-hidden="true" />

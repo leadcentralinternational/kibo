@@ -1,11 +1,11 @@
 'use client';
 
 import { useState, useMemo } from 'react';
+import { useRouter } from 'next/navigation';
 import Navbar from '@/components/Navbar';
 import HeroSearch from '@/components/HeroSearch';
 import VehicleGrid from '@/components/VehicleGrid';
 import Footer from '@/components/Footer';
-import VehicleBookingModal from '@/components/VehicleBookingModal';
 import { useKiboStore } from '@/lib/use-kibo-store';
 import { useTranslation } from '@/lib/LanguageContext';
 import {
@@ -18,9 +18,10 @@ import {
 } from '@/lib/rental-logic';
 
 export default function KiboMarketplace() {
+  const router = useRouter();
   const { t } = useTranslation();
   const defaultDates = useMemo(() => getDefaultTripDates(), []);
-  const { allVehicles, isVehicleAvailable, favoriteIds, toggleFavorite, addBooking } =
+  const { allVehicles, isVehicleAvailable, favoriteIds, toggleFavorite } =
     useKiboStore();
 
   const [query, setQuery] = useState('');
@@ -32,8 +33,6 @@ export default function KiboMarketplace() {
     useState<VehicleCategory>('Todos');
   const [sortBy, setSortBy] = useState<SortOption>('recomendados');
   const [favoritesOnly, setFavoritesOnly] = useState(false);
-
-  const [selectedVehicle, setSelectedVehicle] = useState<Vehicle | null>(null);
 
   const filteredVehicles = useMemo(
     () =>
@@ -121,22 +120,16 @@ export default function KiboMarketplace() {
           onSortChange={setSortBy}
           onToggleFavoritesOnly={() => setFavoritesOnly((prev) => !prev)}
           onToggleFavorite={toggleFavorite}
-          onSelectVehicle={(vehicle) => setSelectedVehicle(vehicle)}
+          onSelectVehicle={(vehicle) =>
+            router.push(
+              `/vehicles/${encodeURIComponent(vehicle.id)}?start=${encodeURIComponent(startDate)}&end=${encodeURIComponent(endDate)}`
+            )
+          }
           onClearFilters={handleClearFilters}
         />
       </main>
 
       <Footer />
-
-      {selectedVehicle && (
-        <VehicleBookingModal
-          vehicle={selectedVehicle}
-          initialStartDate={startDate}
-          initialEndDate={endDate}
-          onClose={() => setSelectedVehicle(null)}
-          onConfirmBooking={addBooking}
-        />
-      )}
     </div>
   );
 }

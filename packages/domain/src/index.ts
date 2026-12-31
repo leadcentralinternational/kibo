@@ -70,7 +70,7 @@ export function resolveVehiclePhotoUrl(
   const rawUrl = (publicUrl ?? '').trim();
   const rawKey = (objectKey ?? '').trim().replace(/^\/+/, '');
 
-  if (rawUrl.startsWith('/api/storage/r2-image/')) {
+  if (rawUrl.startsWith('/api/storage/r2-image/') || rawUrl.startsWith('/images/')) {
     return rawUrl;
   }
   if (
@@ -90,7 +90,7 @@ export function resolveVehiclePhotoUrl(
 
 export type ProtectionPlanId = 'basica' | 'estandar' | 'total';
 
-export type PaymentMethod = 'Tarjeta' | 'Zelle' | 'Binance Pay' | 'Pago Móvil' | 'Stripe';
+export type PaymentMethod = 'PayPal' | 'Zelle' | 'Binance Pay' | 'Pago Móvil' | 'Stripe';
 
 export type SortOption = 'recomendados' | 'precio_asc' | 'precio_desc' | 'rating';
 
@@ -488,3 +488,6 @@ export function isVehicleAvailableWithBuffer(
     return reqStartMs < bEndWithBuffer && reqEndMs > bStart;
   });
 }
+
+export * from './phone';
+export * from './banks';

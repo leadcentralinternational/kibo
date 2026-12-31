@@ -10,6 +10,7 @@ import {
   Wallet,
   Settings,
   ExternalLink,
+  Scale,
   X,
 } from 'lucide-react';
 import type { AdminSectionId } from '@/lib/admin-logic';
@@ -56,6 +57,13 @@ export default function AdminSidebar({
       id: 'reservas',
       label: 'Reservas',
       icon: CalendarRange,
+      group: 'Operación',
+      count: incidentsCount > 0 ? incidentsCount : undefined,
+    },
+    {
+      id: 'apelaciones',
+      label: 'Apelaciones',
+      icon: Scale,
       group: 'Operación',
       count: incidentsCount > 0 ? incidentsCount : undefined,
     },

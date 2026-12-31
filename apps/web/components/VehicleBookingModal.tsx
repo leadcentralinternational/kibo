@@ -23,6 +23,7 @@ import {
   QrCode,
 } from 'lucide-react';
 import { createBrowserSupabaseClient } from '@kibo/db';
+import PhoneInput from '@/components/PhoneInput';
 import { uploadPaymentReceipt } from '@/lib/storage-client';
 import { useAuthStore } from '@/lib/use-auth-store';
 import {
@@ -47,7 +48,7 @@ import {
 } from '@/lib/rental-logic';
 
 const PAYMENT_METHODS: PaymentMethod[] = [
-  'Tarjeta',
+  'PayPal',
   'Stripe',
   'Zelle',
   'Binance Pay',
@@ -667,7 +668,7 @@ export default function VehicleBookingModal({
                 Seguir explorando
               </button>
               <Link
-                href="/mis-viajes"
+                href="/trips"
                 onClick={onClose}
                 className="min-h-[44px] px-5 py-2.5 rounded-lg bg-[#0F1E36] text-white text-sm font-semibold hover:bg-[#2B4C7E] transition-colors inline-flex items-center justify-center"
               >
@@ -704,14 +705,14 @@ export default function VehicleBookingModal({
               {!user ? (
                 <>
                   <Link
-                    href="/ingresar"
+                    href="/login"
                     onClick={onClose}
                     className="min-h-[44px] px-5 py-2.5 rounded-xl bg-[#00B4D8] hover:bg-[#00A2C4] text-[#0F1E36] text-sm font-semibold inline-flex items-center justify-center"
                   >
                     Iniciar sesión
                   </Link>
                   <Link
-                    href="/registro"
+                    href="/register"
                     onClick={onClose}
                     className="min-h-[44px] px-5 py-2.5 rounded-xl border border-[#CBD5E1] text-[#0F1E36] text-sm font-medium hover:bg-[#F8FAFC] inline-flex items-center justify-center"
                   >
@@ -720,7 +721,7 @@ export default function VehicleBookingModal({
                 </>
               ) : (
                 <Link
-                  href={identityStatus === 'approved' ? '/perfil#nivel-2' : '/perfil#nivel-1'}
+                  href={identityStatus === 'approved' ? '/profile/identity#nivel-2' : '/profile/identity#nivel-1'}
                   onClick={onClose}
                   className="min-h-[44px] px-5 py-2.5 rounded-xl bg-[#00B4D8] hover:bg-[#00A2C4] text-[#0F1E36] text-sm font-semibold inline-flex items-center justify-center"
                 >
@@ -1375,14 +1376,14 @@ export default function VehicleBookingModal({
                     >
                       Teléfono / WhatsApp
                     </label>
-                    <input
-                      id="driver-phone"
-                      type="tel"
-                      value={driverPhone}
-                      onChange={(e) => setDriverPhone(e.target.value)}
-                      placeholder="+58 412 555 1234"
-                      className="mt-1 w-full min-h-[42px] px-3 py-2 text-sm text-[#0F1E36] border border-[#CBD5E1] rounded-lg focus:outline-none focus:border-[#2B4C7E]"
-                    />
+                    <div className="mt-1">
+                      <PhoneInput
+                        id="driver-phone"
+                        value={driverPhone}
+                        onChange={setDriverPhone}
+                        minHeightClass="min-h-[42px]"
+                      />
+                    </div>
                     {errors.driverPhone && (
                       <p role="alert" className="mt-1 text-xs text-red-700">
                         {errors.driverPhone}

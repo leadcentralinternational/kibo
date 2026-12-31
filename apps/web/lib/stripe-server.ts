@@ -159,14 +159,14 @@ export async function reconcilePaidStripeSession(session: Stripe.Checkout.Sessio
         type: 'payment_verified',
         title: `Pago confirmado con Stripe · ${bookingRow.booking_code}`,
         body: 'Tu pago con Stripe fue aprobado al instante. Ya puedes coordinar la entrega del vehículo desde Mis viajes.',
-        link_url: '/mis-viajes',
+        link_url: '/trips',
       },
       {
         user_id: bookingRow.host_id,
         type: 'booking_confirmed',
         title: `Reserva pagada y confirmada · ${bookingRow.booking_code}`,
         body: 'El conductor completó el pago con Stripe. Ya tienes el chat habilitado en Mis viajes para coordinar la entrega.',
-        link_url: '/mis-viajes',
+        link_url: '/trips',
       },
     ]);
   }

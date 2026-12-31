@@ -18,7 +18,7 @@ interface AdminSettingsSectionProps {
 }
 
 const ALL_PAYMENT_METHODS: PaymentMethod[] = [
-  'Tarjeta',
+  'PayPal',
   'Stripe',
   'Zelle',
   'Binance Pay',

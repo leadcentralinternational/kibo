@@ -85,7 +85,7 @@ export default function Footer() {
               {POPULAR_CITIES.map((city) => (
                 <li key={city}>
                   <Link
-                    href={`/explorar?ciudad=${encodeURIComponent(city)}`}
+                    href={`/explore?ciudad=${encodeURIComponent(city)}`}
                     className="hover:text-[#05D69E] transition-colors"
                   >
                     {city}
@@ -104,7 +104,7 @@ export default function Footer() {
               {FOOTER_CATEGORY_VALUES.map((cat) => (
                 <li key={cat}>
                   <Link
-                    href={`/explorar?categoria=${encodeURIComponent(cat)}`}
+                    href={`/explore?categoria=${encodeURIComponent(cat)}`}
                     className="hover:text-[#05D69E] transition-colors"
                   >
                     {t(`catalog.categories.${cat}`)}
@@ -122,7 +122,7 @@ export default function Footer() {
             <ul className="mt-3 space-y-2 text-sm text-slate-300">
               <li>
                 <Link
-                  href="/como-funciona"
+                  href="/how-it-works"
                   className="hover:text-[#05D69E] transition-colors"
                 >
                   {t('footer.howItWorks')}
@@ -130,7 +130,7 @@ export default function Footer() {
               </li>
               <li>
                 <Link
-                  href="/anfitriones"
+                  href="/hosts"
                   className="hover:text-[#05D69E] transition-colors"
                 >
                   {t('footer.earnOnKibo')}
@@ -138,7 +138,7 @@ export default function Footer() {
               </li>
               <li>
                 <Link
-                  href="/publicar"
+                  href="/publish"
                   className="hover:text-[#05D69E] transition-colors"
                 >
                   {t('footer.listCar')}
@@ -146,7 +146,7 @@ export default function Footer() {
               </li>
               <li>
                 <Link
-                  href="/mis-viajes"
+                  href="/trips"
                   className="hover:text-[#05D69E] transition-colors"
                 >
                   {t('footer.myTrips')}
@@ -154,7 +154,7 @@ export default function Footer() {
               </li>
               <li>
                 <Link
-                  href="/ingresar"
+                  href="/login"
                   className="hover:text-[#05D69E] transition-colors"
                 >
                   {t('footer.login')}
@@ -162,7 +162,7 @@ export default function Footer() {
               </li>
               <li>
                 <Link
-                  href="/perfil"
+                  href="/profile"
                   className="hover:text-[#05D69E] transition-colors"
                 >
                   {t('footer.profile')}

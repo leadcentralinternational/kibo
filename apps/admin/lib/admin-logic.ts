@@ -12,6 +12,7 @@ export type VerificationStatus = 'pendiente' | 'en_revision' | 'verificado';
 export type AdminSectionId =
   | 'resumen'
   | 'reservas'
+  | 'apelaciones'
   | 'flota'
   | 'verificaciones'
   | 'usuarios'
@@ -82,7 +83,7 @@ export interface AdminVehicle extends Vehicle {
 export interface KycReviewItem {
   id: string;
   entityId?: string;
-  kind: 'identidad' | 'conduccion' | 'vehiculo';
+  kind: 'identidad' | 'conduccion' | 'vehiculo' | 'empresa';
   applicantName: string;
   applicantEmail: string;
   city: string;
@@ -207,7 +208,7 @@ export const DEFAULT_PLATFORM_SETTINGS: PlatformSettings = {
     'Lechería',
     'Valencia',
   ],
-  enabledPayments: ['Tarjeta', 'Zelle', 'Binance Pay', 'Pago Móvil'],
+  enabledPayments: ['PayPal', 'Zelle', 'Binance Pay', 'Pago Móvil'],
 };
 
 export function formatCurrencyUsd(amount: number): string {
@@ -332,7 +333,7 @@ export function computePaymentMethodMetrics(
 ): PaymentMethodMetric[] {
   const methods: PaymentMethod[] = [
     'Zelle',
-    'Tarjeta',
+    'PayPal',
     'Binance Pay',
     'Pago Móvil',
   ];

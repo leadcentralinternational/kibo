@@ -62,7 +62,7 @@ export async function getInitialWebUser(): Promise<UserAccount | null> {
         (authUser.user_metadata?.phone_whatsapp as string | undefined) ||
         '',
       city: clientRow?.city || 'Caracas',
-      role: (clientRow?.user_mode as UserRole | undefined) || 'ambos',
+      role: (clientRow?.user_mode as UserRole | undefined) || 'conductor',
       provider,
       createdAt: authUser.created_at,
     };

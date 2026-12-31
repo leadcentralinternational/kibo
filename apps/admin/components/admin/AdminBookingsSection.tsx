@@ -1,7 +1,8 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import Image from 'next/image';
+import PhoneInput from '@/components/PhoneInput';
 import {
   Search,
   Download,
@@ -10,6 +11,8 @@ import {
   AlertTriangle,
   Play,
   Ban,
+  MessageSquare,
+  Send,
 } from 'lucide-react';
 import {
   buildAdminBookingRecord,
@@ -65,7 +68,7 @@ const STATUS_FILTERS: ('Todas' | AdminBookingStatus)[] = [
 
 const PAYMENT_METHODS: PaymentMethod[] = [
   'Zelle',
-  'Tarjeta',
+  'PayPal',
   'Binance Pay',
   'Pago Móvil',
 ];
@@ -89,6 +92,24 @@ export default function AdminBookingsSection({
   const [incidentDraft, setIncidentDraft] = useState('');
   const [incidentError, setIncidentError] = useState<string | null>(null);
   const [showIncidentBox, setShowIncidentBox] = useState(false);
+
+  const [bookingMessages, setBookingMessages] = useState<
+    Array<{ id: string; sender_id: string; sender_role?: string; body: string; created_at: string }>
+  >([]);
+  const [bookingInspections, setBookingInspections] = useState<
+    Array<{
+      id: string;
+      inspection_type: 'check_in' | 'check_out';
+      odometer_km: number;
+      fuel_level_eighths: number;
+      notes: string | null;
+      photos_json?: Array<{ angle?: string; signedUrl?: string | null }>;
+      confirmed_by_host_at: string | null;
+      confirmed_by_guest_at: string | null;
+    }>
+  >([]);
+  const [chatDraft, setChatDraft] = useState('');
+  const [sendingChat, setSendingChat] = useState(false);
 
   // Manual booking form state
   const defaultDates = useMemo(() => getDefaultTripDates(), []);
@@ -121,9 +142,62 @@ export default function AdminBookingsSection({
   );
 
   const selectedBooking = useMemo(
-    () => bookings.find((b) => b.id === selectedBookingId) ?? null,
+    () =>
+      bookings.find(
+        (b) =>
+          b.id === selectedBookingId ||
+          (selectedBookingId ? b.code.toLowerCase() === selectedBookingId.toLowerCase() : false)
+      ) ?? null,
     [bookings, selectedBookingId]
   );
+
+  const loadBookingDetails = useCallback(async (bookingId: string) => {
+    try {
+      const res = await fetch(`/api/admin/bookings/${encodeURIComponent(bookingId)}/details`);
+      const data = (await res.json()) as {
+        ok?: boolean;
+        messages?: typeof bookingMessages;
+        inspections?: typeof bookingInspections;
+      };
+      if (data.ok) {
+        setBookingMessages(data.messages ?? []);
+        setBookingInspections(data.inspections ?? []);
+      }
+    } catch {
+      // Ignore network errors
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!selectedBooking) {
+      setBookingMessages([]);
+      setBookingInspections([]);
+      return;
+    }
+    void loadBookingDetails(selectedBooking.id);
+  }, [selectedBooking?.id, loadBookingDetails]);
+
+  const handleSendAdminChat = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedBooking || !chatDraft.trim()) return;
+    setSendingChat(true);
+    try {
+      const res = await fetch(
+        `/api/admin/bookings/${encodeURIComponent(selectedBooking.id)}/messages`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ body: chatDraft.trim() }),
+        }
+      );
+      if (res.ok) {
+        setChatDraft('');
+        await loadBookingDetails(selectedBooking.id);
+      }
+    } finally {
+      setSendingChat(false);
+    }
+  };
 
   const chosenVehicle =
     vehicles.find((v) => v.id === formVehicleId) ??
@@ -213,6 +287,8 @@ export default function AdminBookingsSection({
 
   return (
     <div className="space-y-6">
+      {!selectedBooking && !openCreateModal && (
+      <>
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
@@ -411,22 +487,17 @@ export default function AdminBookingsSection({
           </div>
         )}
       </div>
+      </>
+      )}
 
-      {/* Booking Detail Slide-Over Drawer */}
+      {/* Booking Detail Full Screen */}
       {selectedBooking && (
         <div
-          className="fixed inset-0 z-50 flex justify-end"
-          role="dialog"
-          aria-modal="true"
+          className="bg-white rounded-2xl border border-[#E2E8F0] shadow-xs overflow-hidden flex flex-col"
           aria-label={`Detalle de reserva ${selectedBooking.code}`}
         >
-          <div
-            className="fixed inset-0 bg-[#0F1E36]/40 backdrop-blur-[1px]"
-            onClick={() => onSelectBookingId(null)}
-            aria-hidden="true"
-          />
-          <div className="relative z-10 w-full max-w-lg bg-white h-full border-l border-[#E2E8F0] flex flex-col">
-            <div className="px-6 py-4 border-b border-[#E2E8F0] flex items-center justify-between gap-3">
+          <div className="w-full flex flex-col">
+            <div className="px-6 py-4 border-b border-[#E2E8F0] bg-[#F8FAFC] flex items-center justify-between gap-3">
               <div>
                 <p className="font-mono text-xs font-semibold text-[#2B4C7E]">
                   {selectedBooking.code}
@@ -438,10 +509,10 @@ export default function AdminBookingsSection({
               <button
                 type="button"
                 onClick={() => onSelectBookingId(null)}
-                aria-label="Cerrar panel de reserva"
-                className="w-9 h-9 rounded-lg flex items-center justify-center text-[#64748B] hover:bg-[#F8FAFC] hover:text-[#0F1E36]"
+                aria-label="Volver a reservas"
+                className="min-h-[38px] px-3.5 py-2 rounded-lg border border-[#CBD5E1] bg-white hover:bg-[#F1F5F9] text-xs font-semibold text-[#0F1E36] inline-flex items-center gap-1.5"
               >
-                <X className="w-5 h-5" aria-hidden="true" />
+                <span>← Volver a reservas</span>
               </button>
             </div>
 
@@ -579,6 +650,115 @@ export default function AdminBookingsSection({
                 </div>
               </div>
 
+              {/* Deliveries & Inspections */}
+              <div className="pt-4 border-t border-[#E2E8F0] space-y-3">
+                <p className="text-xs font-semibold text-[#0F1E36]">
+                  Entregas e inspecciones ({bookingInspections.length})
+                </p>
+                {bookingInspections.length === 0 ? (
+                  <p className="text-xs text-[#64748B]">
+                    Sin actas de entrega o devolución registradas todavía.
+                  </p>
+                ) : (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    {bookingInspections.map((insp) => (
+                      <div
+                        key={insp.id}
+                        className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-3.5 space-y-2 text-xs"
+                      >
+                        <div className="flex items-center justify-between">
+                          <span className="font-semibold text-[#0F1E36]">
+                            {insp.inspection_type === 'check_in'
+                              ? 'Entrega (Check-in)'
+                              : 'Devolución (Check-out)'}
+                          </span>
+                          <span className="font-mono text-[#64748B]">
+                            {insp.odometer_km} km · {insp.fuel_level_eighths}/8
+                          </span>
+                        </div>
+                        {insp.notes && (
+                          <p className="text-[#475569]">{insp.notes}</p>
+                        )}
+                        <p className="text-[11px] text-[#64748B]">
+                          Anfitrión: {insp.confirmed_by_host_at ? 'Confirmado' : 'Pendiente'} · Conductor:{' '}
+                          {insp.confirmed_by_guest_at ? 'Confirmado' : 'Pendiente'}
+                        </p>
+                        {Array.isArray(insp.photos_json) && insp.photos_json.length > 0 && (
+                          <div className="grid grid-cols-2 gap-2 pt-1">
+                            {insp.photos_json.map((p, idx) =>
+                              p.signedUrl ? (
+                                <a
+                                  key={idx}
+                                  href={p.signedUrl}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                >
+                                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                                  <img
+                                    src={p.signedUrl}
+                                    alt={p.angle || 'Inspección'}
+                                    className="w-full h-24 object-cover rounded-lg border border-[#CBD5E1]"
+                                  />
+                                </a>
+                              ) : null
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {/* Booking Chat (Host, Guest & KIBO) */}
+              <div className="pt-4 border-t border-[#E2E8F0] space-y-3">
+                <div className="flex items-center gap-2 text-xs font-semibold text-[#0F1E36]">
+                  <MessageSquare className="w-4 h-4 text-[#2B4C7E]" aria-hidden="true" />
+                  <span>Chat de la reserva ({bookingMessages.length})</span>
+                </div>
+                <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-3.5 max-h-64 overflow-y-auto space-y-2 text-xs">
+                  {bookingMessages.length === 0 ? (
+                    <p className="text-[#64748B]">No hay mensajes en esta reserva todavía.</p>
+                  ) : (
+                    bookingMessages.map((m) => {
+                      const isAdmin = m.sender_role === 'admin';
+                      return (
+                        <div
+                          key={m.id}
+                          className={`rounded-lg px-3 py-2 ${
+                            isAdmin
+                              ? 'bg-[#0086A8]/12 border border-[#00B4D8]/40 text-[#0F1E36]'
+                              : 'bg-white border border-[#E2E8F0] text-[#0F1E36]'
+                          }`}
+                        >
+                          <p className="text-[10px] font-bold uppercase tracking-wider text-[#64748B] mb-0.5">
+                            {isAdmin ? 'KIBO · Plataforma' : m.sender_id}
+                          </p>
+                          <p>{m.body}</p>
+                        </div>
+                      );
+                    })
+                  )}
+                </div>
+                <form onSubmit={handleSendAdminChat} className="flex items-center gap-2">
+                  <input
+                    type="text"
+                    value={chatDraft}
+                    onChange={(e) => setChatDraft(e.target.value)}
+                    placeholder="Escribir mensaje como KIBO en este chat..."
+                    className="flex-1 min-h-[38px] px-3 py-1.5 text-xs bg-white border border-[#CBD5E1] rounded-lg focus:outline-none focus:border-[#2B4C7E]"
+                  />
+                  <button
+                    type="submit"
+                    disabled={sendingChat}
+                    className="min-h-[38px] px-4 py-1.5 rounded-lg bg-[#0F1E36] hover:bg-[#2B4C7E] text-white text-xs font-semibold inline-flex items-center gap-1.5"
+                  >
+                    <Send className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>Enviar como KIBO</span>
+                  </button>
+                </form>
+              </div>
+
               {/* Incident reporting inline form */}
               {showIncidentBox && (
                 <div className="pt-4 border-t border-[#E2E8F0] space-y-2.5">
@@ -700,22 +880,15 @@ export default function AdminBookingsSection({
         </div>
       )}
 
-      {/* Create Manual Booking Drawer */}
+      {/* Create Manual Booking Full Screen */}
       {openCreateModal && (
         <div
-          className="fixed inset-0 z-50 flex justify-end"
-          role="dialog"
-          aria-modal="true"
+          className="bg-white rounded-2xl border border-[#E2E8F0] shadow-xs overflow-hidden"
           aria-label="Registrar reserva manual"
         >
-          <div
-            className="fixed inset-0 bg-[#0F1E36]/40 backdrop-blur-[1px]"
-            onClick={onCloseCreateModal}
-            aria-hidden="true"
-          />
           <form
             onSubmit={handleSubmitManualBooking}
-            className="relative z-10 w-full max-w-lg bg-white h-full border-l border-[#E2E8F0] flex flex-col"
+            className="w-full flex flex-col"
             noValidate
           >
             <div className="px-6 py-4 border-b border-[#E2E8F0] flex items-center justify-between">
@@ -846,13 +1019,11 @@ export default function AdminBookingsSection({
                   >
                     Teléfono
                   </label>
-                  <input
+                  <PhoneInput
                     id="manual-driver-phone"
-                    type="tel"
                     value={driverPhone}
-                    onChange={(e) => setDriverPhone(e.target.value)}
-                    placeholder="+58 412 555 0190"
-                    className="w-full min-h-[42px] px-3 py-2 rounded-lg border border-[#CBD5E1] text-sm text-[#0F1E36] focus:outline-none focus:border-[#00B4D8]"
+                    onChange={setDriverPhone}
+                    minHeightClass="min-h-[42px]"
                   />
                   {formErrors.driverPhone && (
                     <p className="mt-1 text-xs text-[#B91C1C]">

@@ -6,6 +6,8 @@ export const POPULAR_CITIES: string[] = [
   'Aeropuerto Maiquetía',
   'Lechería',
   'Valencia',
+  'El Tigre',
+  'Maturín',
 ];
 
 export const VEHICLE_CATEGORIES: VehicleCategory[] = [

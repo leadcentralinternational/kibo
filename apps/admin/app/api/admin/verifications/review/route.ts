@@ -3,6 +3,47 @@ import { getDocTypeLabel } from '@kibo/types';
 import { sendKiboNotificationEmail } from '@kibo/db';
 import { requireActiveAdmin } from '@/lib/server-admin-auth';
 
+type AdminClient = Extract<Awaited<ReturnType<typeof requireActiveAdmin>>, { ok: true }>['ctx']['adminClient'];
+
+async function ensureVehicleHostIdentityApproved(
+  adminClient: AdminClient,
+  vehicleId: string
+): Promise<NextResponse | null> {
+  const { data: vehOwnerRow, error: vehOwnerErr } = await adminClient
+    .from('vehicles')
+    .select('host_id')
+    .eq('id', vehicleId)
+    .maybeSingle();
+
+  if (vehOwnerErr) {
+    return NextResponse.json({ ok: false, error: vehOwnerErr.message }, { status: 500 });
+  }
+  if (!vehOwnerRow?.host_id) {
+    return NextResponse.json({ ok: false, error: 'Vehículo no encontrado.' }, { status: 404 });
+  }
+
+  const { data: hostClient, error: hostErr } = await adminClient
+    .from('clients')
+    .select('identity_status')
+    .eq('id', vehOwnerRow.host_id)
+    .maybeSingle();
+
+  if (hostErr) {
+    return NextResponse.json({ ok: false, error: hostErr.message }, { status: 500 });
+  }
+  if (hostClient?.identity_status !== 'approved') {
+    return NextResponse.json(
+      {
+        ok: false,
+        error:
+          'No se puede aprobar o publicar este vehículo hasta que el propietario tenga su Identidad (Nivel 1) aprobada.',
+      },
+      { status: 400 }
+    );
+  }
+  return null;
+}
+
 export async function POST(request: Request) {
   try {
     const auth = await requireActiveAdmin();
@@ -11,7 +52,7 @@ export async function POST(request: Request) {
 
     const body = (await request.json()) as {
       itemId?: string;
-      kind?: 'identidad' | 'conduccion' | 'vehiculo';
+      kind?: 'identidad' | 'conduccion' | 'vehiculo' | 'empresa';
       decision?: 'verificado' | 'rechazado';
       reviewerNote?: string;
       documentId?: string;
@@ -21,7 +62,10 @@ export async function POST(request: Request) {
 
     if (
       !body.itemId ||
-      (body.kind !== 'identidad' && body.kind !== 'conduccion' && body.kind !== 'vehiculo') ||
+      (body.kind !== 'identidad' &&
+        body.kind !== 'conduccion' &&
+        body.kind !== 'vehiculo' &&
+        body.kind !== 'empresa') ||
       (body.decision !== 'verificado' && body.decision !== 'rechazado')
     ) {
       return NextResponse.json({ ok: false, error: 'Datos o parámetros inválidos' }, { status: 400 });
@@ -39,6 +83,55 @@ export async function POST(request: Request) {
 
     const approved = body.decision === 'verificado';
     const now = new Date().toISOString();
+
+    if (body.kind === 'empresa') {
+      const companyId = body.itemId.replace(/^company:/, '');
+      const { data: updatedCo, error: coErr } = await adminClient
+        .from('companies')
+        .update({
+          verification_status: approved ? 'approved' : 'rejected',
+          updated_at: now,
+        })
+        .eq('id', companyId)
+        .select('owner_id, business_name, rif')
+        .maybeSingle();
+
+      if (coErr || !updatedCo) {
+        return NextResponse.json(
+          { ok: false, error: coErr?.message ?? 'Empresa no encontrada' },
+          { status: 500 }
+        );
+      }
+
+      await adminClient.from('notifications').insert({
+        user_id: updatedCo.owner_id,
+        type: approved ? 'company_approved' : 'company_rejected',
+        title: approved
+          ? 'Cuenta jurídica aprobada'
+          : 'Observación en solicitud de empresa',
+        body: approved
+          ? `${updatedCo.business_name} (${updatedCo.rif}) fue aprobada. Tu perfil ahora opera como Cuenta de empresa.`
+          : body.reviewerNote?.trim() || 'Por favor revisa los recaudos de tu empresa.',
+        link_url: '/profile',
+      });
+
+      await sendKiboNotificationEmail(adminClient, {
+        userId: updatedCo.owner_id,
+        subject: approved
+          ? `Cuenta jurídica aprobada: ${updatedCo.business_name}`
+          : 'Observación en tu solicitud de cuenta jurídica',
+        heading: approved
+          ? '¡Tu cuenta jurídica fue aprobada!'
+          : 'Revisión requerida en tu solicitud empresarial',
+        message: approved
+          ? `${updatedCo.business_name} (${updatedCo.rif}) quedó verificada en KIBO.`
+          : body.reviewerNote?.trim() || 'Revisa los documentos de tu empresa en Mi perfil.',
+        ctaLabel: 'Ir a Mi perfil',
+        ctaPath: '/profile',
+      });
+
+      return NextResponse.json({ ok: true });
+    }
 
     if (body.kind === 'identidad' || body.kind === 'conduccion') {
       const clientId = body.itemId.replace(/^driving:/, '');
@@ -152,10 +245,10 @@ export async function POST(request: Request) {
           const notifBody =
             body.reviewerNote ?? 'Por favor vuelve a subir este documento en Mi Perfil.';
           const notifUrl = updatedDoc?.doc_type
-            ? `/perfil?doc=${updatedDoc.doc_type}#doc-${updatedDoc.doc_type}`
+            ? `/profile?doc=${updatedDoc.doc_type}#doc-${updatedDoc.doc_type}`
             : isLevel1
-              ? '/perfil#nivel-1'
-              : '/perfil#nivel-2';
+              ? '/profile/identity#nivel-1'
+              : '/profile/identity#nivel-2';
           await adminClient.from('notifications').insert({
             user_id: clientId,
             type: 'kyc_rejected',
@@ -178,7 +271,7 @@ export async function POST(request: Request) {
           const notifBody = isLevel1
             ? 'Tu identidad fue verificada. Ya puedes publicar tus vehículos en KIBO. Completa Nivel 2 cuando desees alquilar.'
             : 'Tu licencia y certificado médico fueron aprobados. Ya estás habilitado para alquilar vehículos en KIBO.';
-          const notifUrl = isLevel1 ? '/publicar' : '/explorar';
+          const notifUrl = isLevel1 ? '/publish' : '/explore';
           await adminClient.from('notifications').insert({
             user_id: clientId,
             type: 'kyc_approved',
@@ -278,11 +371,11 @@ export async function POST(request: Request) {
         : body.reviewerNote ?? 'Revisa tus documentos en Mi Perfil.';
       const globalPath = approved
         ? isLevel1
-          ? '/publicar'
-          : '/explorar'
+          ? '/publish'
+          : '/explore'
         : isLevel1
-          ? '/perfil#nivel-1'
-          : '/perfil#nivel-2';
+          ? '/profile/identity#nivel-1'
+          : '/profile/identity#nivel-2';
 
       await adminClient.from('notifications').insert({
         user_id: clientId,
@@ -326,7 +419,7 @@ export async function POST(request: Request) {
           type: 'kyv_approved',
           title: `Contraoferta de tarifa: ${vehicleRow.make} ${vehicleRow.model} ($${vehicleRow.daily_rate_usd}/24h)`,
           body: `Administración propuso una tarifa de $${vehicleRow.daily_rate_usd}/24h. Ingresa a Validación de carros para aceptar o contraofertar.`,
-          link_url: '/perfil?tab=carros',
+          link_url: '/profile/vehicles',
         });
       }
 
@@ -375,6 +468,11 @@ export async function POST(request: Request) {
             : 'approved'
           : 'pending_review';
 
+      if (nextVehStatus === 'approved') {
+        const identityBlock = await ensureVehicleHostIdentityApproved(adminClient, body.itemId);
+        if (identityBlock) return identityBlock;
+      }
+
       const vehicleUpdatePayload: Record<string, unknown> = {
         status: nextVehStatus,
         kyv_rejection_reason: hasRejected
@@ -418,11 +516,23 @@ export async function POST(request: Request) {
               : nextVehStatus === 'price_pending_host'
                 ? `Administración propuso una tarifa de $${assignedRate}/24h. Ingresa a Validación de carros para aceptar o contraofertar.`
                 : body.reviewerNote ?? 'Revisa los documentos de tu vehículo.',
-          link_url: '/perfil?tab=carros',
+          link_url: '/profile/vehicles',
         });
       }
 
       return NextResponse.json({ ok: true, status: nextVehStatus });
+    }
+
+    const isCounterOffer = approved && typeof body.dailyRateUsd === 'number' && body.dailyRateUsd > 0;
+    const nextGlobalVehStatus = !approved
+      ? 'rejected'
+      : isCounterOffer
+        ? 'price_pending_host'
+        : 'approved';
+
+    if (nextGlobalVehStatus === 'approved') {
+      const identityBlock = await ensureVehicleHostIdentityApproved(adminClient, body.itemId);
+      if (identityBlock) return identityBlock;
     }
 
     // Revisión global KYV: actualiza solo la última versión de cada doc_type
@@ -453,12 +563,6 @@ export async function POST(request: Request) {
         .in('id', latestVehIds);
     }
 
-    const isCounterOffer = approved && typeof body.dailyRateUsd === 'number' && body.dailyRateUsd > 0;
-    const nextGlobalVehStatus = !approved
-      ? 'rejected'
-      : isCounterOffer
-        ? 'price_pending_host'
-        : 'approved';
     const globalUpdatePayload: Record<string, unknown> = {
       status: nextGlobalVehStatus,
       kyv_rejection_reason: approved ? null : body.reviewerNote ?? 'Documentación rechazada.',
@@ -496,7 +600,7 @@ export async function POST(request: Request) {
             : nextGlobalVehStatus === 'price_pending_host'
               ? `Administración propuso una tarifa de $${assignedRate}/24h. Ingresa a Validación de carros para aceptar o contraofertar.`
               : body.reviewerNote ?? 'Revisa los documentos de tu vehículo.',
-        link_url: '/perfil?tab=carros',
+        link_url: '/profile/vehicles',
       });
     }
 

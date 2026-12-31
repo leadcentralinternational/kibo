@@ -68,6 +68,7 @@ interface IdentityVerificationSectionProps {
   dbDocNotes?: Record<string, string | null>;
   dbDocFiles?: Record<string, string>;
   dbDocMetadata?: Record<string, SelfieCaptureMetadata | null>;
+  hidePublishLink?: boolean;
   onDocumentUploaded?: () => void;
   onSubmitDocument: (payload: Omit<IdentityDocumentStep, 'status' | 'updatedAt'>) => void;
   onSubmitSelfie: (payload: Omit<IdentitySelfieStep, 'status' | 'updatedAt'>) => void;
@@ -138,6 +139,7 @@ export default function IdentityVerificationSection({
   dbDocNotes,
   dbDocFiles,
   dbDocMetadata,
+  hidePublishLink = false,
   onDocumentUploaded,
   onSubmitDocument,
   onSubmitSelfie,
@@ -717,7 +719,7 @@ export default function IdentityVerificationSection({
               />
             </div>
           </div>
-          {level1Approved && (
+          {level1Approved && !hidePublishLink && (
             <Link
               href="/publicar"
               className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0086A8] hover:text-[#0F1E36]"

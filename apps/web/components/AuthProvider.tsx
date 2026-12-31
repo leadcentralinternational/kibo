@@ -195,7 +195,7 @@ export function AuthProvider({
                   phone_whatsapp:
                     (authUser.user_metadata?.phone_whatsapp as string | undefined) ?? null,
                   user_mode:
-                    (authUser.user_metadata?.user_mode as string | undefined) ?? 'ambos',
+                    (authUser.user_metadata?.user_mode as string | undefined) ?? 'conductor',
                 },
                 { onConflict: 'id' }
               )
@@ -232,7 +232,7 @@ export function AuthProvider({
               (authUser.user_metadata?.phone_whatsapp as string | undefined) ||
               '',
             city: clientRow?.city || 'Caracas',
-            role: (clientRow?.user_mode as UserRole | undefined) || 'ambos',
+            role: (clientRow?.user_mode as UserRole | undefined) || 'conductor',
             provider,
             createdAt: authUser.created_at,
           });

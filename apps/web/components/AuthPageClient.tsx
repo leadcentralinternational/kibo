@@ -71,7 +71,7 @@ export default function AuthPageClient({ mode }: AuthPageClientProps) {
   const [fullName, setFullName] = useState('');
   const [regEmail, setRegEmail] = useState('');
   const [regPhone, setRegPhone] = useState('');
-  const [regRole, setRegRole] = useState<UserRole>('ambos');
+  const regRole: UserRole = 'conductor';
   const [regPassword, setRegPassword] = useState('');
   const [regConfirm, setRegConfirm] = useState('');
 
@@ -490,35 +490,6 @@ export default function AuthPageClient({ mode }: AuthPageClientProps) {
                               {errors.email}
                             </p>
                           )}
-                        </div>
-
-                        <div>
-                          <span className="block text-xs font-medium text-[#0F1E36]">
-                            {t('auth.roleQuestion')}
-                          </span>
-                          <div className="mt-1.5 grid grid-cols-3 gap-2">
-                            {(
-                              [
-                                { id: 'conductor', label: t('auth.roleRenter') },
-                                { id: 'anfitrion', label: t('auth.roleHost') },
-                                { id: 'ambos', label: t('auth.roleBoth') },
-                              ] as { id: UserRole; label: string }[]
-                            ).map((opt) => (
-                              <button
-                                key={opt.id}
-                                type="button"
-                                aria-pressed={regRole === opt.id}
-                                onClick={() => setRegRole(opt.id)}
-                                className={`min-h-[40px] px-2.5 py-2 text-xs font-medium rounded-lg border transition-colors ${
-                                  regRole === opt.id
-                                    ? 'bg-[#0F1E36] text-white border-[#0F1E36]'
-                                    : 'bg-white text-[#64748B] border-[#CBD5E1] hover:text-[#0F1E36]'
-                                }`}
-                              >
-                                {opt.label}
-                              </button>
-                            ))}
-                          </div>
                         </div>
 
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

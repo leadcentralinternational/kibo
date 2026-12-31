@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import Link from 'next/link';
 import {
   Phone,
   MessageSquare,
@@ -13,6 +14,8 @@ import {
   ZoomIn,
   Camera,
   Clock,
+  CreditCard,
+  ArrowRight,
 } from 'lucide-react';
 import { createBrowserSupabaseClient } from '@kibo/db';
 import CameraCaptureInput from '@/components/CameraCaptureInput';
@@ -67,6 +70,39 @@ const ANGLE_LABEL_MAP: Record<string, string> = {
   interior: 'Interior y asientos',
   trunk: 'Baúl / maletero',
 };
+const BOOKING_STATUS_LABELS: Record<string, string> = {
+  requested: 'Solicitada',
+  pending_payment: 'Pendiente de pago',
+  payment_under_review: 'Pago en revisión',
+  confirmed: 'Confirmada',
+  in_progress: 'En curso',
+  completed: 'Completada',
+  closed: 'Cerrada',
+  disputed: 'En disputa',
+  cancelled: 'Cancelada',
+  rejected: 'Rechazada',
+  expired: 'Expirada',
+};
+
+const PROCESS_STEPS = [
+  { key: 'requested', label: 'Solicitud' },
+  { key: 'pending_payment', label: 'Pago pendiente' },
+  { key: 'payment_under_review', label: 'En revisión' },
+  { key: 'confirmed', label: 'Confirmada' },
+  { key: 'in_progress', label: 'En curso' },
+  { key: 'completed', label: 'Completada' },
+] as const;
+
+function getProcessStepIndex(status: string): number {
+  if (status === 'requested') return 0;
+  if (status === 'pending_payment') return 1;
+  if (status === 'payment_under_review') return 2;
+  if (status === 'confirmed') return 3;
+  if (status === 'in_progress') return 4;
+  if (status === 'completed' || status === 'closed') return 5;
+  return -1;
+}
+
 
 function InspectionEvidenceCard({
   title,
@@ -603,27 +639,84 @@ export default function TripExecutionPanel({ userId }: { userId: string }) {
                 : 'bg-white text-[#0F1E36] border-[#CBD5E1] hover:bg-[#F8FAFC]'
             }`}
           >
-            {b.booking_code} · {b.host_id === userId ? 'Anfitrión' : 'Conductor'} ({b.status})
+            {b.booking_code} · {b.host_id === userId ? 'Anfitrión' : 'Conductor'} ({BOOKING_STATUS_LABELS[b.status] ?? b.status})
           </button>
         ))}
       </div>
 
+      {activeBooking && getProcessStepIndex(activeBooking.status) >= 0 && (
+        <div className="rounded-xl border border-[#E2E8F0] bg-white p-4">
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-[#64748B] mb-3">
+            Estado del proceso · {activeBooking.booking_code}
+          </p>
+          <div className="grid grid-cols-2 sm:grid-cols-6 gap-2">
+            {PROCESS_STEPS.map((step, idx) => {
+              const currentIdx = getProcessStepIndex(activeBooking.status);
+              const isDone = idx < currentIdx;
+              const isCurrent = idx === currentIdx;
+              return (
+                <div
+                  key={step.key}
+                  className={`rounded-lg border px-2.5 py-2 text-[11px] font-semibold flex items-center gap-1.5 ${
+                    isCurrent
+                      ? 'border-[#00B4D8] bg-[#F0FDFA] text-[#0F1E36]'
+                      : isDone
+                        ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
+                        : 'border-[#E2E8F0] bg-[#F8FAFC] text-[#94A3B8]'
+                  }`}
+                >
+                  <span
+                    className={`w-4 h-4 rounded-full text-[10px] flex items-center justify-center shrink-0 ${
+                      isCurrent
+                        ? 'bg-[#00B4D8] text-[#0F1E36]'
+                        : isDone
+                          ? 'bg-emerald-600 text-white'
+                          : 'bg-[#E2E8F0] text-[#64748B]'
+                    }`}
+                  >
+                    {isDone ? '✓' : idx + 1}
+                  </span>
+                  <span className="truncate">{step.label}</span>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
       {activeBooking && !isPaidAndOpen && (
         <div
-          className={`rounded-xl border p-4 text-xs ${
+          className={`rounded-xl border p-4 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
             ['cancelled', 'rejected', 'expired'].includes(activeBooking.status)
               ? 'border-red-200 bg-red-50 text-red-700'
-              : 'border-amber-200 bg-amber-50 text-amber-800'
+              : 'border-amber-200 bg-amber-50 text-amber-900'
           }`}
         >
-          <strong>Reserva {activeBooking.booking_code}:</strong>{' '}
-          {activeBooking.status === 'cancelled'
-            ? 'Esta reserva fue cancelada.'
-            : activeBooking.status === 'rejected'
-              ? 'Esta reserva fue rechazada.'
-              : activeBooking.status === 'expired'
-                ? 'Esta reserva expiró sin validación de pago.'
-                : 'Pago en validación administrativa (máximo 6 horas hábiles). Al aprobarse se mostrará el contacto y se abrirán el chat y la entrega.'}
+          <div>
+            <strong>Reserva {activeBooking.booking_code}:</strong>{' '}
+            {activeBooking.status === 'pending_payment' || activeBooking.status === 'requested'
+              ? activeBooking.guest_id === userId
+                ? `Tu solicitud está registrada por $${Number(activeBooking.total_payable_usd ?? 0).toFixed(2)} USD y aún no ha sido pagada.`
+                : 'El conductor aún no ha completado el pago de esta solicitud.'
+              : activeBooking.status === 'cancelled'
+                ? 'Esta reserva fue cancelada.'
+                : activeBooking.status === 'rejected'
+                  ? 'Esta reserva fue rechazada.'
+                  : activeBooking.status === 'expired'
+                    ? 'Esta reserva expiró sin validación de pago.'
+                    : 'Pago en validación administrativa (máximo 6 horas hábiles). Al aprobarse se mostrará el contacto y se abrirán el chat y la entrega.'}
+          </div>
+          {(activeBooking.status === 'pending_payment' || activeBooking.status === 'requested') &&
+            activeBooking.guest_id === userId && (
+              <Link
+                href={`/pagar/${encodeURIComponent(activeBooking.id)}`}
+                className="min-h-[38px] px-4 py-2 rounded-lg bg-[#0F1E36] hover:bg-[#2B4C7E] text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
+              >
+                <CreditCard className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Completar pago</span>
+                <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+              </Link>
+            )}
         </div>
       )}
 

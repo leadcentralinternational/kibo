@@ -31,6 +31,7 @@ import Footer from '@/components/Footer';
 import IdentityVerificationSection, {
   type DbClientKycSnapshot,
 } from '@/components/IdentityVerificationSection';
+import TripExecutionPanel from '@/components/TripExecutionPanel';
 import VehicleEditModal, {
   type EditableVehicleRecord,
 } from '@/components/VehicleEditModal';
@@ -46,7 +47,7 @@ import {
   type UserRole,
 } from '@/lib/auth-verification';
 
-type ProfileTab = 'identidad' | 'publicaciones' | 'carros' | 'datos';
+type ProfileTab = 'identidad' | 'reservas' | 'publicaciones' | 'carros' | 'datos';
 
 interface DbKycDoc {
   id: string;
@@ -186,6 +187,7 @@ export default function ProfilePageClient() {
   const [dbDrivingStatus, setDbDrivingStatus] = useState<string>('not_submitted');
   const [dbKycDocs, setDbKycDocs] = useState<DbKycDoc[]>([]);
   const [myVehicles, setMyVehicles] = useState<DbMyVehicle[]>([]);
+  const [myBookingsCount, setMyBookingsCount] = useState(0);
   const [myVehicleDocs, setMyVehicleDocs] = useState<Record<string, DbVehicleDoc[]>>({});
   const [kyvResendFiles, setKyvResendFiles] = useState<Record<string, File | null>>({});
   const [kyvResendBusy, setKyvResendBusy] = useState<string | null>(null);
@@ -254,7 +256,7 @@ export default function ProfilePageClient() {
 
     const loadDbProfileData = async () => {
       await supabase.rpc('sync_expired_kyc_for_client', { p_client_id: user.id });
-      const [profRes, docsRes, vehRes, methodsRes, settingsRes] = await Promise.all([
+      const [profRes, docsRes, vehRes, methodsRes, settingsRes, bookingsCountRes] = await Promise.all([
         supabase
           .from('clients')
           .select(
@@ -284,9 +286,14 @@ export default function ProfilePageClient() {
           .select('value_json')
           .eq('key', 'platform_settings')
           .maybeSingle(),
+        supabase
+          .from('bookings')
+          .select('id', { count: 'exact', head: true })
+          .or(`guest_id.eq.${user.id},host_id.eq.${user.id}`),
       ]);
 
       if (!active) return;
+      setMyBookingsCount(bookingsCountRes.count ?? 0);
       const activeMethods = (methodsRes.data ?? []) as SystemPaymentMethodOption[];
       setSystemPaymentMethods(activeMethods);
 
@@ -857,6 +864,22 @@ export default function ProfilePageClient() {
               </span>
             </button>
 
+            {(myBookingsCount > 0 || hasHostAccess) && (
+              <button
+                type="button"
+                role="tab"
+                aria-selected={effectiveTab === 'reservas'}
+                onClick={() => setActiveTab('reservas')}
+                className={`min-h-[42px] px-4 py-2 rounded-lg text-sm font-medium inline-flex items-center gap-2 transition-colors whitespace-nowrap shrink-0 tabular-nums ${effectiveTab === 'reservas'
+                  ? 'bg-[#0F1E36] text-white'
+                  : 'bg-[#F8FAFC] text-[#64748B] hover:text-[#0F1E36]'
+                  }`}
+              >
+                <Clock className="w-4 h-4" aria-hidden="true" />
+                <span>Mis reservas ({myBookingsCount})</span>
+              </button>
+            )}
+
             {hasHostAccess && (
               <>
                 <button
@@ -887,6 +910,22 @@ export default function ProfilePageClient() {
                   <span>{t('profile.tabCars')} ({myVehicles.length})</span>
                 </button>
               </>
+            )}
+
+            {(myBookingsCount > 0 || hasHostAccess) && (
+              <button
+                type="button"
+                role="tab"
+                aria-selected={effectiveTab === 'reservas'}
+                onClick={() => setActiveTab('reservas')}
+                className={`min-h-[42px] px-4 py-2 rounded-lg text-sm font-medium inline-flex items-center gap-2 transition-colors whitespace-nowrap shrink-0 tabular-nums ${effectiveTab === 'reservas'
+                  ? 'bg-[#0F1E36] text-white'
+                  : 'bg-[#F8FAFC] text-[#64748B] hover:text-[#0F1E36]'
+                  }`}
+              >
+                <Clock className="w-4 h-4" aria-hidden="true" />
+                <span>Mis reservas ({myBookingsCount})</span>
+              </button>
             )}
 
             {hasHostAccess && (
@@ -940,6 +979,10 @@ export default function ProfilePageClient() {
                 onSubmitLicense={submitDriverLicense}
                 onSubmitMedicalCert={submitMedicalCert}
               />
+            )}
+
+            {(myBookingsCount > 0 || hasHostAccess) && effectiveTab === 'reservas' && (
+              <TripExecutionPanel userId={user.id} />
             )}
 
             {hasHostAccess && effectiveTab === 'publicaciones' && (

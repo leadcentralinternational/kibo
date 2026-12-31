@@ -7,6 +7,7 @@ import { useSearchParams } from 'next/navigation';
 import { CheckCircle2, ShieldCheck, ArrowRight, Check, Upload, Lock, ChevronLeft, ChevronRight, X } from 'lucide-react';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
+import PhoneInput from '@/components/PhoneInput';
 import { useNotifications } from '@/components/NotificationsProvider';
 import { createBrowserSupabaseClient } from '@kibo/db';
 import { uploadPrivateKyvDocument, uploadVehiclePhotoToR2 } from '@/lib/storage-client';
@@ -162,6 +163,7 @@ export default function PublishCarPageClient() {
     const localVehicleId = `veh-host-${Date.now()}`;
 
     let finalImageUrl = '';
+    let persistedVehicleId = localVehicleId;
     const uploadedPhotos: { objectKey: string; publicUrl: string }[] = [];
 
     try {
@@ -193,80 +195,90 @@ export default function PublishCarPageClient() {
 
       const supabase = createBrowserSupabaseClient();
       const { data: authData } = await supabase.auth.getUser();
-      if (authData.user) {
-        if (form.hostPhone.trim().length >= 7) {
-          await supabase
-            .from('clients')
-            .update({
-              phone_whatsapp: form.hostPhone.trim(),
-              updated_at: new Date().toISOString(),
-            })
-            .eq('id', authData.user.id);
-        }
-        const bodyTypeMap: Record<HostCategory, string> = {
-          SUV: 'suv',
-          Sedán: 'sedan',
-          '4x4': '4x4',
-          Eléctricos: 'suv',
-          Deportivos: 'sedan',
-        };
-        const { data: insertedVehicle, error: vehErr } = await supabase
-          .from('vehicles')
-          .insert({
-            host_id: authData.user.id,
-            status: 'pending_review',
-            make: form.brand.trim(),
-            model: form.model.trim(),
-            year: yearNum,
-            plate: plate.trim().toUpperCase(),
-            body_type: bodyTypeMap[form.category] ?? 'sedan',
-            transmission: form.transmission === 'Automático' ? 'automatic' : 'manual',
-            fuel_type: form.fuel,
-            seats: seatsNum,
-            city: form.city.trim(),
-            airport_delivery_available: form.airportDelivery,
-            daily_rate_usd: rateNum,
-            security_deposit_usd: Math.max(120, Math.round(rateNum * 2)),
-            description: form.description.trim(),
-            terms_accepted_at: new Date().toISOString(),
+      let activeUserId = authData.user?.id ?? null;
+      if (!activeUserId) {
+        const { data: sessionData } = await supabase.auth.getSession();
+        activeUserId = sessionData.session?.user?.id ?? null;
+      }
+      if (!activeUserId) {
+        throw new Error(
+          'Tu sesión no está activa o expiró. Por favor inicia sesión nuevamente para guardar el vehículo.'
+        );
+      }
+
+      if (form.hostPhone.trim().length >= 7) {
+        await supabase
+          .from('clients')
+          .update({
+            phone_whatsapp: form.hostPhone.trim(),
+            updated_at: new Date().toISOString(),
           })
-          .select('id')
-          .single();
+          .eq('id', activeUserId);
+      }
+      const bodyTypeMap: Record<HostCategory, string> = {
+        SUV: 'suv',
+        Sedán: 'sedan',
+        '4x4': '4x4',
+        Eléctricos: 'suv',
+        Deportivos: 'sedan',
+      };
+      const { data: insertedVehicle, error: vehErr } = await supabase
+        .from('vehicles')
+        .insert({
+          host_id: activeUserId,
+          status: 'pending_review',
+          make: form.brand.trim(),
+          model: form.model.trim(),
+          year: yearNum,
+          plate: plate.trim().toUpperCase(),
+          body_type: bodyTypeMap[form.category] ?? 'sedan',
+          transmission: form.transmission === 'Automático' ? 'automatic' : 'manual',
+          fuel_type: form.fuel,
+          seats: seatsNum,
+          city: form.city.trim(),
+          airport_delivery_available: form.airportDelivery,
+          daily_rate_usd: rateNum,
+          security_deposit_usd: Math.max(120, Math.round(rateNum * 2)),
+          description: form.description.trim(),
+          terms_accepted_at: new Date().toISOString(),
+        })
+        .select('id')
+        .single();
 
-        if (vehErr) {
-          throw new Error(vehErr.message);
-        }
+      if (vehErr || !insertedVehicle?.id) {
+        throw new Error(
+          vehErr?.message || 'No se recibió confirmación del vehículo guardado en base de datos.'
+        );
+      }
+      persistedVehicleId = insertedVehicle.id;
 
-        if (insertedVehicle) {
-          const { error: photoInsErr } = await supabase.from('vehicle_photos').insert(
-            uploadedPhotos.map((p, idx) => ({
-              vehicle_id: insertedVehicle.id,
-              object_key: p.objectKey,
-              public_url: p.publicUrl,
-              is_cover: idx === 0,
-              sort_order: idx,
-            }))
-          );
-          if (photoInsErr) {
-            throw new Error(`No se pudieron guardar las fotos del vehículo: ${photoInsErr.message}`);
-          }
-          if (titleDocFile) {
-            await uploadPrivateKyvDocument({
-              userId: authData.user.id,
-              vehicleId: insertedVehicle.id,
-              docType: 'ownership_title',
-              file: titleDocFile,
-            });
-          }
-          if (rcvDocFile) {
-            await uploadPrivateKyvDocument({
-              userId: authData.user.id,
-              vehicleId: insertedVehicle.id,
-              docType: 'rcv_policy',
-              file: rcvDocFile,
-            });
-          }
-        }
+      const { error: photoInsErr } = await supabase.from('vehicle_photos').insert(
+        uploadedPhotos.map((p, idx) => ({
+          vehicle_id: insertedVehicle.id,
+          object_key: p.objectKey,
+          public_url: p.publicUrl,
+          is_cover: idx === 0,
+          sort_order: idx,
+        }))
+      );
+      if (photoInsErr) {
+        throw new Error(`No se pudieron guardar las fotos del vehículo: ${photoInsErr.message}`);
+      }
+      if (titleDocFile) {
+        await uploadPrivateKyvDocument({
+          userId: activeUserId,
+          vehicleId: insertedVehicle.id,
+          docType: 'ownership_title',
+          file: titleDocFile,
+        });
+      }
+      if (rcvDocFile) {
+        await uploadPrivateKyvDocument({
+          userId: activeUserId,
+          vehicleId: insertedVehicle.id,
+          docType: 'rcv_policy',
+          file: rcvDocFile,
+        });
       }
     } catch (err) {
       setPublishNotice(
@@ -281,7 +293,7 @@ export default function PublishCarPageClient() {
     }
 
     const newVehicle: Vehicle = {
-      id: localVehicleId,
+      id: persistedVehicleId,
       title: `${form.brand.trim()} ${form.model.trim()}`,
       brand: form.brand.trim(),
       model: form.model.trim(),
@@ -922,16 +934,13 @@ export default function PublishCarPageClient() {
                       >
                         Teléfono / WhatsApp de contacto
                       </label>
-                      <input
-                        id="host-phone"
-                        type="tel"
-                        value={form.hostPhone}
-                        onChange={(e) =>
-                          setForm({ ...form, hostPhone: e.target.value })
-                        }
-                        placeholder="Ej. +58 412 555 1234"
-                        className="mt-1.5 w-full min-h-[44px] px-3.5 py-2 text-sm text-[#0F1E36] font-medium bg-white border border-[#CBD5E1] rounded-lg tabular-nums focus:outline-none focus:border-[#2B4C7E]"
-                      />
+                      <div className="mt-1.5">
+                        <PhoneInput
+                          id="host-phone"
+                          value={form.hostPhone}
+                          onChange={(val) => setForm({ ...form, hostPhone: val })}
+                        />
+                      </div>
                       <p className="mt-1 text-[11px] text-[#64748B]">
                         Se comparte únicamente con el conductor al confirmarse el pago de la reserva.
                       </p>

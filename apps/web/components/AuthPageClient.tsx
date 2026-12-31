@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
+import PhoneInput from '@/components/PhoneInput';
 import { useAuthStore } from '@/lib/use-auth-store';
 import { useTranslation } from '@/lib/LanguageContext';
 import {
@@ -445,18 +446,11 @@ export default function AuthPageClient({ mode }: AuthPageClientProps) {
                             >
                               {t('auth.phoneLabel')}
                             </label>
-                            <div className="mt-1.5 relative">
-                              <Phone
-                                className="w-4 h-4 text-[#64748B] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
-                                aria-hidden="true"
-                              />
-                              <input
+                            <div className="mt-1.5">
+                              <PhoneInput
                                 id="reg-phone"
-                                type="tel"
                                 value={regPhone}
-                                onChange={(e) => setRegPhone(e.target.value)}
-                                placeholder="+58 412 555 1234"
-                                className="w-full min-h-[44px] pl-10 pr-3.5 py-2 text-sm text-[#0F1E36] border border-[#CBD5E1] rounded-lg focus:outline-none focus:border-[#2B4C7E]"
+                                onChange={setRegPhone}
                               />
                             </div>
                             {errors.phone && (

@@ -8,6 +8,7 @@ import { createBrowserSupabaseClient } from '@kibo/db';
 import { calculateAgeFromIsoDate, getDocTypeLabel } from '@kibo/types';
 import { resolveVehiclePhotoUrl } from '@/lib/rental-logic';
 import { uploadPrivateKyvDocument } from '@/lib/storage-client';
+import PhoneInput from '@/components/PhoneInput';
 import {
   LogOut,
   ShieldCheck,
@@ -1383,16 +1384,16 @@ export default function ProfilePageClient() {
                     >
                       {t('profile.phoneLabel')}
                     </label>
-                    <input
-                      id="prof-phone"
-                      type="tel"
-                      value={currentPhone}
-                      onChange={(e) => {
-                        setEditPhone(e.target.value);
-                        setSavedNotice(false);
-                      }}
-                      className="mt-1.5 w-full min-h-[44px] px-3.5 py-2 text-sm text-[#0F1E36] border border-[#CBD5E1] rounded-lg focus:outline-none focus:border-[#2B4C7E]"
-                    />
+                    <div className="mt-1.5">
+                      <PhoneInput
+                        id="prof-phone"
+                        value={currentPhone}
+                        onChange={(val) => {
+                          setEditPhone(val);
+                          setSavedNotice(false);
+                        }}
+                      />
+                    </div>
                   </div>
                 </div>
 

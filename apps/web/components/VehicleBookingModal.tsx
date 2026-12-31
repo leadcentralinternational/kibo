@@ -23,6 +23,7 @@ import {
   QrCode,
 } from 'lucide-react';
 import { createBrowserSupabaseClient } from '@kibo/db';
+import PhoneInput from '@/components/PhoneInput';
 import { uploadPaymentReceipt } from '@/lib/storage-client';
 import { useAuthStore } from '@/lib/use-auth-store';
 import {
@@ -1375,14 +1376,14 @@ export default function VehicleBookingModal({
                     >
                       Teléfono / WhatsApp
                     </label>
-                    <input
-                      id="driver-phone"
-                      type="tel"
-                      value={driverPhone}
-                      onChange={(e) => setDriverPhone(e.target.value)}
-                      placeholder="+58 412 555 1234"
-                      className="mt-1 w-full min-h-[42px] px-3 py-2 text-sm text-[#0F1E36] border border-[#CBD5E1] rounded-lg focus:outline-none focus:border-[#2B4C7E]"
-                    />
+                    <div className="mt-1">
+                      <PhoneInput
+                        id="driver-phone"
+                        value={driverPhone}
+                        onChange={setDriverPhone}
+                        minHeightClass="min-h-[42px]"
+                      />
+                    </div>
                     {errors.driverPhone && (
                       <p role="alert" className="mt-1 text-xs text-red-700">
                         {errors.driverPhone}

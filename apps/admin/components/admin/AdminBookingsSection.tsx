@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import Image from 'next/image';
+import PhoneInput from '@/components/PhoneInput';
 import {
   Search,
   Download,
@@ -846,13 +847,11 @@ export default function AdminBookingsSection({
                   >
                     Teléfono
                   </label>
-                  <input
+                  <PhoneInput
                     id="manual-driver-phone"
-                    type="tel"
                     value={driverPhone}
-                    onChange={(e) => setDriverPhone(e.target.value)}
-                    placeholder="+58 412 555 0190"
-                    className="w-full min-h-[42px] px-3 py-2 rounded-lg border border-[#CBD5E1] text-sm text-[#0F1E36] focus:outline-none focus:border-[#00B4D8]"
+                    onChange={setDriverPhone}
+                    minHeightClass="min-h-[42px]"
                   />
                   {formErrors.driverPhone && (
                     <p className="mt-1 text-xs text-[#B91C1C]">

@@ -7,6 +7,7 @@ import { useSearchParams } from 'next/navigation';
 import { CheckCircle2, ShieldCheck, ArrowRight, Check, Upload, Lock, ChevronLeft, ChevronRight, X } from 'lucide-react';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
+import PhoneInput from '@/components/PhoneInput';
 import { useNotifications } from '@/components/NotificationsProvider';
 import { createBrowserSupabaseClient } from '@kibo/db';
 import { uploadPrivateKyvDocument, uploadVehiclePhotoToR2 } from '@/lib/storage-client';
@@ -922,16 +923,13 @@ export default function PublishCarPageClient() {
                       >
                         Teléfono / WhatsApp de contacto
                       </label>
-                      <input
-                        id="host-phone"
-                        type="tel"
-                        value={form.hostPhone}
-                        onChange={(e) =>
-                          setForm({ ...form, hostPhone: e.target.value })
-                        }
-                        placeholder="Ej. +58 412 555 1234"
-                        className="mt-1.5 w-full min-h-[44px] px-3.5 py-2 text-sm text-[#0F1E36] font-medium bg-white border border-[#CBD5E1] rounded-lg tabular-nums focus:outline-none focus:border-[#2B4C7E]"
-                      />
+                      <div className="mt-1.5">
+                        <PhoneInput
+                          id="host-phone"
+                          value={form.hostPhone}
+                          onChange={(val) => setForm({ ...form, hostPhone: val })}
+                        />
+                      </div>
                       <p className="mt-1 text-[11px] text-[#64748B]">
                         Se comparte únicamente con el conductor al confirmarse el pago de la reserva.
                       </p>

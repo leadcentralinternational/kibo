@@ -4,10 +4,15 @@ import ProfilePageClient from '@/components/ProfilePageClient';
 type ProfileSection = 'identidad' | 'reservas' | 'publicaciones' | 'carros' | 'datos';
 
 const SLUG_TO_TAB: Record<string, ProfileSection> = {
+  identity: 'identidad',
   identidad: 'identidad',
+  bookings: 'reservas',
   reservas: 'reservas',
+  listings: 'publicaciones',
   publicaciones: 'publicaciones',
+  vehicles: 'carros',
   carros: 'carros',
+  payments: 'datos',
   pagos: 'datos',
   datos: 'datos',
 };

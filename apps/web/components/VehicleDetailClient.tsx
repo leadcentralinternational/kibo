@@ -107,7 +107,7 @@ export default function VehicleDetailClient({ vehicleId }: VehicleDetailClientPr
 
     if (!user) {
       router.push(
-        `/ingresar?next=${encodeURIComponent(`/vehiculos/${vehicle.id}?start=${startDate}&end=${endDate}`)}`
+        `/login?next=${encodeURIComponent(`/vehicles/${vehicle.id}?start=${startDate}&end=${endDate}`)}`
       );
       return;
     }
@@ -131,7 +131,7 @@ export default function VehicleDetailClient({ vehicleId }: VehicleDetailClientPr
       }
 
       router.push(
-        `/carrito?vehicleId=${encodeURIComponent(vehicle.id)}&start=${encodeURIComponent(startDate)}&end=${encodeURIComponent(endDate)}`
+        `/cart?vehicleId=${encodeURIComponent(vehicle.id)}&start=${encodeURIComponent(startDate)}&end=${encodeURIComponent(endDate)}`
       );
     } catch {
       setRequestError(t('bookingFlow.verifyCheckErr'));
@@ -170,7 +170,7 @@ export default function VehicleDetailClient({ vehicleId }: VehicleDetailClientPr
             {t('bookingFlow.vehicleUnavailableDesc')}
           </p>
           <Link
-            href="/explorar"
+            href="/explore"
             className="mt-6 inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#0F1E36] text-white text-sm font-semibold"
           >
             <ArrowLeft className="w-4 h-4" aria-hidden="true" />
@@ -193,7 +193,7 @@ export default function VehicleDetailClient({ vehicleId }: VehicleDetailClientPr
       <main className="flex-1 py-8 sm:py-12">
         <div className="max-w-[1160px] mx-auto px-4 sm:px-6 space-y-6">
           <Link
-            href="/explorar"
+            href="/explore"
             className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#2B4C7E] hover:text-[#0F1E36]"
           >
             <ArrowLeft className="w-4 h-4" aria-hidden="true" />
@@ -432,7 +432,7 @@ export default function VehicleDetailClient({ vehicleId }: VehicleDetailClientPr
                     </div>
                   </div>
                   <Link
-                    href="/perfil#nivel-1"
+                    href="/profile/identity#nivel-1"
                     className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#0F1E36] hover:bg-[#2B4C7E] text-white text-xs font-semibold"
                   >
                     <span>{t('bookingFlow.completeValidationCta')}</span>

@@ -45,7 +45,7 @@ export default function ComoFuncionaPage() {
                 </p>
                 <div className="mt-6">
                   <Link
-                    href="/explorar"
+                    href="/explore"
                     className="min-h-[44px] px-5 py-2.5 rounded-xl bg-[#00B4D8] hover:bg-[#00A2C4] text-[#0F1E36] text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors"
                   >
                     <span>{t('howItWorks.exploreCars')}</span>

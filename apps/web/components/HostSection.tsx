@@ -35,7 +35,7 @@ export default function HostSection() {
     setDailyRate(PRESET_RATES[nextCategory]);
   };
 
-  const publishHref = `/publicar?categoria=${encodeURIComponent(
+  const publishHref = `/publish?categoria=${encodeURIComponent(
     category
   )}&tarifa=${dailyRate}`;
 

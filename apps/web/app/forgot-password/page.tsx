@@ -33,7 +33,7 @@ function RecoverPasswordContent() {
     setLoading(true);
     try {
       const supabase = createBrowserSupabaseClient();
-      const redirectTo = `${window.location.origin}/auth/callback?next=${encodeURIComponent('/recuperar-clave?mode=update')}`;
+      const redirectTo = `${window.location.origin}/auth/callback?next=${encodeURIComponent('/forgot-password?mode=update')}`;
       const { error: resetErr } = await supabase.auth.resetPasswordForEmail(
         email.trim().toLowerCase(),
         { redirectTo }
@@ -73,7 +73,7 @@ function RecoverPasswordContent() {
       });
       if (updErr) throw updErr;
       setSuccess('Contraseña actualizada correctamente. Redirigiendo...');
-      setTimeout(() => router.push('/perfil'), 1200);
+      setTimeout(() => router.push('/profile'), 1200);
     } catch (err) {
       setError(
         err instanceof Error
@@ -91,7 +91,7 @@ function RecoverPasswordContent() {
       <main className="flex-1 py-12 sm:py-20">
         <div className="max-w-md mx-auto px-4">
           <Link
-            href="/ingresar"
+            href="/login"
             className="inline-flex items-center gap-1.5 text-xs font-medium text-[#64748B] hover:text-[#0F1E36]"
           >
             <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />

@@ -141,14 +141,14 @@ export async function PATCH(
             type: `booking_${body.action}`,
             title: notifTitle,
             body: notifBody,
-            link_url: '/mis-viajes',
+            link_url: '/trips',
           },
           {
             user_id: booking.host_id,
             type: `booking_${body.action}`,
             title: notifTitle,
             body: notifBody,
-            link_url: '/mis-viajes',
+            link_url: '/trips',
           },
         ]);
       }
@@ -192,7 +192,7 @@ export async function PATCH(
           type: 'deposit_refunded',
           title: `Depósito reembolsado (${booking.booking_code})`,
           body: `Tu depósito en garantía por $${depositUsd} USD fue liberado y reembolsado.`,
-          link_url: '/mis-viajes',
+          link_url: '/trips',
         });
       } else if (body.depositStatus === 'Retenido' && depositUsd > 0) {
         const { data: openDispute } = await adminClient
@@ -240,7 +240,7 @@ export async function PATCH(
           body:
             body.note?.trim() ||
             `Tu depósito de $${depositUsd} USD fue retenido por revisión de incidencia.`,
-          link_url: '/mis-viajes',
+          link_url: '/trips',
         });
       }
 

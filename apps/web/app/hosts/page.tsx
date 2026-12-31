@@ -80,7 +80,7 @@ export default function AnfitrionesPage() {
 
               <div className="mt-8 flex flex-wrap items-center gap-4">
                 <Link
-                  href="/publicar"
+                  href="/publish"
                   className="min-h-[48px] px-6 py-3 rounded-xl bg-[#05D69E] hover:bg-[#04BF8D] text-[#0A1628] text-sm font-bold inline-flex items-center gap-2 transition-colors"
                 >
                   <span>{t('hosts.listCar')}</span>
@@ -197,7 +197,7 @@ export default function AnfitrionesPage() {
                 </p>
               </div>
               <Link
-                href="/publicar"
+                href="/publish"
                 className="min-h-[46px] px-6 py-3 rounded-xl bg-[#05D69E] hover:bg-[#04BF8D] text-[#0A1628] text-sm font-bold inline-flex items-center gap-2 transition-colors whitespace-nowrap shrink-0"
               >
                 <span>{t('hosts.listCar')}</span>

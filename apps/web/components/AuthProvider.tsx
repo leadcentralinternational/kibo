@@ -389,7 +389,7 @@ export function AuthProvider({
     []
   );
 
-  const signInWithGoogle = useCallback(async (nextPath = '/perfil') => {
+  const signInWithGoogle = useCallback(async (nextPath = '/profile') => {
     const supabase = createBrowserSupabaseClient();
     const redirectTo =
       typeof window !== 'undefined'

@@ -148,11 +148,11 @@ function getDefaultHostFieldsForMethod(
 }
 
 const TAB_TO_PATH: Record<ProfileTab, string> = {
-  identidad: '/perfil/identidad',
-  reservas: '/perfil/reservas',
-  publicaciones: '/perfil/publicaciones',
-  carros: '/perfil/carros',
-  datos: '/perfil/pagos',
+  identidad: '/profile/identity',
+  reservas: '/profile/bookings',
+  publicaciones: '/profile/listings',
+  carros: '/profile/vehicles',
+  datos: '/profile/payments',
 };
 
 export default function ProfilePageClient({
@@ -245,6 +245,7 @@ export default function ProfilePageClient({
   const [corpAddress, setCorpAddress] = useState('');
   const [corpActaFile, setCorpActaFile] = useState<File | null>(null);
   const [corpRifFile, setCorpRifFile] = useState<File | null>(null);
+  const [corpLegalRep, setCorpLegalRep] = useState(false);
   const [corpError, setCorpError] = useState<string | null>(null);
   const [corpBusy, setCorpBusy] = useState(false);
 
@@ -544,14 +545,14 @@ export default function ProfilePageClient({
             </p>
             <div className="mt-7 flex flex-col sm:flex-row justify-center gap-3">
               <Link
-                href="/ingresar"
+                href="/login"
                 className="min-h-[46px] px-6 py-3 rounded-xl bg-[#00B4D8] hover:bg-[#00A2C4] text-[#0F1E36] text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors"
               >
                 <span>Iniciar sesión</span>
                 <ArrowRight className="w-4 h-4" aria-hidden="true" />
               </Link>
               <Link
-                href="/registro"
+                href="/register"
                 className="min-h-[46px] px-6 py-3 rounded-xl border border-[#CBD5E1] text-[#0F1E36] text-sm font-medium hover:bg-[#F8FAFC] inline-flex items-center justify-center transition-colors"
               >
                 Crear cuenta
@@ -838,7 +839,7 @@ export default function ProfilePageClient({
                 </div>
               </div>
               <Link
-                href="/publicar"
+                href="/publish"
                 className="min-h-[38px] px-4 py-2 rounded-lg bg-[#0F1E36] hover:bg-[#2B4C7E] text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 shrink-0"
               >
                 <span>{t('profile.publishMyCar')}</span>
@@ -891,7 +892,7 @@ export default function ProfilePageClient({
             className="mt-6 flex items-center gap-2 overflow-x-auto pb-2"
           >
             <Link
-              href="/perfil/identidad"
+              href="/profile/identity"
               aria-current={effectiveTab === 'identidad' ? 'page' : undefined}
               className={`min-h-[42px] px-4 py-2 rounded-lg text-sm font-medium inline-flex items-center gap-2 transition-colors whitespace-nowrap shrink-0 tabular-nums ${effectiveTab === 'identidad'
                 ? 'bg-[#0F1E36] text-white'
@@ -907,7 +908,7 @@ export default function ProfilePageClient({
 
             {(myBookingsCount > 0 || hasHostAccess) && (
               <Link
-                href="/perfil/reservas"
+                href="/profile/bookings"
                 aria-current={effectiveTab === 'reservas' ? 'page' : undefined}
                 className={`min-h-[42px] px-4 py-2 rounded-lg text-sm font-medium inline-flex items-center gap-2 transition-colors whitespace-nowrap shrink-0 tabular-nums ${effectiveTab === 'reservas'
                   ? 'bg-[#0F1E36] text-white'
@@ -922,7 +923,7 @@ export default function ProfilePageClient({
             {hasHostAccess && (
               <>
                 <Link
-                  href="/perfil/publicaciones"
+                  href="/profile/listings"
                   aria-current={effectiveTab === 'publicaciones' ? 'page' : undefined}
                   className={`min-h-[42px] px-4 py-2 rounded-lg text-sm font-medium inline-flex items-center gap-2 transition-colors whitespace-nowrap shrink-0 tabular-nums ${effectiveTab === 'publicaciones'
                     ? 'bg-[#0F1E36] text-white'
@@ -934,7 +935,7 @@ export default function ProfilePageClient({
                 </Link>
 
                 <Link
-                  href="/perfil/carros"
+                  href="/profile/vehicles"
                   aria-current={effectiveTab === 'carros' ? 'page' : undefined}
                   className={`min-h-[42px] px-4 py-2 rounded-lg text-sm font-medium inline-flex items-center gap-2 transition-colors whitespace-nowrap shrink-0 tabular-nums ${effectiveTab === 'carros'
                     ? 'bg-[#0F1E36] text-white'
@@ -949,7 +950,7 @@ export default function ProfilePageClient({
 
             {hasHostAccess && (
               <Link
-                href="/perfil/pagos"
+                href="/profile/payments"
                 aria-current={effectiveTab === 'datos' ? 'page' : undefined}
                 className={`min-h-[42px] px-4 py-2 rounded-lg text-sm font-medium inline-flex items-center gap-2 transition-colors whitespace-nowrap shrink-0 ${effectiveTab === 'datos'
                   ? 'bg-[#0F1E36] text-white'
@@ -1017,7 +1018,7 @@ export default function ProfilePageClient({
                             ? t('profile.needsAdjustment')
                             : t('profile.inReview')}
                       </span>
-                    ) : (
+                    ) : dbIdentityStatus === 'approved' ? (
                       <button
                         type="button"
                         onClick={() => setShowCorporateForm((prev) => !prev)}
@@ -1025,8 +1026,18 @@ export default function ProfilePageClient({
                       >
                         {showCorporateForm ? '×' : t('auth.corporateToggle')}
                       </button>
+                    ) : (
+                      <span className="px-3 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-xs font-semibold">
+                        {t('kyc.level1Title')}
+                      </span>
                     )}
                   </div>
+
+                  {!companyRecord && dbIdentityStatus !== 'approved' && (
+                    <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-900">
+                      {t('auth.corporateRequiresLevel1')}
+                    </div>
+                  )}
 
                   {companyRecord ? (
                     <div className="rounded-xl border border-[#CBD5E1] bg-[#F8FAFC] p-4 grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
@@ -1043,7 +1054,7 @@ export default function ProfilePageClient({
                         <p className="font-semibold text-[#0F1E36] mt-0.5">{companyRecord.address}</p>
                       </div>
                     </div>
-                  ) : showCorporateForm ? (
+                  ) : showCorporateForm && dbIdentityStatus === 'approved' ? (
                     <form
                       onSubmit={async (e) => {
                         e.preventDefault();
@@ -1060,12 +1071,17 @@ export default function ProfilePageClient({
                           setCorpError(t('auth.corporateErrorDocs'));
                           return;
                         }
+                        if (!corpLegalRep) {
+                          setCorpError(t('auth.corporateErrorLegalRep'));
+                          return;
+                        }
                         setCorpBusy(true);
                         try {
                           const fd = new FormData();
                           fd.append('businessName', corpName.trim());
                           fd.append('rif', `${corpRifPrefix}-${corpRif.replace(/[^\d]/g, '')}`);
                           fd.append('address', corpAddress.trim());
+                          fd.append('isLegalRepresentative', 'true');
                           fd.append('actaFile', corpActaFile);
                           fd.append('rifFile', corpRifFile);
                           const res = await fetch('/api/companies/register', {
@@ -1196,6 +1212,16 @@ export default function ProfilePageClient({
                         </div>
                       </div>
 
+                      <label className="flex items-start gap-2.5 rounded-xl border border-[#CBD5E1] bg-[#F8FAFC] p-3 text-xs text-[#0F1E36] cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={corpLegalRep}
+                          onChange={(e) => setCorpLegalRep(e.target.checked)}
+                          className="mt-0.5 h-4 w-4 rounded border-[#CBD5E1] text-[#0F1E36] focus:ring-[#2B4C7E]"
+                        />
+                        <span>{t('auth.corporateLegalRepLabel')}</span>
+                      </label>
+
                       {corpError && (
                         <div
                           role="alert"
@@ -1234,7 +1260,7 @@ export default function ProfilePageClient({
                     </p>
                   </div>
                   <Link
-                    href="/publicar"
+                    href="/publish"
                     className="min-h-[40px] px-4 py-2 rounded-lg bg-[#00B4D8] hover:bg-[#00A2C4] text-[#0F1E36] text-xs font-semibold inline-flex items-center gap-1.5"
                   >
                     <span>Publicar vehículo</span>
@@ -1428,7 +1454,7 @@ export default function ProfilePageClient({
                     </p>
                   </div>
                   <Link
-                    href="/publicar"
+                    href="/publish"
                     className="min-h-[40px] px-4 py-2 rounded-lg bg-[#00B4D8] hover:bg-[#00A2C4] text-[#0F1E36] text-xs font-semibold inline-flex items-center gap-1.5"
                   >
                     <span>Publicar vehículo</span>

@@ -112,7 +112,7 @@ export async function POST(request: Request) {
         body: approved
           ? `${updatedCo.business_name} (${updatedCo.rif}) fue aprobada. Tu perfil ahora opera como Cuenta de empresa.`
           : body.reviewerNote?.trim() || 'Por favor revisa los recaudos de tu empresa.',
-        link_url: '/perfil',
+        link_url: '/profile',
       });
 
       await sendKiboNotificationEmail(adminClient, {
@@ -127,7 +127,7 @@ export async function POST(request: Request) {
           ? `${updatedCo.business_name} (${updatedCo.rif}) quedó verificada en KIBO.`
           : body.reviewerNote?.trim() || 'Revisa los documentos de tu empresa en Mi perfil.',
         ctaLabel: 'Ir a Mi perfil',
-        ctaPath: '/perfil',
+        ctaPath: '/profile',
       });
 
       return NextResponse.json({ ok: true });
@@ -245,10 +245,10 @@ export async function POST(request: Request) {
           const notifBody =
             body.reviewerNote ?? 'Por favor vuelve a subir este documento en Mi Perfil.';
           const notifUrl = updatedDoc?.doc_type
-            ? `/perfil?doc=${updatedDoc.doc_type}#doc-${updatedDoc.doc_type}`
+            ? `/profile?doc=${updatedDoc.doc_type}#doc-${updatedDoc.doc_type}`
             : isLevel1
-              ? '/perfil#nivel-1'
-              : '/perfil#nivel-2';
+              ? '/profile/identity#nivel-1'
+              : '/profile/identity#nivel-2';
           await adminClient.from('notifications').insert({
             user_id: clientId,
             type: 'kyc_rejected',
@@ -271,7 +271,7 @@ export async function POST(request: Request) {
           const notifBody = isLevel1
             ? 'Tu identidad fue verificada. Ya puedes publicar tus vehículos en KIBO. Completa Nivel 2 cuando desees alquilar.'
             : 'Tu licencia y certificado médico fueron aprobados. Ya estás habilitado para alquilar vehículos en KIBO.';
-          const notifUrl = isLevel1 ? '/publicar' : '/explorar';
+          const notifUrl = isLevel1 ? '/publish' : '/explore';
           await adminClient.from('notifications').insert({
             user_id: clientId,
             type: 'kyc_approved',
@@ -371,11 +371,11 @@ export async function POST(request: Request) {
         : body.reviewerNote ?? 'Revisa tus documentos en Mi Perfil.';
       const globalPath = approved
         ? isLevel1
-          ? '/publicar'
-          : '/explorar'
+          ? '/publish'
+          : '/explore'
         : isLevel1
-          ? '/perfil#nivel-1'
-          : '/perfil#nivel-2';
+          ? '/profile/identity#nivel-1'
+          : '/profile/identity#nivel-2';
 
       await adminClient.from('notifications').insert({
         user_id: clientId,
@@ -419,7 +419,7 @@ export async function POST(request: Request) {
           type: 'kyv_approved',
           title: `Contraoferta de tarifa: ${vehicleRow.make} ${vehicleRow.model} ($${vehicleRow.daily_rate_usd}/24h)`,
           body: `Administración propuso una tarifa de $${vehicleRow.daily_rate_usd}/24h. Ingresa a Validación de carros para aceptar o contraofertar.`,
-          link_url: '/perfil?tab=carros',
+          link_url: '/profile/vehicles',
         });
       }
 
@@ -516,7 +516,7 @@ export async function POST(request: Request) {
               : nextVehStatus === 'price_pending_host'
                 ? `Administración propuso una tarifa de $${assignedRate}/24h. Ingresa a Validación de carros para aceptar o contraofertar.`
                 : body.reviewerNote ?? 'Revisa los documentos de tu vehículo.',
-          link_url: '/perfil?tab=carros',
+          link_url: '/profile/vehicles',
         });
       }
 
@@ -600,7 +600,7 @@ export async function POST(request: Request) {
             : nextGlobalVehStatus === 'price_pending_host'
               ? `Administración propuso una tarifa de $${assignedRate}/24h. Ingresa a Validación de carros para aceptar o contraofertar.`
               : body.reviewerNote ?? 'Revisa los documentos de tu vehículo.',
-        link_url: '/perfil?tab=carros',
+        link_url: '/profile/vehicles',
       });
     }
 

@@ -369,14 +369,14 @@ export default function PublishCarPageClient() {
             </p>
             <div className="mt-7 flex flex-col sm:flex-row justify-center gap-3">
               <Link
-                href="/ingresar"
+                href="/login"
                 className="min-h-[46px] px-6 py-3 rounded-xl bg-[#00B4D8] hover:bg-[#00A2C4] text-[#0F1E36] text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors"
               >
                 <span>Iniciar sesión</span>
                 <ArrowRight className="w-4 h-4" aria-hidden="true" />
               </Link>
               <Link
-                href="/registro"
+                href="/register"
                 className="min-h-[46px] px-6 py-3 rounded-xl border border-[#CBD5E1] text-[#0F1E36] text-sm font-medium hover:bg-[#F8FAFC] inline-flex items-center justify-center transition-colors"
               >
                 Crear cuenta con Google o correo
@@ -412,7 +412,7 @@ export default function PublishCarPageClient() {
             </p>
             <div className="mt-7 flex justify-center">
               <Link
-                href="/perfil#nivel-1"
+                href="/profile/identity#nivel-1"
                 className="min-h-[46px] px-6 py-3 rounded-xl bg-[#00B4D8] hover:bg-[#00A2C4] text-[#0F1E36] text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors"
               >
                 <span>Completar Nivel 1 en Mi perfil</span>
@@ -472,7 +472,7 @@ export default function PublishCarPageClient() {
 
               <div className="mt-8 flex flex-col sm:flex-row gap-3">
                 <Link
-                  href="/perfil?tab=carros"
+                  href="/profile/vehicles"
                   className="min-h-[46px] px-6 py-3 rounded-xl bg-[#0F1E36] text-white text-sm font-semibold hover:bg-[#2B4C7E] transition-colors inline-flex items-center justify-center gap-2"
                 >
                   <span>Ir a Validación de carros</span>
@@ -1191,7 +1191,7 @@ export default function PublishCarPageClient() {
                         : 'Publicar vehículo ahora'}
                   </button>
                   <Link
-                    href="/anfitriones"
+                    href="/hosts"
                     className="w-full sm:w-auto min-h-[48px] px-5 py-3 rounded-xl border border-[#CBD5E1] text-sm font-medium text-[#0F1E36] hover:bg-[#F8FAFC] transition-colors inline-flex items-center justify-center"
                   >
                     Volver a calculadora

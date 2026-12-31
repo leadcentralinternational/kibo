@@ -58,6 +58,7 @@ export async function POST(request: Request) {
     const businessName = String(formData.get('businessName') ?? '').trim();
     const rif = String(formData.get('rif') ?? '').trim().toUpperCase();
     const address = String(formData.get('address') ?? '').trim();
+    const isLegalRepresentative = formData.get('isLegalRepresentative') === 'true';
     const actaFile = formData.get('actaFile');
     const rifFile = formData.get('rifFile');
 
@@ -74,10 +75,17 @@ export async function POST(request: Request) {
       );
     }
 
+    if (!isLegalRepresentative) {
+      return NextResponse.json(
+        { error: 'Debes confirmar que estás autorizado como representante legal de la empresa.' },
+        { status: 400 }
+      );
+    }
+
     const admin = createAdminServiceClient();
 
     const [{ data: clientRow }, { data: existingCompany }] = await Promise.all([
-      admin.from('clients').select('id').eq('id', ownerId).maybeSingle(),
+      admin.from('clients').select('id, identity_status').eq('id', ownerId).maybeSingle(),
       admin.from('companies').select('id').eq('owner_id', ownerId).maybeSingle(),
     ]);
 
@@ -85,6 +93,13 @@ export async function POST(request: Request) {
       return NextResponse.json(
         { error: 'Perfil de cliente no encontrado.' },
         { status: 404 }
+      );
+    }
+
+    if (clientRow.identity_status !== 'approved') {
+      return NextResponse.json(
+        { error: 'Debes tener tu Identidad (Nivel 1) aprobada antes de registrar una cuenta jurídica.' },
+        { status: 400 }
       );
     }
 
@@ -139,7 +154,7 @@ export async function POST(request: Request) {
       heading: 'Recibimos los documentos de tu empresa',
       message: `Registramos la solicitud para <strong>${businessName}</strong> (RIF: <strong>${rif}</strong>). Nuestro equipo revisará tu Acta Constitutiva y RIF en menos de 24 horas.`,
       ctaLabel: 'Ver mi perfil',
-      ctaPath: '/perfil?tab=datos',
+      ctaPath: '/profile/payments',
     });
 
     return NextResponse.json({ ok: true, company: inserted });

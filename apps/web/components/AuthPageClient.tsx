@@ -38,7 +38,7 @@ export default function AuthPageClient({ mode }: AuthPageClientProps) {
   const safeNext =
     nextRaw && nextRaw.startsWith('/') && !nextRaw.startsWith('//') && !nextRaw.includes('\\')
       ? nextRaw
-      : '/perfil';
+      : '/profile';
   const { user, signInWithEmail, signUpWithEmail, signInWithGoogle } =
     useAuthStore();
 
@@ -108,7 +108,7 @@ export default function AuthPageClient({ mode }: AuthPageClientProps) {
     setIsSubmitting(true);
     try {
       await signInWithEmail({ email: loginEmail, password: loginPassword });
-      router.push('/perfil');
+      router.push('/profile');
     } catch (err) {
       setAuthErrorMessage(
         err instanceof Error ? err.message : 'Correo o contraseña inválidos.'
@@ -141,7 +141,7 @@ export default function AuthPageClient({ mode }: AuthPageClientProps) {
       });
 
       if (data.session) {
-        router.push('/perfil');
+        router.push('/profile');
       } else {
         setAuthStatusMessage(t('auth.accountCreated'));
       }
@@ -183,7 +183,7 @@ export default function AuthPageClient({ mode }: AuthPageClientProps) {
                     </p>
                   </div>
                   <Link
-                    href="/perfil"
+                    href="/profile"
                     className="min-h-[40px] px-4 py-2 rounded-lg bg-[#0F1E36] text-white text-xs font-semibold hover:bg-[#2B4C7E] transition-colors whitespace-nowrap shrink-0 inline-flex items-center gap-1.5"
                   >
                     <span>{t('auth.goProfile')}</span>
@@ -242,7 +242,7 @@ export default function AuthPageClient({ mode }: AuthPageClientProps) {
                 <div className="flex items-center justify-between gap-4 pb-5 border-b border-[#E2E8F0]">
                   <div className="flex items-center gap-6 text-sm font-semibold">
                     <Link
-                      href="/ingresar"
+                      href="/login"
                       aria-current={mode === 'login' ? 'page' : undefined}
                       className={`pb-2 -mb-[21px] border-b-2 transition-colors ${
                         mode === 'login'
@@ -253,7 +253,7 @@ export default function AuthPageClient({ mode }: AuthPageClientProps) {
                       {t('auth.tabLogin')}
                     </Link>
                     <Link
-                      href="/registro"
+                      href="/register"
                       aria-current={mode === 'register' ? 'page' : undefined}
                       className={`pb-2 -mb-[21px] border-b-2 transition-colors ${
                         mode === 'register'
@@ -350,7 +350,7 @@ export default function AuthPageClient({ mode }: AuthPageClientProps) {
                               {t('auth.passwordLabel')}
                             </label>
                             <Link
-                              href="/recuperar-clave"
+                              href="/forgot-password"
                               className="text-xs font-medium text-[#2B4C7E] hover:underline"
                             >
                               {t('auth.forgotPassword')}
@@ -387,7 +387,7 @@ export default function AuthPageClient({ mode }: AuthPageClientProps) {
                         <p className="pt-2 text-center text-xs text-[#64748B]">
                           {t('auth.firstTime')}{' '}
                           <Link
-                            href="/registro"
+                            href="/register"
                             className="font-semibold text-[#2B4C7E] hover:text-[#0F1E36] underline underline-offset-4"
                           >
                             {t('auth.createAccountLink')}
@@ -490,7 +490,7 @@ export default function AuthPageClient({ mode }: AuthPageClientProps) {
                         <p className="pt-2 text-center text-xs text-[#64748B]">
                           {t('auth.alreadyAccount')}{' '}
                           <Link
-                            href="/ingresar"
+                            href="/login"
                             className="font-semibold text-[#2B4C7E] hover:text-[#0F1E36] underline underline-offset-4"
                           >
                             {t('auth.loginLink')}

@@ -7,16 +7,16 @@ export async function GET(request: Request) {
   const code = searchParams.get('code');
   const oauthError = searchParams.get('error');
   const oauthDescription = searchParams.get('error_description');
-  const next = searchParams.get('next') ?? '/perfil';
+  const next = searchParams.get('next') ?? '/profile';
   const safeNext =
     next.startsWith('/') && !next.startsWith('//') && !next.includes('\\')
       ? next
-      : '/perfil';
+      : '/profile';
 
   if (oauthError) {
     const params = new URLSearchParams({ error: oauthError });
     if (oauthDescription) params.set('detail', oauthDescription);
-    return NextResponse.redirect(`${origin}/ingresar?${params.toString()}`);
+    return NextResponse.redirect(`${origin}/login?${params.toString()}`);
   }
 
   let exchangeErrorMsg: string | null = null;
@@ -74,5 +74,5 @@ export async function GET(request: Request) {
   const errParams = new URLSearchParams({ error: 'auth_callback_failed' });
   if (exchangeErrorMsg) errParams.set('detail', exchangeErrorMsg);
   else if (!code) errParams.set('detail', 'missing_code');
-  return NextResponse.redirect(`${origin}/ingresar?${errParams.toString()}`);
+  return NextResponse.redirect(`${origin}/login?${errParams.toString()}`);
 }

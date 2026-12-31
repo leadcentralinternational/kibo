@@ -721,7 +721,7 @@ export default function IdentityVerificationSection({
           </div>
           {level1Approved && !hidePublishLink && (
             <Link
-              href="/publicar"
+              href="/publish"
               className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0086A8] hover:text-[#0F1E36]"
             >
               <Car className="w-3.5 h-3.5" aria-hidden="true" />

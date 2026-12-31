@@ -122,7 +122,7 @@ export default function KiboMarketplace() {
           onToggleFavorite={toggleFavorite}
           onSelectVehicle={(vehicle) =>
             router.push(
-              `/vehiculos/${encodeURIComponent(vehicle.id)}?start=${encodeURIComponent(startDate)}&end=${encodeURIComponent(endDate)}`
+              `/vehicles/${encodeURIComponent(vehicle.id)}?start=${encodeURIComponent(startDate)}&end=${encodeURIComponent(endDate)}`
             )
           }
           onClearFilters={handleClearFilters}

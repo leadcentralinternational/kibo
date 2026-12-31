@@ -225,7 +225,7 @@ export async function POST(request: Request) {
         ui_mode: 'embedded_page' as unknown as 'embedded',
         mode: 'payment',
         customer_email: user.email ?? undefined,
-        return_url: `${origin}/pagos/stripe/retorno?session_id={CHECKOUT_SESSION_ID}`,
+        return_url: `${origin}/payments/stripe/return?session_id={CHECKOUT_SESSION_ID}`,
         line_items: lineItems.map((item) => ({
           quantity: item.quantity,
           price_data: {

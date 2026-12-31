@@ -48,7 +48,7 @@ import {
 } from '@/lib/rental-logic';
 
 const PAYMENT_METHODS: PaymentMethod[] = [
-  'Tarjeta',
+  'PayPal',
   'Stripe',
   'Zelle',
   'Binance Pay',

@@ -66,7 +66,7 @@ const STATUS_FILTERS: ('Todas' | AdminBookingStatus)[] = [
 
 const PAYMENT_METHODS: PaymentMethod[] = [
   'Zelle',
-  'Tarjeta',
+  'PayPal',
   'Binance Pay',
   'Pago Móvil',
 ];

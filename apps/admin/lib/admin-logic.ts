@@ -207,7 +207,7 @@ export const DEFAULT_PLATFORM_SETTINGS: PlatformSettings = {
     'Lechería',
     'Valencia',
   ],
-  enabledPayments: ['Tarjeta', 'Zelle', 'Binance Pay', 'Pago Móvil'],
+  enabledPayments: ['PayPal', 'Zelle', 'Binance Pay', 'Pago Móvil'],
 };
 
 export function formatCurrencyUsd(amount: number): string {
@@ -332,7 +332,7 @@ export function computePaymentMethodMetrics(
 ): PaymentMethodMetric[] {
   const methods: PaymentMethod[] = [
     'Zelle',
-    'Tarjeta',
+    'PayPal',
     'Binance Pay',
     'Pago Móvil',
   ];

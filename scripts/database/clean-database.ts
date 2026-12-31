@@ -618,6 +618,9 @@ function buildTargetedUserCleanupSql(plan: ExecutionPlan, userId: string): strin
       case 'vehicles':
         statements.push(`DELETE FROM public.vehicles WHERE host_id = ${uid};`);
         break;
+      case 'companies':
+        statements.push(`DELETE FROM public.companies WHERE owner_id = ${uid};`);
+        break;
       case 'kyc_documents':
         statements.push(`DELETE FROM public.kyc_documents WHERE user_id = ${uid};`);
         break;

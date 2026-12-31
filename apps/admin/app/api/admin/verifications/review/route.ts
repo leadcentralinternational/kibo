@@ -3,6 +3,47 @@ import { getDocTypeLabel } from '@kibo/types';
 import { sendKiboNotificationEmail } from '@kibo/db';
 import { requireActiveAdmin } from '@/lib/server-admin-auth';
 
+type AdminClient = Extract<Awaited<ReturnType<typeof requireActiveAdmin>>, { ok: true }>['ctx']['adminClient'];
+
+async function ensureVehicleHostIdentityApproved(
+  adminClient: AdminClient,
+  vehicleId: string
+): Promise<NextResponse | null> {
+  const { data: vehOwnerRow, error: vehOwnerErr } = await adminClient
+    .from('vehicles')
+    .select('host_id')
+    .eq('id', vehicleId)
+    .maybeSingle();
+
+  if (vehOwnerErr) {
+    return NextResponse.json({ ok: false, error: vehOwnerErr.message }, { status: 500 });
+  }
+  if (!vehOwnerRow?.host_id) {
+    return NextResponse.json({ ok: false, error: 'Vehículo no encontrado.' }, { status: 404 });
+  }
+
+  const { data: hostClient, error: hostErr } = await adminClient
+    .from('clients')
+    .select('identity_status')
+    .eq('id', vehOwnerRow.host_id)
+    .maybeSingle();
+
+  if (hostErr) {
+    return NextResponse.json({ ok: false, error: hostErr.message }, { status: 500 });
+  }
+  if (hostClient?.identity_status !== 'approved') {
+    return NextResponse.json(
+      {
+        ok: false,
+        error:
+          'No se puede aprobar o publicar este vehículo hasta que el propietario tenga su Identidad (Nivel 1) aprobada.',
+      },
+      { status: 400 }
+    );
+  }
+  return null;
+}
+
 export async function POST(request: Request) {
   try {
     const auth = await requireActiveAdmin();
@@ -427,6 +468,11 @@ export async function POST(request: Request) {
             : 'approved'
           : 'pending_review';
 
+      if (nextVehStatus === 'approved') {
+        const identityBlock = await ensureVehicleHostIdentityApproved(adminClient, body.itemId);
+        if (identityBlock) return identityBlock;
+      }
+
       const vehicleUpdatePayload: Record<string, unknown> = {
         status: nextVehStatus,
         kyv_rejection_reason: hasRejected
@@ -477,6 +523,18 @@ export async function POST(request: Request) {
       return NextResponse.json({ ok: true, status: nextVehStatus });
     }
 
+    const isCounterOffer = approved && typeof body.dailyRateUsd === 'number' && body.dailyRateUsd > 0;
+    const nextGlobalVehStatus = !approved
+      ? 'rejected'
+      : isCounterOffer
+        ? 'price_pending_host'
+        : 'approved';
+
+    if (nextGlobalVehStatus === 'approved') {
+      const identityBlock = await ensureVehicleHostIdentityApproved(adminClient, body.itemId);
+      if (identityBlock) return identityBlock;
+    }
+
     // Revisión global KYV: actualiza solo la última versión de cada doc_type
     const { data: latestVehDocs } = await adminClient
       .from('vehicle_documents')
@@ -505,12 +563,6 @@ export async function POST(request: Request) {
         .in('id', latestVehIds);
     }
 
-    const isCounterOffer = approved && typeof body.dailyRateUsd === 'number' && body.dailyRateUsd > 0;
-    const nextGlobalVehStatus = !approved
-      ? 'rejected'
-      : isCounterOffer
-        ? 'price_pending_host'
-        : 'approved';
     const globalUpdatePayload: Record<string, unknown> = {
       status: nextGlobalVehStatus,
       kyv_rejection_reason: approved ? null : body.reviewerNote ?? 'Documentación rechazada.',

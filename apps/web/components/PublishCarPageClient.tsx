@@ -389,7 +389,7 @@ export default function PublishCarPageClient() {
     );
   }
 
-  if (identityStatus !== null && identityStatus !== 'approved') {
+  if (identityStatus !== null && identityStatus !== 'approved' && identityStatus !== 'pending_review') {
     return (
       <div className="min-h-screen flex flex-col bg-white text-[#0F1E36]">
         <Navbar />

@@ -22,10 +22,12 @@ import { createBrowserSupabaseClient } from '@kibo/db';
 import { getLocalTodayIso } from '@kibo/types';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
+import AirlineDateRangePicker from '@/components/AirlineDateRangePicker';
 import { useAuthStore } from '@/lib/use-auth-store';
 import { useKiboStore } from '@/lib/use-kibo-store';
 import { useTranslation } from '@/lib/LanguageContext';
 import { fetchApprovedVehicleById } from '@/lib/vehicle-loader';
+import { doesRangeOverlapBlocked, type DateRange } from '@/lib/availability';
 import {
   calculateTripDays,
   calculateTripPricing,
@@ -61,6 +63,42 @@ export default function VehicleDetailClient({ vehicleId }: VehicleDetailClientPr
   const [requestError, setRequestError] = useState<string | null>(null);
   const [needsValidationNotice, setNeedsValidationNotice] = useState(false);
   const [checkingEligibility, setCheckingEligibility] = useState(false);
+  const [blockedRanges, setBlockedRanges] = useState<DateRange[]>([]);
+
+  useEffect(() => {
+    let active = true;
+    fetch(`/api/vehicles/${encodeURIComponent(vehicleId)}/availability`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data: { ok?: boolean; blockedRanges?: DateRange[] } | null) => {
+        if (!active || !data?.ok || !Array.isArray(data.blockedRanges)) return;
+        setBlockedRanges(data.blockedRanges);
+        setStartDate((currStart) => {
+          setEndDate((currEnd) => {
+            if (
+              currStart &&
+              currEnd &&
+              doesRangeOverlapBlocked(currStart, currEnd, data.blockedRanges!)
+            ) {
+              return '';
+            }
+            return currEnd;
+          });
+          if (
+            currStart &&
+            data.blockedRanges!.some((r) => currStart >= r.start && currStart < r.end)
+          ) {
+            return '';
+          }
+          return currStart;
+        });
+      })
+      .catch(() => {
+        // Ignore availability fetch failure
+      });
+    return () => {
+      active = false;
+    };
+  }, [vehicleId]);
 
   useEffect(() => {
     if (storeMatch) {
@@ -102,6 +140,11 @@ export default function VehicleDetailClient({ vehicleId }: VehicleDetailClientPr
 
     if (days <= 0) {
       setRequestError(t('bookingFlow.invalidDatesErr'));
+      return;
+    }
+
+    if (doesRangeOverlapBlocked(startDate, endDate, blockedRanges)) {
+      setRequestError('El vehículo no está disponible en las fechas seleccionadas.');
       return;
     }
 
@@ -332,52 +375,19 @@ export default function VehicleDetailClient({ vehicleId }: VehicleDetailClientPr
                 </span>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label htmlFor="veh-start" className="block text-xs font-medium text-[#0F1E36]">
-                    {t('bookingFlow.tripStart')}
-                  </label>
-                  <div className="mt-1 relative">
-                    <Calendar
-                      className="w-3.5 h-3.5 text-[#64748B] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
-                      aria-hidden="true"
-                    />
-                    <input
-                      id="veh-start"
-                      type="date"
-                      min={todayIso}
-                      value={startDate}
-                      onChange={(e) => {
-                        setStartDate(e.target.value);
-                        setRequestError(null);
-                      }}
-                      className="w-full min-h-[42px] pl-8 pr-2.5 py-2 text-xs text-[#0F1E36] bg-white border border-[#CBD5E1] rounded-lg focus:outline-none focus:border-[#2B4C7E]"
-                    />
-                  </div>
-                </div>
-                <div>
-                  <label htmlFor="veh-end" className="block text-xs font-medium text-[#0F1E36]">
-                    {t('bookingFlow.tripEnd')}
-                  </label>
-                  <div className="mt-1 relative">
-                    <Calendar
-                      className="w-3.5 h-3.5 text-[#64748B] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
-                      aria-hidden="true"
-                    />
-                    <input
-                      id="veh-end"
-                      type="date"
-                      min={startDate || todayIso}
-                      value={endDate}
-                      onChange={(e) => {
-                        setEndDate(e.target.value);
-                        setRequestError(null);
-                      }}
-                      className="w-full min-h-[42px] pl-8 pr-2.5 py-2 text-xs text-[#0F1E36] bg-white border border-[#CBD5E1] rounded-lg focus:outline-none focus:border-[#2B4C7E]"
-                    />
-                  </div>
-                </div>
-              </div>
+              <AirlineDateRangePicker
+                minDate={todayIso}
+                startDate={startDate}
+                endDate={endDate}
+                blockedRanges={blockedRanges}
+                startLabel={t('bookingFlow.tripStart')}
+                endLabel={t('bookingFlow.tripEnd')}
+                onChange={({ startDate: nextStart, endDate: nextEnd }) => {
+                  setStartDate(nextStart);
+                  setEndDate(nextEnd);
+                  setRequestError(null);
+                }}
+              />
 
               {days > 0 && (
                 <div className="rounded-xl border border-[#E2E8F0] bg-white p-4 space-y-2 text-xs">

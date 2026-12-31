@@ -1,12 +1,11 @@
 'use client';
 
 import { useState, useMemo, useEffect } from 'react';
-import { useSearchParams } from 'next/navigation';
+import { useSearchParams, useRouter } from 'next/navigation';
 import { Search, MapPin, Calendar, X } from 'lucide-react';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
 import VehicleGrid from '@/components/VehicleGrid';
-import VehicleBookingModal from '@/components/VehicleBookingModal';
 import { useKiboStore } from '@/lib/use-kibo-store';
 import { VEHICLE_CATEGORIES } from '@/lib/catalog';
 import { useTranslation } from '@/lib/LanguageContext';
@@ -39,9 +38,9 @@ export default function ExplorePageClient() {
   const [dateError, setDateError] = useState<string | null>(null);
   const [selectedCategory, setSelectedCategory] =
     useState<VehicleCategory>(initialCategory);
+  const router = useRouter();
   const [sortBy, setSortBy] = useState<SortOption>('recomendados');
   const [favoritesOnly, setFavoritesOnly] = useState(false);
-  const [selectedVehicle, setSelectedVehicle] = useState<Vehicle | null>(null);
 
   useEffect(() => {
     setQuery(initialCity);
@@ -215,22 +214,16 @@ export default function ExplorePageClient() {
           onSortChange={setSortBy}
           onToggleFavoritesOnly={() => setFavoritesOnly((prev) => !prev)}
           onToggleFavorite={toggleFavorite}
-          onSelectVehicle={(vehicle) => setSelectedVehicle(vehicle)}
+          onSelectVehicle={(vehicle) =>
+            router.push(
+              `/vehiculos/${encodeURIComponent(vehicle.id)}?start=${encodeURIComponent(startDate)}&end=${encodeURIComponent(endDate)}`
+            )
+          }
           onClearFilters={handleClearFilters}
         />
       </main>
 
       <Footer />
-
-      {selectedVehicle && (
-        <VehicleBookingModal
-          vehicle={selectedVehicle}
-          initialStartDate={startDate}
-          initialEndDate={endDate}
-          onClose={() => setSelectedVehicle(null)}
-          onConfirmBooking={addBooking}
-        />
-      )}
     </div>
   );
 }

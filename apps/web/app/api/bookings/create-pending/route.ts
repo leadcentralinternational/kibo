@@ -2,6 +2,12 @@ import { NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 import { createAdminServiceClient, createServerSupabaseClient } from '@kibo/db';
 import { calculateTripDays, calculateTripPricing, calculatePublicVehicleRate } from '@kibo/domain';
+import {
+  BLOCKING_BOOKING_STATUSES,
+  doesRangeOverlapBlocked,
+  parsePgDateRange,
+  type DateRange,
+} from '@/lib/availability';
 
 export async function POST(request: Request) {
   try {
@@ -90,6 +96,24 @@ export async function POST(request: Request) {
       return NextResponse.json(
         { ok: false, error: 'No puedes solicitar tu propio vehículo.' },
         { status: 400 }
+      );
+    }
+
+    const { data: existingBookings } = await adminClient
+      .from('bookings')
+      .select('trip_range')
+      .eq('vehicle_id', vehicle.id)
+      .in('status', [...BLOCKING_BOOKING_STATUSES]);
+
+    const blockedRanges: DateRange[] = [];
+    for (const row of existingBookings ?? []) {
+      const parsed = parsePgDateRange(row.trip_range as string | null);
+      if (parsed) blockedRanges.push(parsed);
+    }
+    if (doesRangeOverlapBlocked(startDate, endDate, blockedRanges)) {
+      return NextResponse.json(
+        { ok: false, error: 'El vehículo no está disponible en las fechas seleccionadas.' },
+        { status: 409 }
       );
     }
 

@@ -2055,16 +2055,16 @@ export default function ProfilePageClient({
                 </div>
                 <div>
                   <h2 id="host-activate-title" className="font-display text-lg font-bold text-[#0F1E36]">
-                    Activar publicación de vehículos
+                    {t('profile.hostActivateTitle')}
                   </h2>
                   <p className="text-xs text-[#64748B]">
-                    Modo Conductor y Anfitrión en KIBO
+                    {t('profile.hostActivateSubtitle')}
                   </p>
                 </div>
               </div>
               <button
                 type="button"
-                aria-label="Cerrar"
+                aria-label={t('profile.hostActivateCancel')}
                 onClick={() => setShowHostModal(false)}
                 className="p-1.5 rounded-lg text-[#64748B] hover:text-[#0F1E36] hover:bg-[#F8FAFC]"
               >
@@ -2073,7 +2073,7 @@ export default function ProfilePageClient({
             </div>
 
             <p className="text-sm text-[#334155] leading-relaxed">
-              ¿Deseas habilitar la publicación de vehículos en tu cuenta? Al aceptarlo, tu perfil pasará a ser <strong>Conductor y anfitrión</strong> y se activarán tus secciones de publicaciones, vehículos y cobros.
+              {t('profile.hostActivateDesc')}
             </p>
 
             <label className="flex items-start gap-2.5 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-3.5 text-xs text-[#0F1E36] cursor-pointer">
@@ -2087,13 +2087,13 @@ export default function ProfilePageClient({
                 className="mt-0.5 h-4 w-4 rounded border-[#CBD5E1] text-[#0F1E36] focus:ring-[#00B4D8]"
               />
               <span>
-                Acepto los{' '}
+                {t('profile.hostActivateTermsPrefix')}{' '}
                 <Link
-                  href="/terminos"
+                  href="/terms"
                   target="_blank"
                   className="font-semibold text-[#0086A8] underline underline-offset-2"
                 >
-                  Términos y Condiciones para anfitriones de KIBO
+                  {t('profile.hostActivateTermsLink')}
                 </Link>
                 .
               </span>
@@ -2111,14 +2111,14 @@ export default function ProfilePageClient({
                 onClick={() => setShowHostModal(false)}
                 className="min-h-[42px] px-4 py-2 rounded-xl border border-[#CBD5E1] text-xs font-semibold text-[#475569] hover:text-[#0F1E36]"
               >
-                Cancelar
+                {t('profile.hostActivateCancel')}
               </button>
               <button
                 type="button"
                 disabled={hostActivating}
                 onClick={async () => {
                   if (!hostTermsAccepted) {
-                    setHostActivateError('Debes aceptar los Términos y Condiciones para continuar.');
+                    setHostActivateError(t('profile.hostActivateTermsError'));
                     return;
                   }
                   setHostActivating(true);
@@ -2130,7 +2130,7 @@ export default function ProfilePageClient({
                     setActiveTab('publicaciones');
                   } catch (err) {
                     setHostActivateError(
-                      err instanceof Error ? err.message : 'No se pudo activar el modo anfitrión.'
+                      err instanceof Error ? err.message : t('profile.hostActivateGenericError')
                     );
                   } finally {
                     setHostActivating(false);
@@ -2138,7 +2138,7 @@ export default function ProfilePageClient({
                 }}
                 className="min-h-[42px] px-5 py-2 rounded-xl bg-[#0F1E36] hover:bg-[#2B4C7E] disabled:opacity-60 text-white text-xs font-semibold transition-colors"
               >
-                {hostActivating ? 'Activando...' : 'Activar y continuar'}
+                {hostActivating ? t('kyc.sending') : t('profile.hostActivateConfirm')}
               </button>
             </div>
           </div>

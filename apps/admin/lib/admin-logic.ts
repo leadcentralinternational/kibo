@@ -12,6 +12,7 @@ export type VerificationStatus = 'pendiente' | 'en_revision' | 'verificado';
 export type AdminSectionId =
   | 'resumen'
   | 'reservas'
+  | 'apelaciones'
   | 'flota'
   | 'verificaciones'
   | 'usuarios'

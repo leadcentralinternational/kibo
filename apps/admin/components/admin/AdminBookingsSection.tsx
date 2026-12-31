@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import Image from 'next/image';
 import PhoneInput from '@/components/PhoneInput';
 import {
@@ -11,6 +11,8 @@ import {
   AlertTriangle,
   Play,
   Ban,
+  MessageSquare,
+  Send,
 } from 'lucide-react';
 import {
   buildAdminBookingRecord,
@@ -91,6 +93,24 @@ export default function AdminBookingsSection({
   const [incidentError, setIncidentError] = useState<string | null>(null);
   const [showIncidentBox, setShowIncidentBox] = useState(false);
 
+  const [bookingMessages, setBookingMessages] = useState<
+    Array<{ id: string; sender_id: string; sender_role?: string; body: string; created_at: string }>
+  >([]);
+  const [bookingInspections, setBookingInspections] = useState<
+    Array<{
+      id: string;
+      inspection_type: 'check_in' | 'check_out';
+      odometer_km: number;
+      fuel_level_eighths: number;
+      notes: string | null;
+      photos_json?: Array<{ angle?: string; signedUrl?: string | null }>;
+      confirmed_by_host_at: string | null;
+      confirmed_by_guest_at: string | null;
+    }>
+  >([]);
+  const [chatDraft, setChatDraft] = useState('');
+  const [sendingChat, setSendingChat] = useState(false);
+
   // Manual booking form state
   const defaultDates = useMemo(() => getDefaultTripDates(), []);
   const activeVehicles = useMemo(
@@ -130,6 +150,54 @@ export default function AdminBookingsSection({
       ) ?? null,
     [bookings, selectedBookingId]
   );
+
+  const loadBookingDetails = useCallback(async (bookingId: string) => {
+    try {
+      const res = await fetch(`/api/admin/bookings/${encodeURIComponent(bookingId)}/details`);
+      const data = (await res.json()) as {
+        ok?: boolean;
+        messages?: typeof bookingMessages;
+        inspections?: typeof bookingInspections;
+      };
+      if (data.ok) {
+        setBookingMessages(data.messages ?? []);
+        setBookingInspections(data.inspections ?? []);
+      }
+    } catch {
+      // Ignore network errors
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!selectedBooking) {
+      setBookingMessages([]);
+      setBookingInspections([]);
+      return;
+    }
+    void loadBookingDetails(selectedBooking.id);
+  }, [selectedBooking?.id, loadBookingDetails]);
+
+  const handleSendAdminChat = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedBooking || !chatDraft.trim()) return;
+    setSendingChat(true);
+    try {
+      const res = await fetch(
+        `/api/admin/bookings/${encodeURIComponent(selectedBooking.id)}/messages`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ body: chatDraft.trim() }),
+        }
+      );
+      if (res.ok) {
+        setChatDraft('');
+        await loadBookingDetails(selectedBooking.id);
+      }
+    } finally {
+      setSendingChat(false);
+    }
+  };
 
   const chosenVehicle =
     vehicles.find((v) => v.id === formVehicleId) ??
@@ -580,6 +648,115 @@ export default function AdminBookingsSection({
                     {formatCurrencyUsd(selectedBooking.refundableDeposit)}
                   </span>
                 </div>
+              </div>
+
+              {/* Deliveries & Inspections */}
+              <div className="pt-4 border-t border-[#E2E8F0] space-y-3">
+                <p className="text-xs font-semibold text-[#0F1E36]">
+                  Entregas e inspecciones ({bookingInspections.length})
+                </p>
+                {bookingInspections.length === 0 ? (
+                  <p className="text-xs text-[#64748B]">
+                    Sin actas de entrega o devolución registradas todavía.
+                  </p>
+                ) : (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    {bookingInspections.map((insp) => (
+                      <div
+                        key={insp.id}
+                        className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-3.5 space-y-2 text-xs"
+                      >
+                        <div className="flex items-center justify-between">
+                          <span className="font-semibold text-[#0F1E36]">
+                            {insp.inspection_type === 'check_in'
+                              ? 'Entrega (Check-in)'
+                              : 'Devolución (Check-out)'}
+                          </span>
+                          <span className="font-mono text-[#64748B]">
+                            {insp.odometer_km} km · {insp.fuel_level_eighths}/8
+                          </span>
+                        </div>
+                        {insp.notes && (
+                          <p className="text-[#475569]">{insp.notes}</p>
+                        )}
+                        <p className="text-[11px] text-[#64748B]">
+                          Anfitrión: {insp.confirmed_by_host_at ? 'Confirmado' : 'Pendiente'} · Conductor:{' '}
+                          {insp.confirmed_by_guest_at ? 'Confirmado' : 'Pendiente'}
+                        </p>
+                        {Array.isArray(insp.photos_json) && insp.photos_json.length > 0 && (
+                          <div className="grid grid-cols-2 gap-2 pt-1">
+                            {insp.photos_json.map((p, idx) =>
+                              p.signedUrl ? (
+                                <a
+                                  key={idx}
+                                  href={p.signedUrl}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                >
+                                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                                  <img
+                                    src={p.signedUrl}
+                                    alt={p.angle || 'Inspección'}
+                                    className="w-full h-24 object-cover rounded-lg border border-[#CBD5E1]"
+                                  />
+                                </a>
+                              ) : null
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {/* Booking Chat (Host, Guest & KIBO) */}
+              <div className="pt-4 border-t border-[#E2E8F0] space-y-3">
+                <div className="flex items-center gap-2 text-xs font-semibold text-[#0F1E36]">
+                  <MessageSquare className="w-4 h-4 text-[#2B4C7E]" aria-hidden="true" />
+                  <span>Chat de la reserva ({bookingMessages.length})</span>
+                </div>
+                <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-3.5 max-h-64 overflow-y-auto space-y-2 text-xs">
+                  {bookingMessages.length === 0 ? (
+                    <p className="text-[#64748B]">No hay mensajes en esta reserva todavía.</p>
+                  ) : (
+                    bookingMessages.map((m) => {
+                      const isAdmin = m.sender_role === 'admin';
+                      return (
+                        <div
+                          key={m.id}
+                          className={`rounded-lg px-3 py-2 ${
+                            isAdmin
+                              ? 'bg-[#0086A8]/12 border border-[#00B4D8]/40 text-[#0F1E36]'
+                              : 'bg-white border border-[#E2E8F0] text-[#0F1E36]'
+                          }`}
+                        >
+                          <p className="text-[10px] font-bold uppercase tracking-wider text-[#64748B] mb-0.5">
+                            {isAdmin ? 'KIBO · Plataforma' : m.sender_id}
+                          </p>
+                          <p>{m.body}</p>
+                        </div>
+                      );
+                    })
+                  )}
+                </div>
+                <form onSubmit={handleSendAdminChat} className="flex items-center gap-2">
+                  <input
+                    type="text"
+                    value={chatDraft}
+                    onChange={(e) => setChatDraft(e.target.value)}
+                    placeholder="Escribir mensaje como KIBO en este chat..."
+                    className="flex-1 min-h-[38px] px-3 py-1.5 text-xs bg-white border border-[#CBD5E1] rounded-lg focus:outline-none focus:border-[#2B4C7E]"
+                  />
+                  <button
+                    type="submit"
+                    disabled={sendingChat}
+                    className="min-h-[38px] px-4 py-1.5 rounded-lg bg-[#0F1E36] hover:bg-[#2B4C7E] text-white text-xs font-semibold inline-flex items-center gap-1.5"
+                  >
+                    <Send className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>Enviar como KIBO</span>
+                  </button>
+                </form>
               </div>
 
               {/* Incident reporting inline form */}

@@ -21,6 +21,7 @@ import { createBrowserSupabaseClient } from '@kibo/db';
 import CameraCaptureInput from '@/components/CameraCaptureInput';
 import ImageLightbox, { type LightboxImageItem } from '@/components/ImageLightbox';
 import { useNotifications } from '@/components/NotificationsProvider';
+import { useTranslation } from '@/lib/LanguageContext';
 
 interface DbBookingRow {
   id: string;
@@ -332,6 +333,7 @@ function InspectionEvidenceCard({
 }
 
 export default function TripExecutionPanel({ userId }: { userId: string }) {
+  const { t } = useTranslation();
   const { lastEventTick } = useNotifications();
   const [bookings, setBookings] = useState<DbBookingRow[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -608,49 +610,139 @@ export default function TripExecutionPanel({ userId }: { userId: string }) {
     setDetailsTick((t) => t + 1);
   };
 
+  const statusLabel = (status: string) => {
+    switch (status) {
+      case 'requested':
+        return t('profile.statusRequested');
+      case 'pending_payment':
+        return t('profile.statusPendingPayment');
+      case 'payment_under_review':
+        return t('profile.statusUnderReview');
+      case 'confirmed':
+        return t('profile.statusConfirmed');
+      case 'in_progress':
+        return t('profile.statusInProgress');
+      case 'completed':
+        return t('profile.statusCompleted');
+      case 'closed':
+        return t('profile.statusClosed');
+      case 'disputed':
+        return t('profile.statusDisputed');
+      case 'cancelled':
+        return t('profile.statusCancelled');
+      case 'rejected':
+        return t('profile.statusRejected');
+      case 'expired':
+        return t('profile.statusExpired');
+      default:
+        return status;
+    }
+  };
+
+  const processSteps = [
+    { key: 'requested', label: t('profile.stepRequest') },
+    { key: 'pending_payment', label: t('profile.stepPendingPayment') },
+    { key: 'payment_under_review', label: t('profile.stepUnderReview') },
+    { key: 'confirmed', label: t('profile.stepConfirmed') },
+    { key: 'in_progress', label: t('profile.stepInProgress') },
+    { key: 'completed', label: t('profile.stepCompleted') },
+  ];
+
   return (
-    <section className="mt-10 space-y-6">
+    <section className="space-y-6">
       <div>
         <h2 className="font-display text-xl font-bold text-[#0F1E36]">
-          Gestión en vivo de reservas, chat y entrega (PostgreSQL)
+          {t('profile.bookingsTitle')}
         </h2>
         <p className="text-xs text-[#64748B] mt-1">
-          Al validarse el pago, se comparte el contacto de la contraparte, se habilita el chat y los formularios con cámara web.
+          {t('profile.bookingsSubtitle')}
         </p>
       </div>
 
-      <div className="flex flex-wrap gap-2">
-        {bookings.map((b) => (
-          <button
-            key={b.id}
-            type="button"
-            onClick={() => {
-              setSelectedId(b.id);
-              setOdometer('');
-              setFuelEighths('8');
-              setNotes('');
-              setPhotos({});
-              setFormNotice(null);
-              setChatDraft('');
-            }}
-            className={`px-3.5 py-2 rounded-lg border text-xs font-semibold transition-colors ${
-              selectedId === b.id
-                ? 'bg-[#0F1E36] text-white border-[#0F1E36]'
-                : 'bg-white text-[#0F1E36] border-[#CBD5E1] hover:bg-[#F8FAFC]'
-            }`}
-          >
-            {b.booking_code} · {b.host_id === userId ? 'Anfitrión' : 'Conductor'} ({BOOKING_STATUS_LABELS[b.status] ?? b.status})
-          </button>
-        ))}
-      </div>
+      {bookings.length === 0 ? (
+        <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-6 text-center text-xs text-[#64748B]">
+          {t('profile.bookingsEmpty')}
+        </div>
+      ) : (
+        <div className="divide-y divide-[#E2E8F0] rounded-xl border border-[#E2E8F0] bg-white overflow-hidden">
+          {bookings.map((b) => {
+            const isSelected = selectedId === b.id;
+            const isUnpaid = b.status === 'pending_payment' || b.status === 'requested';
+            return (
+              <div
+                key={b.id}
+                className={`p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-colors ${
+                  isSelected ? 'bg-[#F0FDFA]/70' : 'hover:bg-[#F8FAFC]'
+                }`}
+              >
+                <div className="space-y-1 min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-mono text-xs font-bold text-[#0F1E36]">
+                      {b.booking_code}
+                    </span>
+                    <span className="px-2 py-0.5 rounded-full bg-[#F1F5F9] text-[#2B4C7E] text-[11px] font-semibold">
+                      {b.host_id === userId ? t('profile.bookingRoleHost') : t('profile.bookingRoleDriver')}
+                    </span>
+                    <span
+                      className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${
+                        b.status === 'confirmed' || b.status === 'in_progress' || b.status === 'completed'
+                          ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                          : ['cancelled', 'rejected', 'expired'].includes(b.status)
+                            ? 'bg-red-50 text-red-700 border border-red-200'
+                            : 'bg-amber-50 text-amber-800 border border-amber-200'
+                      }`}
+                    >
+                      {statusLabel(b.status)}
+                    </span>
+                  </div>
+                  <p className="text-xs text-[#64748B] tabular-nums">
+                    {b.days_count} {b.days_count === 1 ? t('bookingFlow.daySingular') : t('bookingFlow.dayPlural')} · ${Number(b.total_payable_usd ?? 0).toFixed(2)} USD
+                  </p>
+                </div>
+
+                <div className="flex items-center gap-2 shrink-0">
+                  {isUnpaid && b.guest_id === userId && (
+                    <Link
+                      href={`/pagar/${encodeURIComponent(b.id)}`}
+                      className="min-h-[36px] px-3.5 py-1.5 rounded-lg bg-[#00B4D8] hover:bg-[#00A2C4] text-[#0F1E36] text-xs font-bold inline-flex items-center gap-1.5"
+                    >
+                      <CreditCard className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>{t('profile.completePaymentBtn')}</span>
+                    </Link>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedId(b.id);
+                      setOdometer('');
+                      setFuelEighths('8');
+                      setNotes('');
+                      setPhotos({});
+                      setFormNotice(null);
+                      setChatDraft('');
+                    }}
+                    className={`min-h-[36px] px-3.5 py-1.5 rounded-lg border text-xs font-semibold transition-colors ${
+                      isSelected
+                        ? 'bg-[#0F1E36] text-white border-[#0F1E36]'
+                        : 'bg-white text-[#0F1E36] border-[#CBD5E1] hover:bg-[#F8FAFC]'
+                    }`}
+                  >
+                    {t('profile.viewDetailsBtn')}
+                  </button>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
 
       {activeBooking && getProcessStepIndex(activeBooking.status) >= 0 && (
         <div className="rounded-xl border border-[#E2E8F0] bg-white p-4">
           <p className="text-[11px] font-semibold uppercase tracking-wider text-[#64748B] mb-3">
-            Estado del proceso · {activeBooking.booking_code}
+            {t('profile.processStatusTitle')} · {activeBooking.booking_code}
           </p>
           <div className="grid grid-cols-2 sm:grid-cols-6 gap-2">
-            {PROCESS_STEPS.map((step, idx) => {
+            {processSteps.map((step, idx) => {
               const currentIdx = getProcessStepIndex(activeBooking.status);
               const isDone = idx < currentIdx;
               const isCurrent = idx === currentIdx;
@@ -693,18 +785,7 @@ export default function TripExecutionPanel({ userId }: { userId: string }) {
           }`}
         >
           <div>
-            <strong>Reserva {activeBooking.booking_code}:</strong>{' '}
-            {activeBooking.status === 'pending_payment' || activeBooking.status === 'requested'
-              ? activeBooking.guest_id === userId
-                ? `Tu solicitud está registrada por $${Number(activeBooking.total_payable_usd ?? 0).toFixed(2)} USD y aún no ha sido pagada.`
-                : 'El conductor aún no ha completado el pago de esta solicitud.'
-              : activeBooking.status === 'cancelled'
-                ? 'Esta reserva fue cancelada.'
-                : activeBooking.status === 'rejected'
-                  ? 'Esta reserva fue rechazada.'
-                  : activeBooking.status === 'expired'
-                    ? 'Esta reserva expiró sin validación de pago.'
-                    : 'Pago en validación administrativa (máximo 6 horas hábiles). Al aprobarse se mostrará el contacto y se abrirán el chat y la entrega.'}
+            <strong>{activeBooking.booking_code} · {statusLabel(activeBooking.status)}</strong>
           </div>
           {(activeBooking.status === 'pending_payment' || activeBooking.status === 'requested') &&
             activeBooking.guest_id === userId && (
@@ -713,7 +794,7 @@ export default function TripExecutionPanel({ userId }: { userId: string }) {
                 className="min-h-[38px] px-4 py-2 rounded-lg bg-[#0F1E36] hover:bg-[#2B4C7E] text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
               >
                 <CreditCard className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>Completar pago</span>
+                <span>{t('profile.completePaymentBtn')}</span>
                 <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
               </Link>
             )}

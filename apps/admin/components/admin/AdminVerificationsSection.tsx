@@ -332,7 +332,9 @@ export default function AdminVerificationsSection({
                         ? 'Nivel 1 · Identidad (habilita publicar vehículos)'
                         : activeItem.kind === 'conduccion'
                           ? 'Nivel 2 · Conducción (habilita alquilar vehículos)'
-                          : 'Verificación vehicular (KYV)'}
+                          : activeItem.kind === 'empresa'
+                            ? 'Cuenta jurídica (Empresa)'
+                            : 'Verificación vehicular (KYV)'}
                     </span>
                     <span aria-hidden="true">·</span>
                     <span className="font-mono text-[#2B4C7E] font-medium">
@@ -360,6 +362,7 @@ export default function AdminVerificationsSection({
                     const docState = doc.docStatus ?? doc.value;
                     const isDocApproved = docState === 'approved';
                     const isDocRejected = docState === 'rejected';
+                    const isTextField = !doc.storagePath && !doc.fileName;
 
                     return (
                       <li
@@ -372,27 +375,34 @@ export default function AdminVerificationsSection({
                               <p className="text-sm font-semibold text-[#0F1E36]">
                                 {doc.label}
                               </p>
-                              <span
-                                className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${
-                                  isDocApproved
-                                    ? 'bg-[#E6F9FD] text-[#0086A8]'
+                              {!isTextField && (
+                                <span
+                                  className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${
+                                    isDocApproved
+                                      ? 'bg-[#E6F9FD] text-[#0086A8]'
+                                      : isDocRejected
+                                        ? 'bg-[#FEF2F2] text-[#B91C1C]'
+                                        : 'bg-[#F1F5F9] text-[#475569]'
+                                  }`}
+                                >
+                                  {isDocApproved
+                                    ? 'Aprobado'
                                     : isDocRejected
-                                      ? 'bg-[#FEF2F2] text-[#B91C1C]'
-                                      : 'bg-[#F1F5F9] text-[#475569]'
-                                }`}
-                              >
-                                {isDocApproved
-                                  ? 'Aprobado'
-                                  : isDocRejected
-                                    ? 'Actualización pedida'
-                                    : 'En revisión'}
-                              </span>
+                                      ? 'Actualización pedida'
+                                      : 'En revisión'}
+                                </span>
+                              )}
                               {doc.expiresAt && (
                                 <span className="text-[11px] text-[#64748B]">
                                   Vence: {doc.expiresAt}
                                 </span>
                               )}
                             </div>
+                            {isTextField && doc.value && (
+                              <p className="mt-1 text-sm font-medium text-[#334155] break-words">
+                                {doc.value}
+                              </p>
+                            )}
                             {doc.metadata && doc.metadata.capture_source === 'live_camera' && (
                               <div className="mt-1.5 inline-flex flex-wrap items-center gap-x-2 gap-y-0.5 rounded-md bg-[#F0FDFA] border border-[#00B4D8]/35 px-2 py-1 text-[11px] text-[#0F1E36]">
                                 <span className="inline-flex items-center gap-1 font-semibold text-[#0086A8]">
@@ -413,25 +423,27 @@ export default function AdminVerificationsSection({
                               </div>
                             )}
                           </div>
-                          <div className="flex items-center gap-2 min-w-0 max-w-full">
-                            <span
-                              title={doc.fileName}
-                              className="inline-flex items-center gap-1.5 text-xs font-mono text-[#2B4C7E] min-w-0 flex-1"
-                            >
-                              <FileText className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                              <span className="truncate">{doc.fileName}</span>
-                            </span>
-                            {doc.bucket && doc.storagePath && (
-                              <button
-                                type="button"
-                                disabled={openingDocPath === doc.storagePath}
-                                onClick={() => handleOpenSignedDoc(doc.bucket!, doc.storagePath!)}
-                                className="px-2.5 py-1 rounded-md border border-[#CBD5E1] bg-white hover:bg-[#F8FAFC] text-xs font-semibold text-[#0F1E36] shrink-0 whitespace-nowrap"
+                          {!isTextField && (
+                            <div className="flex items-center gap-2 min-w-0 max-w-full">
+                              <span
+                                title={doc.fileName}
+                                className="inline-flex items-center gap-1.5 text-xs font-mono text-[#2B4C7E] min-w-0 flex-1"
                               >
-                                {openingDocPath === doc.storagePath ? 'Abriendo...' : 'Ver (60s)'}
-                              </button>
-                            )}
-                          </div>
+                                <FileText className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                                <span className="truncate">{doc.fileName}</span>
+                              </span>
+                              {doc.bucket && doc.storagePath && (
+                                <button
+                                  type="button"
+                                  disabled={openingDocPath === doc.storagePath}
+                                  onClick={() => handleOpenSignedDoc(doc.bucket!, doc.storagePath!)}
+                                  className="px-2.5 py-1 rounded-md border border-[#CBD5E1] bg-white hover:bg-[#F8FAFC] text-xs font-semibold text-[#0F1E36] shrink-0 whitespace-nowrap"
+                                >
+                                  {openingDocPath === doc.storagePath ? 'Abriendo...' : 'Ver (60s)'}
+                                </button>
+                              )}
+                            </div>
+                          )}
                         </div>
 
                         {doc.id && (

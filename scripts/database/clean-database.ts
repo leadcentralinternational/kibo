@@ -108,7 +108,6 @@ function buildRuntimeContext(envTarget: EnvTarget): RuntimeContext {
   const missing: string[] = [];
   if (!supabaseUrl) missing.push('NEXT_PUBLIC_SUPABASE_URL');
   if (!supabaseSecretKey) missing.push('SUPABASE_SECRET_KEY');
-  if (!supabaseAccessToken) missing.push('SUPABASE_ACCESS_TOKEN');
 
   if (missing.length > 0) {
     throw new Error(
@@ -360,27 +359,156 @@ function extractR2KeyFromUrl(url: string): string | null {
 // -----------------------------------------------------------------------------
 // 3. Diagnóstico del sistema (conteos actuales)
 // -----------------------------------------------------------------------------
-async function collectSnapshot(ctx: RuntimeContext): Promise<SystemSnapshot> {
-  const unionSql = ALL_PUBLIC_TABLES.map(
-    (table) => `SELECT '${table}'::text AS table_name, COUNT(*)::int AS row_count FROM public.${table}`
-  ).join('\nUNION ALL\n');
+function tablePrimaryKey(table: string): string {
+  return table === 'system_settings' ? 'key' : 'id';
+}
 
-  const [tableRows, authRows] = await Promise.all([
-    runSql<{ table_name: string; row_count: number }>(ctx, unionSql),
-    runSql<{ total: number; admins: number; non_admins: number }>(
-      ctx,
-      `SELECT
-        COUNT(*)::int AS total,
-        COUNT(*) FILTER (WHERE id IN (SELECT id FROM public.users))::int AS admins,
-        COUNT(*) FILTER (WHERE id NOT IN (SELECT id FROM public.users))::int AS non_admins
-      FROM auth.users;`
-    ),
+async function countTableViaRest(ctx: RuntimeContext, table: string): Promise<number> {
+  const baseUrl = ctx.supabaseUrl.replace(/\/+$/, '');
+  const pk = tablePrimaryKey(table);
+  const response = await fetchWithRetry(`${baseUrl}/rest/v1/${table}?select=${pk}`, {
+    method: 'HEAD',
+    headers: {
+      ...supabaseAdminHeaders(ctx),
+      Prefer: 'count=exact',
+    },
+  });
+  if (!response.ok) {
+    throw new Error(`Error contando tabla "${table}" vía REST (${response.status})`);
+  }
+  const range = response.headers.get('content-range') ?? '';
+  const totalStr = range.includes('/') ? range.split('/')[1] : '0';
+  const parsed = Number(totalStr);
+  return Number.isFinite(parsed) ? parsed : 0;
+}
+
+async function listAdminIdsViaRest(ctx: RuntimeContext): Promise<Set<string>> {
+  const baseUrl = ctx.supabaseUrl.replace(/\/+$/, '');
+  const response = await fetchWithRetry(`${baseUrl}/rest/v1/users?select=id`, {
+    method: 'GET',
+    headers: supabaseAdminHeaders(ctx),
+  });
+  if (!response.ok) {
+    const text = await response.text();
+    throw new Error(`Error leyendo public.users vía REST (${response.status}): ${text}`);
+  }
+  const rows = (await response.json()) as Array<{ id: string }>;
+  return new Set(rows.map((r) => r.id));
+}
+
+async function listAllAuthUsersViaRest(
+  ctx: RuntimeContext
+): Promise<Array<{ id: string; email?: string }>> {
+  const baseUrl = ctx.supabaseUrl.replace(/\/+$/, '');
+  const all: Array<{ id: string; email?: string }> = [];
+  let page = 1;
+  const perPage = 200;
+  while (true) {
+    const response = await fetchWithRetry(
+      `${baseUrl}/auth/v1/admin/users?page=${page}&per_page=${perPage}`,
+      { method: 'GET', headers: supabaseAdminHeaders(ctx) }
+    );
+    const text = await response.text();
+    if (!response.ok) {
+      throw new Error(`Error listando auth.users (${response.status}): ${text}`);
+    }
+    const payload = JSON.parse(text) as { users?: Array<{ id: string; email?: string }> };
+    const users = payload.users ?? [];
+    all.push(...users);
+    if (users.length < perPage) break;
+    page += 1;
+  }
+  return all;
+}
+
+async function deleteGlobalTablesViaRest(
+  ctx: RuntimeContext,
+  plan: ExecutionPlan
+): Promise<void> {
+  const baseUrl = ctx.supabaseUrl.replace(/\/+$/, '');
+
+  for (const table of plan.tablesToDelete) {
+    if (table === 'ledger_entries') {
+      const ledgerCount = await countTableViaRest(ctx, 'ledger_entries');
+      if (ledgerCount === 0) continue;
+      if (!ctx.supabaseAccessToken) {
+        throw new Error(
+          `public.ledger_entries tiene ${ledgerCount} registro(s) protegidos por trigger inmutable y requiere SUPABASE_ACCESS_TOKEN (sbp_...) válido.`
+        );
+      }
+      const ledgerWhere = buildLedgerWhereClause(plan.ledgerScope);
+      if (ledgerWhere === null) continue;
+      const sql = [
+        'BEGIN;',
+        'ALTER TABLE public.ledger_entries DISABLE TRIGGER trg_prevent_ledger_mutation;',
+        ledgerWhere
+          ? `DELETE FROM public.ledger_entries WHERE ${ledgerWhere};`
+          : 'DELETE FROM public.ledger_entries;',
+        'ALTER TABLE public.ledger_entries ENABLE TRIGGER trg_prevent_ledger_mutation;',
+        'COMMIT;',
+      ].join('\n');
+      await runSql(ctx, sql);
+      continue;
+    }
+
+    const pk = tablePrimaryKey(table);
+    const response = await fetchWithRetry(`${baseUrl}/rest/v1/${table}?${pk}=not.is.null`, {
+      method: 'DELETE',
+      headers: supabaseAdminHeaders(ctx),
+    });
+    if (!response.ok) {
+      const text = await response.text();
+      throw new Error(`Error limpiando tabla "${table}" vía REST (${response.status}): ${text}`);
+    }
+  }
+
+  if (plan.resetClientKyc) {
+    const response = await fetchWithRetry(`${baseUrl}/rest/v1/clients?id=not.is.null`, {
+      method: 'PATCH',
+      headers: supabaseAdminHeaders(ctx),
+      body: JSON.stringify({
+        kyc_status: 'not_submitted',
+        kyc_rejection_reason: null,
+        identity_status: 'not_submitted',
+        identity_rejection_reason: null,
+        driving_status: 'not_submitted',
+        driving_rejection_reason: null,
+        national_id_type: null,
+        national_id_number: null,
+        national_id_expires_at: null,
+        driver_license_number: null,
+        driver_license_grade: null,
+        driver_license_expires_at: null,
+        is_international_license: false,
+        license_country: null,
+        medical_cert_number: null,
+        medical_cert_expires_at: null,
+        updated_at: new Date().toISOString(),
+      }),
+    });
+    if (!response.ok) {
+      const text = await response.text();
+      throw new Error(`Error reiniciando KYC en clients vía REST (${response.status}): ${text}`);
+    }
+  }
+}
+
+async function collectSnapshot(ctx: RuntimeContext): Promise<SystemSnapshot> {
+  const tableCounts: Record<string, number> = {};
+  await Promise.all(
+    ALL_PUBLIC_TABLES.map(async (table) => {
+      tableCounts[table] = await countTableViaRest(ctx, table);
+    })
+  );
+
+  const [adminIds, allAuthUsers] = await Promise.all([
+    listAdminIdsViaRest(ctx),
+    listAllAuthUsersViaRest(ctx),
   ]);
 
-  const tableCounts: Record<string, number> = {};
-  for (const row of tableRows) {
-    tableCounts[row.table_name] = Number(row.row_count);
-  }
+  const authAdmins = allAuthUsers.filter((u) => adminIds.has(u.id)).length;
+  const authTotal = allAuthUsers.length;
+  const authNonAdmins = Math.max(0, authTotal - authAdmins);
 
   const supabaseBucketCounts = {} as Record<SupabaseBucketId, number>;
   await Promise.all(
@@ -400,13 +528,11 @@ async function collectSnapshot(ctx: RuntimeContext): Promise<SystemSnapshot> {
     );
   }
 
-  const authSummary = authRows[0] ?? { total: 0, admins: 0, non_admins: 0 };
-
   return {
     tableCounts,
-    authTotal: Number(authSummary.total),
-    authAdmins: Number(authSummary.admins),
-    authNonAdmins: Number(authSummary.non_admins),
+    authTotal,
+    authAdmins,
+    authNonAdmins,
     supabaseBucketCounts,
     r2BucketCounts,
   };
@@ -693,8 +819,7 @@ async function deleteAuthUsers(
     return 1;
   }
 
-  const adminRows = await runSql<{ id: string }>(ctx, `SELECT id::text AS id FROM public.users;`);
-  const adminIds = new Set(adminRows.map((r) => r.id));
+  const adminIds = await listAdminIdsViaRest(ctx);
 
   const baseUrl = ctx.supabaseUrl.replace(/\/+$/, '');
   let deleted = 0;
@@ -975,15 +1100,36 @@ export async function executeCleanup(
       .filter((k): k is string => Boolean(k));
   }
 
-  // 2. Ejecutar borrado SQL atómico
-  const sql = targetUser
-    ? buildTargetedUserCleanupSql(plan, targetUser.id)
-    : buildGlobalCleanupSql(plan);
-
-  if (sql) {
-    console.log('🗄️  Ejecutando limpieza SQL transaccional...');
-    await runSql(ctx, sql);
-    console.log('   ✅ Tablas PostgreSQL limpiadas.');
+  // 2. Ejecutar borrado SQL / REST
+  if (targetUser) {
+    const sql = buildTargetedUserCleanupSql(plan, targetUser.id);
+    if (sql) {
+      console.log('🗄️  Ejecutando limpieza SQL transaccional (usuario focalizado)...');
+      await runSql(ctx, sql);
+      console.log('   ✅ Tablas PostgreSQL limpiadas.');
+    }
+  } else if (plan.tablesToDelete.length > 0 || plan.resetClientKyc) {
+    const sql = buildGlobalCleanupSql(plan);
+    if (sql && ctx.supabaseAccessToken) {
+      try {
+        console.log('🗄️  Ejecutando limpieza SQL transaccional...');
+        await runSql(ctx, sql);
+        console.log('   ✅ Tablas PostgreSQL limpiadas.');
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err);
+        if (msg.includes('(401)')) {
+          console.log('   ⚠️  SUPABASE_ACCESS_TOKEN inválido; cambiando automáticamente a REST con SUPABASE_SECRET_KEY...');
+          await deleteGlobalTablesViaRest(ctx, plan);
+          console.log('   ✅ Tablas PostgreSQL limpiadas vía REST.');
+        } else {
+          throw err;
+        }
+      }
+    } else {
+      console.log('🗄️  Ejecutando limpieza PostgreSQL vía REST (SUPABASE_SECRET_KEY)...');
+      await deleteGlobalTablesViaRest(ctx, plan);
+      console.log('   ✅ Tablas PostgreSQL limpiadas vía REST.');
+    }
   }
 
   // 3. Eliminar cuentas en auth.users si aplica

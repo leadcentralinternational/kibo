@@ -35,6 +35,7 @@ export default function AuthPageClient({ mode }: AuthPageClientProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const urlError = searchParams.get('error');
+  const urlDetail = searchParams.get('detail');
   const nextRaw = searchParams.get('next');
   const safeNext =
     nextRaw && nextRaw.startsWith('/') && !nextRaw.startsWith('//') && !nextRaw.includes('\\')
@@ -45,10 +46,10 @@ export default function AuthPageClient({ mode }: AuthPageClientProps) {
 
   const [authStatusMessage, setAuthStatusMessage] = useState<string | null>(null);
   const [authErrorMessage, setAuthErrorMessage] = useState<string | null>(
-    urlError === 'admin_not_allowed'
+    urlError === 'admin_not_allowed' || urlError === 'admin_account_blocked'
       ? 'Las cuentas administrativas deben ingresar exclusivamente por el Backoffice Admin.'
-      : urlError === 'auth_callback_failed'
-        ? 'No se pudo completar el inicio de sesión. Intenta nuevamente.'
+      : urlError
+        ? `No se pudo completar el inicio de sesión (${urlError}${urlDetail ? `: ${urlDetail}` : ''}). Intenta nuevamente.`
         : null
   );
   const [isSubmitting, setIsSubmitting] = useState(false);

@@ -122,7 +122,12 @@ export default function AdminBookingsSection({
   );
 
   const selectedBooking = useMemo(
-    () => bookings.find((b) => b.id === selectedBookingId) ?? null,
+    () =>
+      bookings.find(
+        (b) =>
+          b.id === selectedBookingId ||
+          (selectedBookingId ? b.code.toLowerCase() === selectedBookingId.toLowerCase() : false)
+      ) ?? null,
     [bookings, selectedBookingId]
   );
 
@@ -214,6 +219,8 @@ export default function AdminBookingsSection({
 
   return (
     <div className="space-y-6">
+      {!selectedBooking && !openCreateModal && (
+      <>
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
@@ -412,22 +419,17 @@ export default function AdminBookingsSection({
           </div>
         )}
       </div>
+      </>
+      )}
 
-      {/* Booking Detail Slide-Over Drawer */}
+      {/* Booking Detail Full Screen */}
       {selectedBooking && (
         <div
-          className="fixed inset-0 z-50 flex justify-end"
-          role="dialog"
-          aria-modal="true"
+          className="bg-white rounded-2xl border border-[#E2E8F0] shadow-xs overflow-hidden flex flex-col"
           aria-label={`Detalle de reserva ${selectedBooking.code}`}
         >
-          <div
-            className="fixed inset-0 bg-[#0F1E36]/40 backdrop-blur-[1px]"
-            onClick={() => onSelectBookingId(null)}
-            aria-hidden="true"
-          />
-          <div className="relative z-10 w-full max-w-lg bg-white h-full border-l border-[#E2E8F0] flex flex-col">
-            <div className="px-6 py-4 border-b border-[#E2E8F0] flex items-center justify-between gap-3">
+          <div className="w-full flex flex-col">
+            <div className="px-6 py-4 border-b border-[#E2E8F0] bg-[#F8FAFC] flex items-center justify-between gap-3">
               <div>
                 <p className="font-mono text-xs font-semibold text-[#2B4C7E]">
                   {selectedBooking.code}
@@ -439,10 +441,10 @@ export default function AdminBookingsSection({
               <button
                 type="button"
                 onClick={() => onSelectBookingId(null)}
-                aria-label="Cerrar panel de reserva"
-                className="w-9 h-9 rounded-lg flex items-center justify-center text-[#64748B] hover:bg-[#F8FAFC] hover:text-[#0F1E36]"
+                aria-label="Volver a reservas"
+                className="min-h-[38px] px-3.5 py-2 rounded-lg border border-[#CBD5E1] bg-white hover:bg-[#F1F5F9] text-xs font-semibold text-[#0F1E36] inline-flex items-center gap-1.5"
               >
-                <X className="w-5 h-5" aria-hidden="true" />
+                <span>← Volver a reservas</span>
               </button>
             </div>
 
@@ -701,22 +703,15 @@ export default function AdminBookingsSection({
         </div>
       )}
 
-      {/* Create Manual Booking Drawer */}
+      {/* Create Manual Booking Full Screen */}
       {openCreateModal && (
         <div
-          className="fixed inset-0 z-50 flex justify-end"
-          role="dialog"
-          aria-modal="true"
+          className="bg-white rounded-2xl border border-[#E2E8F0] shadow-xs overflow-hidden"
           aria-label="Registrar reserva manual"
         >
-          <div
-            className="fixed inset-0 bg-[#0F1E36]/40 backdrop-blur-[1px]"
-            onClick={onCloseCreateModal}
-            aria-hidden="true"
-          />
           <form
             onSubmit={handleSubmitManualBooking}
-            className="relative z-10 w-full max-w-lg bg-white h-full border-l border-[#E2E8F0] flex flex-col"
+            className="w-full flex flex-col"
             noValidate
           >
             <div className="px-6 py-4 border-b border-[#E2E8F0] flex items-center justify-between">

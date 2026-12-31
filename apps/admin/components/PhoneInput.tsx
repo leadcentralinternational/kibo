@@ -63,22 +63,17 @@ export default function PhoneInput({
       className={`flex w-full ${minHeightClass} rounded-lg border border-[#CBD5E1] bg-white overflow-hidden focus-within:border-[#00B4D8] transition-colors ${disabled ? 'opacity-60 bg-[#F8FAFC]' : ''} ${className}`}
     >
       <div className="relative flex items-center border-r border-[#CBD5E1] bg-[#F8FAFC] shrink-0">
-        <span
-          className="pl-2.5 pr-1 text-base leading-none pointer-events-none select-none"
-          aria-hidden="true"
-        >
-          {activeCountry.flag}
-        </span>
         <select
           aria-label="Código de país"
+          title={activeCountry.name}
           value={activeCountry.iso}
           disabled={disabled}
           onChange={(e) => handleCountryChange(e.target.value)}
-          className="appearance-none bg-transparent pl-1 pr-6 py-2 text-xs font-semibold text-[#0F1E36] tabular-nums focus:outline-none cursor-pointer"
+          className="appearance-none bg-transparent pl-2.5 pr-6 py-2 text-xs font-semibold text-[#0F1E36] tabular-nums focus:outline-none cursor-pointer"
         >
           {PHONE_COUNTRIES.map((c) => (
             <option key={c.iso} value={c.iso}>
-              {c.flag} {c.name} ({c.dialCode})
+              {c.flag} {c.dialCode}
             </option>
           ))}
         </select>
@@ -90,10 +85,6 @@ export default function PhoneInput({
         </span>
       </div>
 
-      <span className="flex items-center pl-2.5 text-xs font-semibold text-[#64748B] tabular-nums select-none shrink-0">
-        {activeCountry.dialCode}
-      </span>
-
       <input
         id={id}
         type="tel"
@@ -103,7 +94,7 @@ export default function PhoneInput({
         required={required}
         onChange={(e) => handleLocalChange(e.target.value)}
         placeholder={placeholder ?? activeCountry.placeholder}
-        className="w-full min-w-0 px-2 py-2 text-sm text-[#0F1E36] bg-transparent tabular-nums focus:outline-none placeholder:text-[#94A3B8]"
+        className="w-full min-w-0 px-3 py-2 text-sm text-[#0F1E36] bg-transparent tabular-nums focus:outline-none placeholder:text-[#94A3B8]"
       />
     </div>
   );

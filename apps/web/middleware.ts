@@ -2,6 +2,22 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { createServerSupabaseClient } from '@kibo/db';
 
 export async function middleware(request: NextRequest) {
+  const host = (
+    request.headers.get('x-forwarded-host') ??
+    request.headers.get('host') ??
+    ''
+  )
+    .split(',')[0]
+    .trim()
+    .toLowerCase();
+
+  if (host.startsWith('www.')) {
+    const targetUrl = request.nextUrl.clone();
+    targetUrl.protocol = 'https:';
+    targetUrl.host = host.slice(4);
+    return NextResponse.redirect(targetUrl, 308);
+  }
+
   if (
     process.env.NEXT_PUBLIC_COMING_SOON === 'true' &&
     request.nextUrl.pathname !== '/' &&

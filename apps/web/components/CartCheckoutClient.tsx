@@ -9,6 +9,7 @@ import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
 import { useAuthStore } from '@/lib/use-auth-store';
 import { useKiboStore } from '@/lib/use-kibo-store';
+import { useTranslation } from '@/lib/LanguageContext';
 import { fetchApprovedVehicleById } from '@/lib/vehicle-loader';
 import {
   calculateTripDays,
@@ -20,6 +21,7 @@ import {
 export default function CartCheckoutClient() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { t } = useTranslation();
   const { user, authLoading } = useAuthStore();
   const { allVehicles } = useKiboStore();
 
@@ -118,11 +120,11 @@ export default function CartCheckoutClient() {
           <div className="flex items-center justify-between gap-4">
             <div>
               <p className="text-xs font-semibold uppercase tracking-wider text-[#0086A8]">
-                Paso 2 de 3 · Resumen de solicitud
+                {t('bookingFlow.cartStepBadge')}
               </p>
               <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#0F1E36] mt-1 flex items-center gap-2.5">
                 <ShoppingCart className="w-6 h-6 text-[#0086A8]" aria-hidden="true" />
-                <span>Tu carrito de reserva</span>
+                <span>{t('bookingFlow.cartTitle')}</span>
               </h1>
             </div>
             {vehicle && (
@@ -131,7 +133,7 @@ export default function CartCheckoutClient() {
                 className="text-xs font-semibold text-[#2B4C7E] hover:text-[#0F1E36] inline-flex items-center gap-1"
               >
                 <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>Cambiar fechas</span>
+                <span>{t('bookingFlow.changeDates')}</span>
               </Link>
             )}
           </div>
@@ -141,13 +143,13 @@ export default function CartCheckoutClient() {
           ) : !vehicle || !pricing ? (
             <div className="rounded-2xl border border-[#E2E8F0] bg-[#F8FAFC] p-8 text-center space-y-3">
               <p className="text-sm font-semibold text-[#0F1E36]">
-                No hay ningún vehículo seleccionado en tu carrito.
+                {t('bookingFlow.emptyCart')}
               </p>
               <Link
                 href="/explorar"
                 className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#0F1E36] text-white text-xs font-semibold"
               >
-                <span>Explorar vehículos</span>
+                <span>{t('bookingFlow.exploreBtn')}</span>
                 <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
               </Link>
             </div>
@@ -181,14 +183,14 @@ export default function CartCheckoutClient() {
                   <div>
                     <p className="text-[#64748B] flex items-center gap-1">
                       <Calendar className="w-3.5 h-3.5" aria-hidden="true" />
-                      Retiro
+                      {t('bookingFlow.pickup')}
                     </p>
                     <p className="font-bold text-[#0F1E36] mt-0.5 tabular-nums">{startDate}</p>
                   </div>
                   <div>
                     <p className="text-[#64748B] flex items-center gap-1">
                       <Calendar className="w-3.5 h-3.5" aria-hidden="true" />
-                      Entrega
+                      {t('bookingFlow.returnLabel')}
                     </p>
                     <p className="font-bold text-[#0F1E36] mt-0.5 tabular-nums">{endDate}</p>
                   </div>
@@ -198,7 +200,7 @@ export default function CartCheckoutClient() {
                   <div className="rounded-xl border border-[#E2E8F0] p-4 text-xs flex items-center gap-2.5">
                     <ShieldCheck className="w-4 h-4 text-[#047857] shrink-0" aria-hidden="true" />
                     <div>
-                      <p className="font-semibold text-[#0F1E36]">Conductor verificado: {user.fullName}</p>
+                      <p className="font-semibold text-[#0F1E36]">{t('bookingFlow.verifiedDriver')}: {user.fullName}</p>
                       <p className="text-[#64748B]">{user.email}</p>
                     </div>
                   </div>
@@ -207,31 +209,31 @@ export default function CartCheckoutClient() {
 
               <div className="md:col-span-5 rounded-2xl border border-[#E2E8F0] bg-[#F8FAFC] p-6 space-y-4">
                 <h2 className="font-display text-base font-bold text-[#0F1E36]">
-                  Detalle del total
+                  {t('bookingFlow.totalDetailTitle')}
                 </h2>
                 <div className="space-y-2 text-xs">
                   <div className="flex justify-between text-[#475569]">
                     <span>
-                      ${vehicle.dailyRate} × {days} {days === 1 ? 'día' : 'días'}
+                      ${vehicle.dailyRate} × {days} {days === 1 ? t('bookingFlow.daySingular') : t('bookingFlow.dayPlural')}
                     </span>
                     <span className="font-semibold text-[#0F1E36] tabular-nums">
                       ${pricing.baseSubtotal} USD
                     </span>
                   </div>
                   <div className="flex justify-between text-[#475569]">
-                    <span>Tarifa de servicio KIBO</span>
+                    <span>{t('bookingFlow.serviceFee')}</span>
                     <span className="font-semibold text-[#0F1E36] tabular-nums">
                       ${pricing.serviceFee} USD
                     </span>
                   </div>
                   <div className="flex justify-between text-[#475569]">
-                    <span>Depósito de garantía reembolsable</span>
+                    <span>{t('bookingFlow.deposit')}</span>
                     <span className="font-semibold text-[#0F1E36] tabular-nums">
                       ${pricing.refundableDeposit} USD
                     </span>
                   </div>
                   <div className="pt-3 border-t border-[#E2E8F0] flex justify-between text-base font-bold text-[#0F1E36]">
-                    <span>Total a pagar</span>
+                    <span>{t('bookingFlow.totalPayable')}</span>
                     <span className="tabular-nums">${pricing.totalDueNow} USD</span>
                   </div>
                 </div>
@@ -251,11 +253,11 @@ export default function CartCheckoutClient() {
                   onClick={handleProcessPayment}
                   className="w-full min-h-[48px] px-5 py-3 rounded-xl bg-[#0F1E36] hover:bg-[#2B4C7E] disabled:opacity-60 text-white text-sm font-bold inline-flex items-center justify-center gap-2 transition-colors"
                 >
-                  <span>{submitting ? 'Registrando solicitud...' : 'Procesar pago'}</span>
+                  <span>{submitting ? t('bookingFlow.registeringRequest') : t('bookingFlow.processPaymentBtn')}</span>
                   <ArrowRight className="w-4 h-4" aria-hidden="true" />
                 </button>
                 <p className="text-[11px] text-[#64748B] text-center">
-                  Al presionar <strong>Procesar pago</strong>, tu solicitud queda registrada como pendiente de pago.
+                  {t('bookingFlow.pendingNotice')}
                 </p>
               </div>
             </div>

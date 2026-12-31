@@ -24,6 +24,7 @@ import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
 import { useAuthStore } from '@/lib/use-auth-store';
 import { useKiboStore } from '@/lib/use-kibo-store';
+import { useTranslation } from '@/lib/LanguageContext';
 import { fetchApprovedVehicleById } from '@/lib/vehicle-loader';
 import {
   calculateTripDays,
@@ -39,6 +40,7 @@ interface VehicleDetailClientProps {
 export default function VehicleDetailClient({ vehicleId }: VehicleDetailClientProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { t } = useTranslation();
   const { user } = useAuthStore();
   const { allVehicles } = useKiboStore();
 
@@ -99,7 +101,7 @@ export default function VehicleDetailClient({ vehicleId }: VehicleDetailClientPr
     setNeedsValidationNotice(false);
 
     if (days <= 0) {
-      setRequestError('Selecciona una fecha de entrega posterior a la fecha de inicio.');
+      setRequestError(t('bookingFlow.invalidDatesErr'));
       return;
     }
 
@@ -132,7 +134,7 @@ export default function VehicleDetailClient({ vehicleId }: VehicleDetailClientPr
         `/carrito?vehicleId=${encodeURIComponent(vehicle.id)}&start=${encodeURIComponent(startDate)}&end=${encodeURIComponent(endDate)}`
       );
     } catch {
-      setRequestError('No se pudo verificar tu estado de validación. Intenta nuevamente.');
+      setRequestError(t('bookingFlow.verifyCheckErr'));
     } finally {
       setCheckingEligibility(false);
     }
@@ -162,17 +164,17 @@ export default function VehicleDetailClient({ vehicleId }: VehicleDetailClientPr
         <Navbar />
         <main className="flex-1 py-16 px-4 text-center max-w-lg mx-auto">
           <h1 className="font-display text-2xl font-bold text-[#0F1E36]">
-            Vehículo no disponible
+            {t('bookingFlow.vehicleUnavailableTitle')}
           </h1>
           <p className="mt-2 text-sm text-[#64748B]">
-            Este vehículo ya no está publicado o fue pausado por su anfitrión.
+            {t('bookingFlow.vehicleUnavailableDesc')}
           </p>
           <Link
             href="/explorar"
             className="mt-6 inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#0F1E36] text-white text-sm font-semibold"
           >
             <ArrowLeft className="w-4 h-4" aria-hidden="true" />
-            <span>Volver al catálogo</span>
+            <span>{t('bookingFlow.backToCatalog')}</span>
           </Link>
         </main>
         <Footer />
@@ -195,7 +197,7 @@ export default function VehicleDetailClient({ vehicleId }: VehicleDetailClientPr
             className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#2B4C7E] hover:text-[#0F1E36]"
           >
             <ArrowLeft className="w-4 h-4" aria-hidden="true" />
-            <span>Volver a explorar vehículos</span>
+            <span>{t('bookingFlow.backToExplore')}</span>
           </Link>
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
@@ -215,7 +217,7 @@ export default function VehicleDetailClient({ vehicleId }: VehicleDetailClientPr
                   <>
                     <button
                       type="button"
-                      aria-label="Foto anterior"
+                      aria-label={t('bookingFlow.prevPhoto')}
                       onClick={() =>
                         setActivePhotoIndex((i) => (i - 1 + photos.length) % photos.length)
                       }
@@ -225,7 +227,7 @@ export default function VehicleDetailClient({ vehicleId }: VehicleDetailClientPr
                     </button>
                     <button
                       type="button"
-                      aria-label="Siguiente foto"
+                      aria-label={t('bookingFlow.nextPhoto')}
                       onClick={() => setActivePhotoIndex((i) => (i + 1) % photos.length)}
                       className="absolute right-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-white/90 hover:bg-white text-[#0F1E36] flex items-center justify-center shadow"
                     >
@@ -286,28 +288,30 @@ export default function VehicleDetailClient({ vehicleId }: VehicleDetailClientPr
                 <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-3">
                   <p className="text-[11px] text-[#64748B] flex items-center gap-1">
                     <Gauge className="w-3.5 h-3.5" aria-hidden="true" />
-                    Transmisión
+                    {t('bookingFlow.transmission')}
                   </p>
                   <p className="mt-1 text-xs font-semibold text-[#0F1E36]">{vehicle.transmission}</p>
                 </div>
                 <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-3">
                   <p className="text-[11px] text-[#64748B] flex items-center gap-1">
                     <Fuel className="w-3.5 h-3.5" aria-hidden="true" />
-                    Combustible
+                    {t('bookingFlow.fuel')}
                   </p>
                   <p className="mt-1 text-xs font-semibold text-[#0F1E36]">{vehicle.fuel}</p>
                 </div>
                 <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-3">
                   <p className="text-[11px] text-[#64748B] flex items-center gap-1">
                     <Users className="w-3.5 h-3.5" aria-hidden="true" />
-                    Plazas
+                    {t('bookingFlow.seats')}
                   </p>
-                  <p className="mt-1 text-xs font-semibold text-[#0F1E36]">{vehicle.seats} personas</p>
+                  <p className="mt-1 text-xs font-semibold text-[#0F1E36]">
+                    {vehicle.seats} {t('bookingFlow.people')}
+                  </p>
                 </div>
                 <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-3">
                   <p className="text-[11px] text-[#64748B] flex items-center gap-1">
                     <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
-                    Anfitrión
+                    {t('bookingFlow.host')}
                   </p>
                   <p className="mt-1 text-xs font-semibold text-[#0F1E36] truncate">{vehicle.hostName}</p>
                 </div>
@@ -321,7 +325,7 @@ export default function VehicleDetailClient({ vehicleId }: VehicleDetailClientPr
                   <span className="font-display text-2xl font-bold text-[#0F1E36] tabular-nums">
                     ${vehicle.dailyRate}
                   </span>
-                  <span className="text-xs text-[#64748B]"> / día</span>
+                  <span className="text-xs text-[#64748B]"> {t('bookingFlow.perDay')}</span>
                 </div>
                 <span className="text-xs font-semibold text-[#0086A8]">
                   {vehicle.pickupZone}
@@ -331,7 +335,7 @@ export default function VehicleDetailClient({ vehicleId }: VehicleDetailClientPr
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label htmlFor="veh-start" className="block text-xs font-medium text-[#0F1E36]">
-                    Inicio del viaje
+                    {t('bookingFlow.tripStart')}
                   </label>
                   <div className="mt-1 relative">
                     <Calendar
@@ -353,7 +357,7 @@ export default function VehicleDetailClient({ vehicleId }: VehicleDetailClientPr
                 </div>
                 <div>
                   <label htmlFor="veh-end" className="block text-xs font-medium text-[#0F1E36]">
-                    Entrega
+                    {t('bookingFlow.tripEnd')}
                   </label>
                   <div className="mt-1 relative">
                     <Calendar
@@ -379,26 +383,26 @@ export default function VehicleDetailClient({ vehicleId }: VehicleDetailClientPr
                 <div className="rounded-xl border border-[#E2E8F0] bg-white p-4 space-y-2 text-xs">
                   <div className="flex justify-between text-[#475569]">
                     <span>
-                      ${vehicle.dailyRate} × {days} {days === 1 ? 'día' : 'días'}
+                      ${vehicle.dailyRate} × {days} {days === 1 ? t('bookingFlow.daySingular') : t('bookingFlow.dayPlural')}
                     </span>
                     <span className="font-semibold text-[#0F1E36] tabular-nums">
                       ${pricing.baseSubtotal} USD
                     </span>
                   </div>
                   <div className="flex justify-between text-[#475569]">
-                    <span>Tarifa de servicio KIBO</span>
+                    <span>{t('bookingFlow.serviceFee')}</span>
                     <span className="font-semibold text-[#0F1E36] tabular-nums">
                       ${pricing.serviceFee} USD
                     </span>
                   </div>
                   <div className="flex justify-between text-[#475569]">
-                    <span>Depósito de garantía reembolsable</span>
+                    <span>{t('bookingFlow.deposit')}</span>
                     <span className="font-semibold text-[#0F1E36] tabular-nums">
                       ${pricing.refundableDeposit} USD
                     </span>
                   </div>
                   <div className="pt-2 border-t border-[#E2E8F0] flex justify-between text-sm font-bold text-[#0F1E36]">
-                    <span>Total estimado</span>
+                    <span>{t('bookingFlow.estimatedTotal')}</span>
                     <span className="tabular-nums">${pricing.totalDueNow} USD</span>
                   </div>
                 </div>
@@ -421,9 +425,9 @@ export default function VehicleDetailClient({ vehicleId }: VehicleDetailClientPr
                   <div className="flex items-start gap-2.5">
                     <ShieldAlert className="w-5 h-5 text-amber-700 shrink-0 mt-0.5" aria-hidden="true" />
                     <div className="text-xs text-amber-950">
-                      <p className="font-bold">Validación requerida para alquilar</p>
+                      <p className="font-bold">{t('bookingFlow.validationRequiredTitle')}</p>
                       <p className="mt-0.5 text-amber-900">
-                        Para solicitar este vehículo debes tener aprobadas tu <strong>Identidad (Nivel 1)</strong> y tu <strong>Conducción (Nivel 2: licencia y certificado médico)</strong>.
+                        {t('bookingFlow.validationRequiredDesc')}
                       </p>
                     </div>
                   </div>
@@ -431,7 +435,7 @@ export default function VehicleDetailClient({ vehicleId }: VehicleDetailClientPr
                     href="/perfil#nivel-1"
                     className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#0F1E36] hover:bg-[#2B4C7E] text-white text-xs font-semibold"
                   >
-                    <span>Completar validación en Mi perfil</span>
+                    <span>{t('bookingFlow.completeValidationCta')}</span>
                     <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
                   </Link>
                 </div>
@@ -443,7 +447,7 @@ export default function VehicleDetailClient({ vehicleId }: VehicleDetailClientPr
                 onClick={handleRequestVehicle}
                 className="w-full min-h-[48px] px-6 py-3 rounded-xl bg-[#00B4D8] hover:bg-[#00A2C4] disabled:opacity-60 text-[#0F1E36] text-sm font-bold inline-flex items-center justify-center gap-2 transition-colors"
               >
-                <span>{checkingEligibility ? 'Verificando...' : 'Solicitar'}</span>
+                <span>{checkingEligibility ? t('bookingFlow.checking') : t('bookingFlow.requestBtn')}</span>
                 <ArrowRight className="w-4 h-4" aria-hidden="true" />
               </button>
             </div>

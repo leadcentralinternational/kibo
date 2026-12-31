@@ -10,6 +10,7 @@ import { getLocalTodayIso } from '@kibo/types';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
 import { useAuthStore } from '@/lib/use-auth-store';
+import { useTranslation } from '@/lib/LanguageContext';
 import { uploadPaymentReceipt } from '@/lib/storage-client';
 import { resolveVehiclePhotoUrl } from '@/lib/rental-logic';
 
@@ -45,6 +46,7 @@ interface SystemPaymentMethod {
 
 export default function BookingPaymentClient({ bookingId }: { bookingId: string }) {
   const router = useRouter();
+  const { t } = useTranslation();
   const { user, authLoading } = useAuthStore();
 
   const [booking, setBooking] = useState<BookingPaymentRow | null>(null);
@@ -91,22 +93,22 @@ export default function BookingPaymentClient({ bookingId }: { bookingId: string 
           {
             id: 'pago-movil',
             name: 'Pago Móvil',
-            fields_json: [{ label: 'Instrucción', value: 'Reporta tu referencia y comprobante.' }],
+            fields_json: [{ label: 'Info', value: t('bookingFlow.pmInstruction') }],
           },
           {
             id: 'transferencia',
             name: 'Transferencia Bancaria',
-            fields_json: [{ label: 'Instrucción', value: 'Reporta tu referencia y comprobante.' }],
+            fields_json: [{ label: 'Info', value: t('bookingFlow.pmInstruction') }],
           },
           {
             id: 'zelle',
             name: 'Zelle',
-            fields_json: [{ label: 'Instrucción', value: 'Envía tu pago vía Zelle y adjunta el comprobante.' }],
+            fields_json: [{ label: 'Info', value: t('bookingFlow.zelleInstruction') }],
           },
           {
             id: 'binance-pay',
             name: 'Binance Pay',
-            fields_json: [{ label: 'Instrucción', value: 'Envía tu pago en USDT vía Binance Pay y adjunta el comprobante.' }],
+            fields_json: [{ label: 'Info', value: t('bookingFlow.binanceInstruction') }],
           },
         ];
         const mergedMethods = [...rawMethods];
@@ -133,7 +135,7 @@ export default function BookingPaymentClient({ bookingId }: { bookingId: string 
     if (!booking || !user) return;
     setError(null);
     if (!selectedMethod || referenceCode.trim().length < 4 || !receiptFile) {
-      setError('Ingresa el método, número de referencia y adjunta el comprobante.');
+      setError(t('bookingFlow.missingPaymentFieldsErr'));
       return;
     }
 
@@ -162,7 +164,7 @@ export default function BookingPaymentClient({ bookingId }: { bookingId: string 
       }
       setPaidDone(true);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Error enviando comprobante.');
+      setError(err instanceof Error ? err.message : t('bookingFlow.submitPaymentErr'));
     } finally {
       setSubmitting(false);
     }
@@ -187,40 +189,40 @@ export default function BookingPaymentClient({ bookingId }: { bookingId: string 
             className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#2B4C7E] hover:text-[#0F1E36]"
           >
             <ArrowLeft className="w-4 h-4" aria-hidden="true" />
-            <span>Ir a mis viajes</span>
+            <span>{t('bookingFlow.goToTrips')}</span>
           </Link>
 
           {loading || authLoading ? (
             <div className="h-64 rounded-2xl bg-[#F8FAFC] border border-[#E2E8F0] animate-pulse" />
           ) : !user ? (
             <div className="rounded-2xl border border-[#E2E8F0] bg-[#F8FAFC] p-8 text-center space-y-3">
-              <p className="text-sm font-semibold">Inicia sesión para completar el pago.</p>
+              <p className="text-sm font-semibold">{t('bookingFlow.loginToPay')}</p>
               <Link
                 href={`/ingresar?next=${encodeURIComponent(`/pagar/${bookingId}`)}`}
                 className="inline-flex px-5 py-2.5 rounded-xl bg-[#0F1E36] text-white text-xs font-semibold"
               >
-                Iniciar sesión
+                {t('bookingFlow.loginBtn')}
               </Link>
             </div>
           ) : !booking ? (
             <div className="rounded-2xl border border-[#E2E8F0] bg-[#F8FAFC] p-8 text-center">
-              <p className="text-sm font-semibold">Solicitud de reserva no encontrada.</p>
+              <p className="text-sm font-semibold">{t('bookingFlow.bookingNotFound')}</p>
             </div>
           ) : paidDone || booking.status !== 'pending_payment' ? (
             <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-8 text-center space-y-3">
               <CheckCircle2 className="w-10 h-10 text-emerald-700 mx-auto" aria-hidden="true" />
               <h1 className="font-display text-xl font-bold text-[#0F1E36]">
-                Pago reportado · {booking.booking_code}
+                {t('bookingFlow.paymentReportedTitle')} · {booking.booking_code}
               </h1>
               <p className="text-sm text-[#475569]">
-                Tu comprobante está en revisión por administración. Puedes ver el estado en Mis viajes.
+                {t('bookingFlow.paymentReportedDesc')}
               </p>
               <button
                 type="button"
                 onClick={() => router.push('/viajes')}
                 className="mt-2 px-5 py-2.5 rounded-xl bg-[#0F1E36] text-white text-xs font-semibold"
               >
-                Ver mis viajes
+                {t('bookingFlow.viewMyTripsBtn')}
               </button>
             </div>
           ) : (
@@ -230,7 +232,7 @@ export default function BookingPaymentClient({ bookingId }: { bookingId: string 
                   <div className="relative w-16 h-12 rounded-lg overflow-hidden bg-[#F1F5F9] shrink-0">
                     <Image
                       src={vehicleImage}
-                      alt={booking.vehicles ? `${booking.vehicles.make} ${booking.vehicles.model}` : 'Vehículo'}
+                      alt={booking.vehicles ? `${booking.vehicles.make} ${booking.vehicles.model}` : 'KIBO'}
                       fill
                       unoptimized
                       sizes="64px"
@@ -239,17 +241,17 @@ export default function BookingPaymentClient({ bookingId }: { bookingId: string 
                   </div>
                   <div>
                     <p className="text-xs font-semibold text-[#0086A8]">
-                      Solicitud {booking.booking_code} · Pendiente de pago
+                      {t('bookingFlow.requestPendingBadge').replace('{code}', booking.booking_code)}
                     </p>
                     <h1 className="font-display text-xl font-bold text-[#0F1E36]">
                       {booking.vehicles
                         ? `${booking.vehicles.make} ${booking.vehicles.model} (${booking.vehicles.year})`
-                        : 'Procesar pago'}
+                        : t('bookingFlow.payTitleFallback')}
                     </h1>
                   </div>
                 </div>
                 <div className="text-right">
-                  <p className="text-xs text-[#64748B]">Total a pagar</p>
+                  <p className="text-xs text-[#64748B]">{t('bookingFlow.totalPayable')}</p>
                   <p className="font-display text-2xl font-bold text-[#0F1E36] tabular-nums">
                     ${Number(booking.total_payable_usd).toFixed(2)} USD
                   </p>
@@ -259,7 +261,7 @@ export default function BookingPaymentClient({ bookingId }: { bookingId: string 
               <form onSubmit={handleSubmitReceipt} className="space-y-5">
                 <div>
                   <label htmlFor="pay-method" className="block text-xs font-semibold text-[#0F1E36]">
-                    Método de pago
+                    {t('bookingFlow.paymentMethodLabel')}
                   </label>
                   <select
                     id="pay-method"
@@ -288,7 +290,7 @@ export default function BookingPaymentClient({ bookingId }: { bookingId: string 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <label htmlFor="pay-ref" className="block text-xs font-semibold text-[#0F1E36]">
-                      Número de referencia
+                      {t('bookingFlow.referenceLabel')}
                     </label>
                     <input
                       id="pay-ref"
@@ -296,13 +298,13 @@ export default function BookingPaymentClient({ bookingId }: { bookingId: string 
                       required
                       value={referenceCode}
                       onChange={(e) => setReferenceCode(e.target.value)}
-                      placeholder="Ej. 00482910"
+                      placeholder={t('bookingFlow.referencePlaceholder')}
                       className="mt-1.5 w-full min-h-[44px] px-3.5 py-2 text-sm text-[#0F1E36] border border-[#CBD5E1] rounded-lg focus:outline-none focus:border-[#2B4C7E]"
                     />
                   </div>
                   <div>
                     <label htmlFor="pay-date" className="block text-xs font-semibold text-[#0F1E36]">
-                      Fecha del pago
+                      {t('bookingFlow.paymentDateLabel')}
                     </label>
                     <input
                       id="pay-date"
@@ -317,7 +319,7 @@ export default function BookingPaymentClient({ bookingId }: { bookingId: string 
 
                 <div>
                   <span className="block text-xs font-semibold text-[#0F1E36] mb-1.5">
-                    Comprobante de pago
+                    {t('bookingFlow.receiptLabel')}
                   </span>
                   <label
                     htmlFor="pay-receipt"
@@ -325,7 +327,7 @@ export default function BookingPaymentClient({ bookingId }: { bookingId: string 
                   >
                     <Upload className="w-4 h-4 text-[#2B4C7E] shrink-0" aria-hidden="true" />
                     <span className="truncate">
-                      {receiptFile ? receiptFile.name : 'Adjuntar captura o PDF del comprobante'}
+                      {receiptFile ? receiptFile.name : t('bookingFlow.receiptPlaceholder')}
                     </span>
                   </label>
                   <input
@@ -352,7 +354,7 @@ export default function BookingPaymentClient({ bookingId }: { bookingId: string 
                   className="w-full min-h-[48px] px-6 py-3 rounded-xl bg-[#00B4D8] hover:bg-[#00A2C4] disabled:opacity-60 text-[#0F1E36] text-sm font-bold inline-flex items-center justify-center gap-2 transition-colors"
                 >
                   <CreditCard className="w-4 h-4" aria-hidden="true" />
-                  <span>{submitting ? 'Enviando comprobante...' : 'Confirmar y reportar pago'}</span>
+                  <span>{submitting ? t('bookingFlow.sendingReceipt') : t('bookingFlow.confirmPaymentBtn')}</span>
                 </button>
               </form>
             </div>

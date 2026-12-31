@@ -668,7 +668,7 @@ export default function VehicleBookingModal({
                 Seguir explorando
               </button>
               <Link
-                href="/mis-viajes"
+                href="/trips"
                 onClick={onClose}
                 className="min-h-[44px] px-5 py-2.5 rounded-lg bg-[#0F1E36] text-white text-sm font-semibold hover:bg-[#2B4C7E] transition-colors inline-flex items-center justify-center"
               >
@@ -705,14 +705,14 @@ export default function VehicleBookingModal({
               {!user ? (
                 <>
                   <Link
-                    href="/ingresar"
+                    href="/login"
                     onClick={onClose}
                     className="min-h-[44px] px-5 py-2.5 rounded-xl bg-[#00B4D8] hover:bg-[#00A2C4] text-[#0F1E36] text-sm font-semibold inline-flex items-center justify-center"
                   >
                     Iniciar sesión
                   </Link>
                   <Link
-                    href="/registro"
+                    href="/register"
                     onClick={onClose}
                     className="min-h-[44px] px-5 py-2.5 rounded-xl border border-[#CBD5E1] text-[#0F1E36] text-sm font-medium hover:bg-[#F8FAFC] inline-flex items-center justify-center"
                   >
@@ -721,7 +721,7 @@ export default function VehicleBookingModal({
                 </>
               ) : (
                 <Link
-                  href={identityStatus === 'approved' ? '/perfil#nivel-2' : '/perfil#nivel-1'}
+                  href={identityStatus === 'approved' ? '/profile/identity#nivel-2' : '/profile/identity#nivel-1'}
                   onClick={onClose}
                   className="min-h-[44px] px-5 py-2.5 rounded-xl bg-[#00B4D8] hover:bg-[#00A2C4] text-[#0F1E36] text-sm font-semibold inline-flex items-center justify-center"
                 >

@@ -489,7 +489,7 @@ export default function TripExecutionPanel({ userId }: { userId: string }) {
           Explora la flota disponible, selecciona tus fechas y reserva con pago protegido en minutos.
         </p>
         <a
-          href="/explorar"
+          href="/explore"
           className="mt-6 min-h-[44px] px-6 py-2.5 rounded-xl bg-[#0F1E36] text-white text-sm font-semibold hover:bg-[#2B4C7E] transition-colors inline-flex items-center gap-2"
         >
           Explorar vehículos →
@@ -703,7 +703,7 @@ export default function TripExecutionPanel({ userId }: { userId: string }) {
                 <div className="flex items-center gap-2 shrink-0">
                   {isUnpaid && b.guest_id === userId && (
                     <Link
-                      href={`/pagar/${encodeURIComponent(b.id)}`}
+                      href={`/pay/${encodeURIComponent(b.id)}`}
                       className="min-h-[36px] px-3.5 py-1.5 rounded-lg bg-[#00B4D8] hover:bg-[#00A2C4] text-[#0F1E36] text-xs font-bold inline-flex items-center gap-1.5"
                     >
                       <CreditCard className="w-3.5 h-3.5" aria-hidden="true" />
@@ -790,7 +790,7 @@ export default function TripExecutionPanel({ userId }: { userId: string }) {
           {(activeBooking.status === 'pending_payment' || activeBooking.status === 'requested') &&
             activeBooking.guest_id === userId && (
               <Link
-                href={`/pagar/${encodeURIComponent(activeBooking.id)}`}
+                href={`/pay/${encodeURIComponent(activeBooking.id)}`}
                 className="min-h-[38px] px-4 py-2 rounded-lg bg-[#0F1E36] hover:bg-[#2B4C7E] text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
               >
                 <CreditCard className="w-3.5 h-3.5" aria-hidden="true" />

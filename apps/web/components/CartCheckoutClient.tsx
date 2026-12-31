@@ -79,7 +79,7 @@ export default function CartCheckoutClient() {
     if (!vehicle || !pricing) return;
     if (!user) {
       router.push(
-        `/ingresar?next=${encodeURIComponent(`/carrito?vehicleId=${vehicle.id}&start=${startDate}&end=${endDate}`)}`
+        `/login?next=${encodeURIComponent(`/cart?vehicleId=${vehicle.id}&start=${startDate}&end=${endDate}`)}`
       );
       return;
     }
@@ -104,7 +104,7 @@ export default function CartCheckoutClient() {
       if (!res.ok || !data.ok || !data.bookingId) {
         throw new Error(data.error || 'No se pudo registrar la solicitud.');
       }
-      router.push(`/pagar/${encodeURIComponent(data.bookingId)}`);
+      router.push(`/pay/${encodeURIComponent(data.bookingId)}`);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Error procesando solicitud.');
       setSubmitting(false);
@@ -129,7 +129,7 @@ export default function CartCheckoutClient() {
             </div>
             {vehicle && (
               <Link
-                href={`/vehiculos/${vehicle.id}?start=${encodeURIComponent(startDate)}&end=${encodeURIComponent(endDate)}`}
+                href={`/vehicles/${vehicle.id}?start=${encodeURIComponent(startDate)}&end=${encodeURIComponent(endDate)}`}
                 className="text-xs font-semibold text-[#2B4C7E] hover:text-[#0F1E36] inline-flex items-center gap-1"
               >
                 <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
@@ -146,7 +146,7 @@ export default function CartCheckoutClient() {
                 {t('bookingFlow.emptyCart')}
               </p>
               <Link
-                href="/explorar"
+                href="/explore"
                 className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#0F1E36] text-white text-xs font-semibold"
               >
                 <span>{t('bookingFlow.exploreBtn')}</span>

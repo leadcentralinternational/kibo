@@ -88,7 +88,7 @@ function StripeReturnContent() {
             </div>
             <div className="flex flex-col sm:flex-row gap-3 pt-2">
               <Link
-                href="/mis-viajes"
+                href="/trips"
                 className="flex-1 min-h-[44px] px-5 py-2.5 rounded-xl bg-[#0F1E36] hover:bg-[#2B4C7E] text-white text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors"
               >
                 <span>Ir a Mis viajes</span>
@@ -117,7 +117,7 @@ function StripeReturnContent() {
               </p>
             </div>
             <Link
-              href="/mis-viajes"
+              href="/trips"
               className="w-full min-h-[44px] px-5 py-2.5 rounded-xl bg-[#0F1E36] hover:bg-[#2B4C7E] text-white text-sm font-semibold inline-flex items-center justify-center transition-colors"
             >
               Ver estado en Mis viajes

@@ -190,7 +190,7 @@ export default function BookingPaymentClient({ bookingId }: { bookingId: string 
       <main className="flex-1 py-10 sm:py-14">
         <div className="max-w-[820px] mx-auto px-4 sm:px-6 space-y-6">
           <Link
-            href="/viajes"
+            href="/trips"
             className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#2B4C7E] hover:text-[#0F1E36]"
           >
             <ArrowLeft className="w-4 h-4" aria-hidden="true" />
@@ -203,7 +203,7 @@ export default function BookingPaymentClient({ bookingId }: { bookingId: string 
             <div className="rounded-2xl border border-[#E2E8F0] bg-[#F8FAFC] p-8 text-center space-y-3">
               <p className="text-sm font-semibold">{t('bookingFlow.loginToPay')}</p>
               <Link
-                href={`/ingresar?next=${encodeURIComponent(`/pagar/${bookingId}`)}`}
+                href={`/login?next=${encodeURIComponent(`/pay/${bookingId}`)}`}
                 className="inline-flex px-5 py-2.5 rounded-xl bg-[#0F1E36] text-white text-xs font-semibold"
               >
                 {t('bookingFlow.loginBtn')}
@@ -224,7 +224,7 @@ export default function BookingPaymentClient({ bookingId }: { bookingId: string 
               </p>
               <button
                 type="button"
-                onClick={() => router.push('/viajes')}
+                onClick={() => router.push('/trips')}
                 className="mt-2 px-5 py-2.5 rounded-xl bg-[#0F1E36] text-white text-xs font-semibold"
               >
                 {t('bookingFlow.viewMyTripsBtn')}

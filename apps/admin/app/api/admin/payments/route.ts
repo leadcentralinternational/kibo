@@ -152,14 +152,14 @@ export async function POST(request: Request) {
             type: 'payment_verified',
             title: `Pago validado · ${bookingRow.booking_code}`,
             body: 'Tu pago fue confirmado. Ya tienes el contacto del anfitrión, el chat activo y puedes coordinar la entrega en Mis Viajes.',
-            link_url: '/mis-viajes',
+            link_url: '/trips',
           },
           {
             user_id: bookingRow.host_id,
             type: 'booking_confirmed',
             title: `Nueva reserva confirmada · ${bookingRow.booking_code}`,
             body: 'El pago del conductor fue validado. Entra a Mis Viajes para ver su contacto, abrir el chat e iniciar el formulario de entrega.',
-            link_url: '/mis-viajes',
+            link_url: '/trips',
           },
         ]);
 
@@ -170,7 +170,7 @@ export async function POST(request: Request) {
           message:
             'Tu pago fue validado. Ya tienes acceso al contacto del anfitrión y al chat para coordinar la entrega del vehículo.',
           ctaLabel: 'Ir a Mis Viajes',
-          ctaPath: '/mis-viajes',
+          ctaPath: '/trips',
         });
         void sendKiboNotificationEmail(adminClient, {
           userId: bookingRow.host_id,
@@ -179,7 +179,7 @@ export async function POST(request: Request) {
           message:
             'El pago del conductor fue validado. Ingresa a Mis Viajes para coordinar la entrega e iniciar el formulario de inspección.',
           ctaLabel: 'Ver reserva',
-          ctaPath: '/mis-viajes',
+          ctaPath: '/trips',
         });
       } else {
         await adminClient.from('notifications').insert({
@@ -187,7 +187,7 @@ export async function POST(request: Request) {
           type: 'payment_rejected',
           title: `Pago observado · ${bookingRow.booking_code}`,
           body: body.rejectionReason ?? 'El comprobante no pudo ser validado.',
-          link_url: '/mis-viajes',
+          link_url: '/trips',
         });
         void sendKiboNotificationEmail(adminClient, {
           userId: bookingRow.guest_id,
@@ -197,7 +197,7 @@ export async function POST(request: Request) {
             body.rejectionReason ??
             'El comprobante no pudo ser validado. Ingresa a Mis Viajes para revisar los detalles.',
           ctaLabel: 'Revisar en Mis Viajes',
-          ctaPath: '/mis-viajes',
+          ctaPath: '/trips',
         });
       }
     }

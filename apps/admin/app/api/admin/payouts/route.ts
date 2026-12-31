@@ -311,7 +311,7 @@ export async function POST(request: Request) {
           ? `Pago liquidado (${booking.booking_code})`
           : `Reembolso completado (${booking.booking_code})`,
       body: `Se procesó tu transferencia por $${amountUsd} USD vía ${resolvedMethod} (ref. ${referenceCode}).`,
-      link_url: '/mis-viajes',
+      link_url: '/trips',
     });
 
     const payoutSubject =
@@ -324,7 +324,7 @@ export async function POST(request: Request) {
       heading: payoutSubject,
       message: `Se procesó tu transferencia por <strong>$${amountUsd} USD</strong> vía <strong>${resolvedMethod}</strong> (ref. <code>${referenceCode}</code>).`,
       ctaLabel: 'Ver mis viajes',
-      ctaPath: '/mis-viajes',
+      ctaPath: '/trips',
     });
 
     return NextResponse.json({ ok: true, payout: payoutRow });

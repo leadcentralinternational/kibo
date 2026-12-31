@@ -73,6 +73,7 @@ export const SEGMENTS: readonly SegmentDefinition[] = [
     description:
       'Elimina vehículos, fotos, documentos KYV, extras, bloqueos y purga imágenes en Cloudflare R2 + bucket kyv-documents.',
     tables: [
+      'vehicle_selected_items',
       'vehicle_photos',
       'vehicle_documents',
       'vehicle_extras',
@@ -182,6 +183,7 @@ export const TABLE_DELETE_ORDER: readonly string[] = [
   'payouts',
   'payments',
   'bookings',
+  'vehicle_selected_items',
   'vehicle_photos',
   'vehicle_documents',
   'vehicle_extras',
@@ -202,6 +204,7 @@ export const ALL_PUBLIC_TABLES: readonly string[] = [
   'companies',
   'kyc_documents',
   'vehicles',
+  'vehicle_selected_items',
   'vehicle_photos',
   'vehicle_documents',
   'vehicle_extras',

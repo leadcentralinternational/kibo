@@ -276,6 +276,73 @@ export interface Database {
         Update: Partial<Database['public']['Tables']['vehicle_documents']['Insert']>;
         Relationships: [];
       };
+      vehicle_catalog_items: {
+        Row: {
+          id: string;
+          item_type: 'vehicle_feature' | 'trip_included' | 'vehicle_extra';
+          category:
+            | 'safety'
+            | 'device_connectivity'
+            | 'comfort_additional'
+            | 'convenience'
+            | 'peace_of_mind'
+            | 'family_travel'
+            | 'fuel_convenience';
+          slug: string;
+          label_es: string;
+          label_en: string;
+          description_es: string | null;
+          description_en: string | null;
+          requires_price: boolean;
+          default_price_usd: number;
+          sort_order: number;
+          active: boolean;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          item_type: Database['public']['Tables']['vehicle_catalog_items']['Row']['item_type'];
+          category: Database['public']['Tables']['vehicle_catalog_items']['Row']['category'];
+          slug: string;
+          label_es: string;
+          label_en: string;
+          description_es?: string | null;
+          description_en?: string | null;
+          requires_price?: boolean;
+          default_price_usd?: number;
+          sort_order?: number;
+          active?: boolean;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: Partial<Database['public']['Tables']['vehicle_catalog_items']['Insert']>;
+        Relationships: [];
+      };
+      vehicle_selected_items: {
+        Row: {
+          id: string;
+          vehicle_id: string;
+          catalog_item_id: string;
+          price_usd: number;
+          quantity: number;
+          enabled: boolean;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          vehicle_id: string;
+          catalog_item_id: string;
+          price_usd?: number;
+          quantity?: number;
+          enabled?: boolean;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: Partial<Database['public']['Tables']['vehicle_selected_items']['Insert']>;
+        Relationships: [];
+      };
       bookings: {
         Row: {
           id: string;

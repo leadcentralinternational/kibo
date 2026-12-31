@@ -1,10 +1,68 @@
 import { createBrowserSupabaseClient } from '@kibo/db';
+import type { VehicleCatalogDisplayItem } from '@kibo/domain';
 import {
   calculatePublicVehicleRate,
   normalizeFuelType,
   resolveVehiclePhotoUrl,
   type Vehicle,
 } from '@/lib/rental-logic';
+
+export async function fetchVehicleCatalogDisplayItems(
+  vehicleIds: string[]
+): Promise<Record<string, VehicleCatalogDisplayItem[]>> {
+  if (vehicleIds.length === 0) return {};
+  try {
+    const supabase = createBrowserSupabaseClient();
+    const { data, error } = await supabase
+      .from('vehicle_selected_items')
+      .select(
+        'vehicle_id, catalog_item_id, price_usd, quantity, enabled, vehicle_catalog_items(id, slug, item_type, category, label_es, label_en, description_es, description_en, requires_price, sort_order)'
+      )
+      .in('vehicle_id', vehicleIds)
+      .eq('enabled', true);
+
+    if (error || !data) return {};
+
+    const byVehicle: Record<string, VehicleCatalogDisplayItem[]> = {};
+    for (const row of data as unknown as Array<{
+      vehicle_id: string;
+      catalog_item_id: string;
+      price_usd: number;
+      quantity: number;
+      vehicle_catalog_items: {
+        slug: string;
+        item_type: VehicleCatalogDisplayItem['itemType'];
+        category: VehicleCatalogDisplayItem['category'];
+        label_es: string;
+        label_en: string;
+        description_es?: string | null;
+        description_en?: string | null;
+        requires_price: boolean;
+        sort_order?: number;
+      } | null;
+    }>) {
+      const cat = row.vehicle_catalog_items;
+      if (!cat) continue;
+      if (!byVehicle[row.vehicle_id]) byVehicle[row.vehicle_id] = [];
+      byVehicle[row.vehicle_id].push({
+        catalogItemId: row.catalog_item_id,
+        slug: cat.slug,
+        itemType: cat.item_type,
+        category: cat.category,
+        labelEs: cat.label_es,
+        labelEn: cat.label_en,
+        descriptionEs: cat.description_es ?? null,
+        descriptionEn: cat.description_en ?? null,
+        requiresPrice: Boolean(cat.requires_price),
+        priceUsd: Number(row.price_usd ?? 0),
+        quantity: Math.max(1, Number(row.quantity ?? 1)),
+      });
+    }
+    return byVehicle;
+  } catch {
+    return {};
+  }
+}
 
 export async function fetchApprovedVehicleById(vehicleId: string): Promise<Vehicle | null> {
   const supabase = createBrowserSupabaseClient();
@@ -50,6 +108,8 @@ export async function fetchApprovedVehicleById(vehicleId: string): Promise<Vehic
     row.security_deposit_usd ?? Math.max(120, Math.round(dailyRate * 2))
   );
   const clientObj = row.clients as { full_name?: string } | null;
+  const catalogMap = await fetchVehicleCatalogDisplayItems([row.id]);
+  const catalogItems = catalogMap[row.id] ?? [];
 
   return {
     id: row.id,
@@ -87,6 +147,7 @@ export async function fetchApprovedVehicleById(vehicleId: string): Promise<Vehic
         ? 'Entrega directa en aeropuerto'
         : 'Retiro coordinado en ciudad',
     ],
+    catalogItems,
     isUserListed: true,
   };
 }

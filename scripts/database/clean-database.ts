@@ -723,6 +723,11 @@ function buildTargetedUserCleanupSql(plan: ExecutionPlan, userId: string): strin
       case 'bookings':
         statements.push(`DELETE FROM public.bookings WHERE id IN (${userBookingsSubquery});`);
         break;
+      case 'vehicle_selected_items':
+        statements.push(
+          `DELETE FROM public.vehicle_selected_items WHERE vehicle_id IN (${userVehiclesSubquery});`
+        );
+        break;
       case 'vehicle_photos':
         statements.push(
           `DELETE FROM public.vehicle_photos WHERE vehicle_id IN (${userVehiclesSubquery});`

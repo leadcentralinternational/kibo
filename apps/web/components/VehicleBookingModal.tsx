@@ -23,6 +23,11 @@ import {
   QrCode,
 } from 'lucide-react';
 import { createBrowserSupabaseClient } from '@kibo/db';
+import {
+  VEHICLE_CATALOG_CATEGORY_LABELS,
+  calculateExtrasTotalUsd,
+} from '@kibo/domain';
+import { useTranslation } from '@/lib/LanguageContext';
 import PhoneInput from '@/components/PhoneInput';
 import { uploadPaymentReceipt } from '@/lib/storage-client';
 import { useAuthStore } from '@/lib/use-auth-store';
@@ -71,6 +76,9 @@ export default function VehicleBookingModal({
   onConfirmBooking,
 }: VehicleBookingModalProps) {
   const { user } = useAuthStore();
+  const { language } = useTranslation();
+  const isEn = language === 'en';
+  const [selectedExtras, setSelectedExtras] = useState<Record<string, number>>({});
   const [identityStatus, setIdentityStatus] = useState<string | null>(null);
   const [drivingStatus, setDrivingStatus] = useState<string | null>(null);
   const [startDate, setStartDate] = useState(initialStartDate);
@@ -301,6 +309,34 @@ export default function VehicleBookingModal({
     protectionPlan,
     depositAmount: vehicle.depositAmount,
   });
+
+  const catalogFeatures = useMemo(
+    () => (vehicle.catalogItems ?? []).filter((i) => i.itemType === 'vehicle_feature'),
+    [vehicle.catalogItems]
+  );
+  const catalogIncluded = useMemo(
+    () => (vehicle.catalogItems ?? []).filter((i) => i.itemType === 'trip_included'),
+    [vehicle.catalogItems]
+  );
+  const catalogExtras = useMemo(
+    () => (vehicle.catalogItems ?? []).filter((i) => i.itemType === 'vehicle_extra'),
+    [vehicle.catalogItems]
+  );
+
+  const selectedExtrasTotal = useMemo(
+    () =>
+      calculateExtrasTotalUsd(
+        catalogExtras
+          .filter((ex) => (selectedExtras[ex.slug] ?? 0) > 0)
+          .map((ex) => ({
+            priceUsd: ex.priceUsd,
+            quantity: selectedExtras[ex.slug] ?? 1,
+          }))
+      ),
+    [catalogExtras, selectedExtras]
+  );
+
+  const totalDueWithExtras = Math.round((pricing.totalDueNow + selectedExtrasTotal) * 100) / 100;
 
   const handleInitBinanceAutoOrder = async () => {
     setBinanceErrorMsg(null);
@@ -885,21 +921,80 @@ export default function VehicleBookingModal({
                 </div>
               </div>
 
+              {catalogFeatures.length > 0 && (
+                <div className="space-y-2.5">
+                  <h3 className="text-xs font-semibold text-[#0F1E36]">
+                    {isEn ? 'Vehicle features' : 'Características del vehículo'}
+                  </h3>
+                  <div className="space-y-2">
+                    {(['safety', 'device_connectivity', 'comfort_additional'] as const).map(
+                      (cat) => {
+                        const group = catalogFeatures.filter((i) => i.category === cat);
+                        if (group.length === 0) return null;
+                        return (
+                          <div key={cat} className="space-y-1">
+                            <p className="text-[10px] font-semibold uppercase tracking-wide text-[#64748B]">
+                              {isEn
+                                ? VEHICLE_CATALOG_CATEGORY_LABELS[cat].en
+                                : VEHICLE_CATALOG_CATEGORY_LABELS[cat].es}
+                            </p>
+                            <div className="flex flex-wrap gap-1.5">
+                              {group.map((item) => (
+                                <span
+                                  key={item.slug}
+                                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#F8FAFC] border border-[#E2E8F0] text-[11px] text-[#0F1E36]"
+                                >
+                                  <Check className="w-3 h-3 text-[#0086A8]" aria-hidden="true" />
+                                  <span>{isEn ? item.labelEn : item.labelEs}</span>
+                                </span>
+                              ))}
+                            </div>
+                          </div>
+                        );
+                      }
+                    )}
+                  </div>
+                </div>
+              )}
+
               <div>
                 <h3 className="text-xs font-semibold text-[#0F1E36]">
-                  Incluido en este vehículo
+                  {isEn ? 'Included with your trip' : 'Incluido con tu viaje'}
                 </h3>
-                <ul className="mt-2.5 grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-[#64748B]">
-                  {vehicle.features.map((feature) => (
-                    <li key={feature} className="flex items-center gap-2">
-                      <Check
-                        className="w-3.5 h-3.5 text-[#2B4C7E] shrink-0"
-                        aria-hidden="true"
-                      />
-                      <span>{feature}</span>
-                    </li>
-                  ))}
-                </ul>
+                {catalogIncluded.length > 0 ? (
+                  <ul className="mt-2.5 space-y-2 text-xs text-[#64748B]">
+                    {catalogIncluded.map((item) => (
+                      <li key={item.slug} className="flex items-start gap-2">
+                        <Check
+                          className="w-3.5 h-3.5 text-[#0086A8] shrink-0 mt-0.5"
+                          aria-hidden="true"
+                        />
+                        <div>
+                          <span className="font-medium text-[#0F1E36]">
+                            {isEn ? item.labelEn : item.labelEs}
+                          </span>
+                          {(isEn ? item.descriptionEn : item.descriptionEs) && (
+                            <p className="text-[11px] text-[#64748B]">
+                              {isEn ? item.descriptionEn : item.descriptionEs}
+                            </p>
+                          )}
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <ul className="mt-2.5 grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-[#64748B]">
+                    {vehicle.features.map((feature) => (
+                      <li key={feature} className="flex items-center gap-2">
+                        <Check
+                          className="w-3.5 h-3.5 text-[#2B4C7E] shrink-0"
+                          aria-hidden="true"
+                        />
+                        <span>{feature}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
               </div>
 
               <div className="pt-4 border-t border-[#E2E8F0] space-y-2 text-xs text-[#64748B]">
@@ -1414,6 +1509,81 @@ export default function VehicleBookingModal({
                 </div>
               </div>
 
+              {/* Optional Extras from unified catalog */}
+              {catalogExtras.length > 0 && (
+                <div className="space-y-2.5 pt-2 border-t border-[#E2E8F0]">
+                  <h3 className="text-xs font-semibold text-[#0F1E36]">
+                    {isEn ? 'Optional extras' : 'Extras opcionales'}
+                  </h3>
+                  <div className="space-y-2">
+                    {catalogExtras.map((extra) => {
+                      const qty = selectedExtras[extra.slug] ?? 0;
+                      const isChecked = qty > 0;
+                      return (
+                        <div
+                          key={extra.slug}
+                          className={`rounded-xl border p-3 flex items-center justify-between gap-3 transition-colors ${
+                            isChecked
+                              ? 'border-[#0F1E36] bg-[#F8FAFC]'
+                              : 'border-[#E2E8F0] bg-white'
+                          }`}
+                        >
+                          <label className="flex items-start gap-2.5 cursor-pointer min-w-0 flex-1">
+                            <input
+                              type="checkbox"
+                              checked={isChecked}
+                              onChange={(e) =>
+                                setSelectedExtras((prev) => ({
+                                  ...prev,
+                                  [extra.slug]: e.target.checked ? 1 : 0,
+                                }))
+                              }
+                              className="mt-0.5 h-4 w-4 rounded border-[#CBD5E1] accent-[#0F1E36] shrink-0"
+                            />
+                            <div className="min-w-0">
+                              <span className="block text-xs font-semibold text-[#0F1E36]">
+                                {isEn ? extra.labelEn : extra.labelEs}
+                              </span>
+                              {(isEn ? extra.descriptionEn : extra.descriptionEs) && (
+                                <span className="block text-[11px] text-[#64748B]">
+                                  {isEn ? extra.descriptionEn : extra.descriptionEs}
+                                </span>
+                              )}
+                            </div>
+                          </label>
+                          <div className="flex items-center gap-2 shrink-0">
+                            {isChecked && extra.quantity > 1 && (
+                              <select
+                                aria-label={`Cantidad ${extra.labelEs}`}
+                                value={qty}
+                                onChange={(e) =>
+                                  setSelectedExtras((prev) => ({
+                                    ...prev,
+                                    [extra.slug]: Math.max(1, Number(e.target.value) || 1),
+                                  }))
+                                }
+                                className="rounded-md border border-[#CBD5E1] bg-white px-2 py-1 text-xs font-semibold text-[#0F1E36] tabular-nums"
+                              >
+                                {Array.from({ length: extra.quantity }, (_, idx) => idx + 1).map(
+                                  (n) => (
+                                    <option key={n} value={n}>
+                                      ×{n}
+                                    </option>
+                                  )
+                                )}
+                              </select>
+                            )}
+                            <span className="text-xs font-bold text-[#0F1E36] tabular-nums">
+                              +${extra.priceUsd}
+                            </span>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
               {/* Pricing breakdown */}
               <div className="rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] p-4 space-y-2 text-xs sm:text-sm tabular-nums">
                 <div className="flex justify-between text-[#64748B]">
@@ -1423,6 +1593,12 @@ export default function VehicleBookingModal({
                   </span>
                   <span className="text-[#0F1E36]">${pricing.baseSubtotal}</span>
                 </div>
+                {selectedExtrasTotal > 0 && (
+                  <div className="flex justify-between text-[#64748B]">
+                    <span>{isEn ? 'Optional extras' : 'Extras opcionales'}</span>
+                    <span className="text-[#0F1E36]">${selectedExtrasTotal}</span>
+                  </div>
+                )}
                 {pricing.protectionTotal > 0 && (
                   <div className="flex justify-between text-[#64748B]">
                     <span>
@@ -1451,7 +1627,7 @@ export default function VehicleBookingModal({
                     data-testid="booking-total-due"
                     className="font-display text-lg font-bold text-[#0F1E36]"
                   >
-                    ${pricing.totalDueNow}
+                    ${totalDueWithExtras}
                   </span>
                 </div>
               </div>

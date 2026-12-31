@@ -5,6 +5,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { ArrowLeft, ArrowRight, Calendar, MapPin, ShieldCheck, ShoppingCart } from 'lucide-react';
+import { calculateExtrasTotalUsd } from '@kibo/domain';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
 import { useAuthStore } from '@/lib/use-auth-store';
@@ -21,7 +22,7 @@ import {
 export default function CartCheckoutClient() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { t } = useTranslation();
+  const { t, language } = useTranslation();
   const { user, authLoading } = useAuthStore();
   const { allVehicles } = useKiboStore();
 
@@ -29,6 +30,18 @@ export default function CartCheckoutClient() {
   const vehicleId = searchParams.get('vehicleId') ?? '';
   const startDate = searchParams.get('start') || defaults.startDate;
   const endDate = searchParams.get('end') || defaults.endDate;
+  const initialExtras = useMemo(() => {
+    const raw = searchParams.get('extras') ?? '';
+    const map: Record<string, number> = {};
+    for (const part of raw.split(',')) {
+      const [slug, qtyStr] = part.split(':');
+      const qty = Number(qtyStr);
+      if (slug && Number.isFinite(qty) && qty > 0) {
+        map[slug] = Math.floor(qty);
+      }
+    }
+    return map;
+  }, [searchParams]);
 
   const storeMatch = useMemo(
     () => allVehicles.find((v) => v.id === vehicleId) ?? null,
@@ -39,6 +52,7 @@ export default function CartCheckoutClient() {
   const [loading, setLoading] = useState<boolean>(Boolean(vehicleId) && !storeMatch);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [selectedExtras, setSelectedExtras] = useState<Record<string, number>>(initialExtras);
 
   useEffect(() => {
     if (!vehicleId) {
@@ -74,6 +88,37 @@ export default function CartCheckoutClient() {
       depositAmount: vehicle.depositAmount,
     });
   }, [vehicle, days]);
+
+  const vehicleExtras = useMemo(
+    () => (vehicle?.catalogItems ?? []).filter((item) => item.itemType === 'vehicle_extra'),
+    [vehicle]
+  );
+  const extrasTotalUsd = useMemo(
+    () =>
+      calculateExtrasTotalUsd(
+        vehicleExtras.map((extra) => ({
+          priceUsd: extra.priceUsd,
+          quantity: selectedExtras[extra.slug] ?? 0,
+        }))
+      ),
+    [vehicleExtras, selectedExtras]
+  );
+  const totalPayableWithExtras = useMemo(() => {
+    if (!pricing) return 0;
+    return Number((pricing.totalDueNow + extrasTotalUsd).toFixed(2));
+  }, [pricing, extrasTotalUsd]);
+
+  const toggleExtra = (slug: string) => {
+    setSelectedExtras((prev) => {
+      const next = { ...prev };
+      if (next[slug]) {
+        delete next[slug];
+      } else {
+        next[slug] = 1;
+      }
+      return next;
+    });
+  };
 
   const handleProcessPayment = async () => {
     if (!vehicle || !pricing) return;
@@ -196,6 +241,42 @@ export default function CartCheckoutClient() {
                   </div>
                 </div>
 
+                {vehicleExtras.length > 0 && (
+                  <div className="rounded-xl border border-[#E2E8F0] p-4 space-y-2.5">
+                    <p className="text-xs font-bold text-[#0F1E36]">
+                      {language === 'en' ? 'Optional extras' : 'Extras opcionales'}
+                    </p>
+                    <div className="space-y-2">
+                      {vehicleExtras.map((extra) => {
+                        const qty = selectedExtras[extra.slug] ?? 0;
+                        const checked = qty > 0;
+                        return (
+                          <label
+                            key={extra.slug}
+                            className="flex items-center justify-between gap-2 text-xs cursor-pointer"
+                          >
+                            <span className="flex items-center gap-2 text-[#0F1E36]">
+                              <input
+                                type="checkbox"
+                                checked={checked}
+                                onChange={() => toggleExtra(extra.slug)}
+                                className="w-4 h-4 rounded border-[#CBD5E1] accent-[#0F1E36]"
+                              />
+                              <span className="font-medium">
+                                {language === 'en' ? extra.labelEn : extra.labelEs}
+                                {qty > 1 ? ` (×${qty})` : ''}
+                              </span>
+                            </span>
+                            <span className="font-semibold text-[#0086A8] tabular-nums">
+                              +${(extra.priceUsd * Math.max(1, qty)).toFixed(2)} USD
+                            </span>
+                          </label>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
                 {user && (
                   <div className="rounded-xl border border-[#E2E8F0] p-4 text-xs flex items-center gap-2.5">
                     <ShieldCheck className="w-4 h-4 text-[#047857] shrink-0" aria-hidden="true" />
@@ -232,9 +313,17 @@ export default function CartCheckoutClient() {
                       ${pricing.refundableDeposit} USD
                     </span>
                   </div>
+                  {extrasTotalUsd > 0 && (
+                    <div className="flex justify-between text-[#0086A8]">
+                      <span>{language === 'en' ? 'Optional extras' : 'Extras opcionales'}</span>
+                      <span className="font-semibold tabular-nums">
+                        +${extrasTotalUsd.toFixed(2)} USD
+                      </span>
+                    </div>
+                  )}
                   <div className="pt-3 border-t border-[#E2E8F0] flex justify-between text-base font-bold text-[#0F1E36]">
                     <span>{t('bookingFlow.totalPayable')}</span>
-                    <span className="tabular-nums">${pricing.totalDueNow} USD</span>
+                    <span className="tabular-nums">${totalPayableWithExtras} USD</span>
                   </div>
                 </div>
 

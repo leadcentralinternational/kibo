@@ -8,6 +8,7 @@ import {
   ArrowLeft,
   ArrowRight,
   Calendar,
+  Check,
   ChevronLeft,
   ChevronRight,
   Fuel,
@@ -15,10 +16,17 @@ import {
   MapPin,
   ShieldAlert,
   ShieldCheck,
+  Sparkles,
   Star,
   Users,
 } from 'lucide-react';
 import { createBrowserSupabaseClient } from '@kibo/db';
+import {
+  calculateExtrasTotalUsd,
+  VEHICLE_CATALOG_CATEGORY_LABELS,
+  type VehicleCatalogCategory,
+  type VehicleCatalogDisplayItem,
+} from '@kibo/domain';
 import { getLocalTodayIso } from '@kibo/types';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
@@ -42,7 +50,7 @@ interface VehicleDetailClientProps {
 export default function VehicleDetailClient({ vehicleId }: VehicleDetailClientProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { t } = useTranslation();
+  const { t, language } = useTranslation();
   const { user } = useAuthStore();
   const { allVehicles } = useKiboStore();
 
@@ -64,6 +72,7 @@ export default function VehicleDetailClient({ vehicleId }: VehicleDetailClientPr
   const [needsValidationNotice, setNeedsValidationNotice] = useState(false);
   const [checkingEligibility, setCheckingEligibility] = useState(false);
   const [blockedRanges, setBlockedRanges] = useState<DateRange[]>([]);
+  const [selectedExtras, setSelectedExtras] = useState<Record<string, number>>({});
 
   useEffect(() => {
     let active = true;
@@ -133,6 +142,76 @@ export default function VehicleDetailClient({ vehicleId }: VehicleDetailClientPr
     });
   }, [vehicle, days]);
 
+  const catalogItems = useMemo(() => vehicle?.catalogItems ?? [], [vehicle]);
+  const groupDisplayByCategory = (items: VehicleCatalogDisplayItem[]) => {
+    const map = new Map<VehicleCatalogCategory, VehicleCatalogDisplayItem[]>();
+    for (const item of items) {
+      const list = map.get(item.category) ?? [];
+      list.push(item);
+      map.set(item.category, list);
+    }
+    return Array.from(map.entries()).map(([category, groupItems]) => ({
+      category,
+      items: groupItems,
+    }));
+  };
+  const vehicleFeatureGroups = useMemo(
+    () =>
+      groupDisplayByCategory(
+        catalogItems.filter((item) => item.itemType === 'vehicle_feature')
+      ),
+    [catalogItems]
+  );
+  const tripIncludedGroups = useMemo(
+    () =>
+      groupDisplayByCategory(
+        catalogItems.filter((item) => item.itemType === 'trip_included')
+      ),
+    [catalogItems]
+  );
+  const vehicleExtras = useMemo(
+    () => catalogItems.filter((item) => item.itemType === 'vehicle_extra'),
+    [catalogItems]
+  );
+  const extrasTotalUsd = useMemo(
+    () =>
+      calculateExtrasTotalUsd(
+        vehicleExtras.map((extra) => ({
+          priceUsd: extra.priceUsd,
+          quantity: selectedExtras[extra.slug] ?? 0,
+        }))
+      ),
+    [vehicleExtras, selectedExtras]
+  );
+  const totalEstimatedWithExtras = useMemo(() => {
+    if (!pricing) return 0;
+    return Number((pricing.totalDueNow + extrasTotalUsd).toFixed(2));
+  }, [pricing, extrasTotalUsd]);
+
+  const toggleExtra = (slug: string) => {
+    setSelectedExtras((prev) => {
+      const next = { ...prev };
+      if (next[slug]) {
+        delete next[slug];
+      } else {
+        next[slug] = 1;
+      }
+      return next;
+    });
+  };
+
+  const setExtraQty = (slug: string, qty: number) => {
+    setSelectedExtras((prev) => {
+      const next = { ...prev };
+      if (qty <= 0) {
+        delete next[slug];
+      } else {
+        next[slug] = qty;
+      }
+      return next;
+    });
+  };
+
   const handleRequestVehicle = async () => {
     if (!vehicle) return;
     setRequestError(null);
@@ -173,9 +252,14 @@ export default function VehicleDetailClient({ vehicleId }: VehicleDetailClientPr
         return;
       }
 
-      router.push(
-        `/cart?vehicleId=${encodeURIComponent(vehicle.id)}&start=${encodeURIComponent(startDate)}&end=${encodeURIComponent(endDate)}`
-      );
+      const extrasParam = Object.entries(selectedExtras)
+        .filter(([, qty]) => qty > 0)
+        .map(([slug, qty]) => `${slug}:${qty}`)
+        .join(',');
+      const cartUrl = `/cart?vehicleId=${encodeURIComponent(vehicle.id)}&start=${encodeURIComponent(startDate)}&end=${encodeURIComponent(endDate)}${
+        extrasParam ? `&extras=${encodeURIComponent(extrasParam)}` : ''
+      }`;
+      router.push(cartUrl);
     } catch {
       setRequestError(t('bookingFlow.verifyCheckErr'));
     } finally {
@@ -359,6 +443,140 @@ export default function VehicleDetailClient({ vehicleId }: VehicleDetailClientPr
                   <p className="mt-1 text-xs font-semibold text-[#0F1E36] truncate">{vehicle.hostName}</p>
                 </div>
               </div>
+
+              {/* Características del vehículo (#206) */}
+              {vehicleFeatureGroups.length > 0 && (
+                <section className="rounded-2xl border border-[#E2E8F0] bg-white p-5 space-y-4">
+                  <div className="flex items-center gap-2">
+                    <Sparkles className="w-4 h-4 text-[#0086A8]" aria-hidden="true" />
+                    <h2 className="font-display text-base font-bold text-[#0F1E36]">
+                      {language === 'en' ? 'Vehicle features' : 'Características del vehículo'}
+                    </h2>
+                  </div>
+                  <div className="space-y-3.5">
+                    {vehicleFeatureGroups.map(({ category, items }) => {
+                      const catLabel = VEHICLE_CATALOG_CATEGORY_LABELS[category];
+                      return (
+                        <div key={category} className="space-y-2">
+                          <p className="text-[11px] font-semibold uppercase tracking-wider text-[#64748B]">
+                            {language === 'en' ? catLabel.en : catLabel.es}
+                          </p>
+                          <div className="flex flex-wrap gap-2">
+                            {items.map((item) => (
+                              <span
+                                key={item.slug}
+                                className="inline-flex items-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-1.5 text-xs font-medium text-[#0F1E36]"
+                              >
+                                <Check className="w-3.5 h-3.5 text-[#0086A8]" aria-hidden="true" />
+                                <span>{language === 'en' ? item.labelEn : item.labelEs}</span>
+                              </span>
+                            ))}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </section>
+              )}
+
+              {/* Incluido en tu viaje (#206) */}
+              {tripIncludedGroups.length > 0 && (
+                <section className="rounded-2xl border border-emerald-200 bg-emerald-50/50 p-5 space-y-4">
+                  <div className="flex items-center gap-2">
+                    <ShieldCheck className="w-4 h-4 text-emerald-700" aria-hidden="true" />
+                    <h2 className="font-display text-base font-bold text-[#0F1E36]">
+                      {language === 'en' ? 'Included with your trip' : 'Incluido en tu viaje'}
+                    </h2>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    {tripIncludedGroups.map(({ category, items }) => {
+                      const catLabel = VEHICLE_CATALOG_CATEGORY_LABELS[category];
+                      return (
+                        <div key={category} className="space-y-1.5">
+                          <p className="text-[11px] font-semibold uppercase tracking-wider text-emerald-800">
+                            {language === 'en' ? catLabel.en : catLabel.es}
+                          </p>
+                          <ul className="space-y-1.5">
+                            {items.map((item) => (
+                              <li
+                                key={item.slug}
+                                className="flex items-center gap-2 text-xs font-medium text-[#0F1E36]"
+                              >
+                                <Check className="w-3.5 h-3.5 text-emerald-600 shrink-0" aria-hidden="true" />
+                                <span>{language === 'en' ? item.labelEn : item.labelEs}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </section>
+              )}
+
+              {/* Extras opcionales (#206) */}
+              {vehicleExtras.length > 0 && (
+                <section className="rounded-2xl border border-[#E2E8F0] bg-white p-5 space-y-3">
+                  <div>
+                    <h2 className="font-display text-base font-bold text-[#0F1E36]">
+                      {language === 'en' ? 'Optional extras' : 'Extras opcionales'}
+                    </h2>
+                    <p className="text-xs text-[#64748B] mt-0.5">
+                      {language === 'en'
+                        ? 'Add optional services offered by the host to your trip.'
+                        : 'Agrega servicios opcionales ofrecidos por el anfitrión a tu viaje.'}
+                    </p>
+                  </div>
+                  <div className="space-y-2.5">
+                    {vehicleExtras.map((extra) => {
+                      const qty = selectedExtras[extra.slug] ?? 0;
+                      const checked = qty > 0;
+                      const maxQty = Math.max(1, extra.quantity || 1);
+                      return (
+                        <div
+                          key={extra.slug}
+                          className={`rounded-xl border p-3.5 flex items-center justify-between gap-3 transition-colors ${
+                            checked
+                              ? 'border-[#0086A8] bg-[#F0F9FF]'
+                              : 'border-[#E2E8F0] bg-[#F8FAFC]'
+                          }`}
+                        >
+                          <label className="flex items-center gap-3 cursor-pointer flex-1 min-w-0">
+                            <input
+                              type="checkbox"
+                              checked={checked}
+                              onChange={() => toggleExtra(extra.slug)}
+                              className="w-4 h-4 rounded border-[#CBD5E1] accent-[#0F1E36]"
+                            />
+                            <div className="min-w-0">
+                              <p className="text-xs font-semibold text-[#0F1E36]">
+                                {language === 'en' ? extra.labelEn : extra.labelEs}
+                              </p>
+                              <p className="text-[11px] text-[#64748B]">
+                                +${extra.priceUsd.toFixed(2)} USD
+                              </p>
+                            </div>
+                          </label>
+                          {checked && maxQty > 1 && (
+                            <select
+                              aria-label={language === 'en' ? extra.labelEn : extra.labelEs}
+                              value={qty}
+                              onChange={(e) => setExtraQty(extra.slug, Number(e.target.value))}
+                              className="rounded-lg border border-[#CBD5E1] bg-white px-2 py-1 text-xs font-semibold text-[#0F1E36]"
+                            >
+                              {Array.from({ length: maxQty }, (_, i) => i + 1).map((n) => (
+                                <option key={n} value={n}>
+                                  ×{n}
+                                </option>
+                              ))}
+                            </select>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </section>
+              )}
             </div>
 
             {/* Right: Dates + Summary + Solicitar */}
@@ -411,9 +629,17 @@ export default function VehicleDetailClient({ vehicleId }: VehicleDetailClientPr
                       ${pricing.refundableDeposit} USD
                     </span>
                   </div>
+                  {extrasTotalUsd > 0 && (
+                    <div className="flex justify-between text-[#0086A8]">
+                      <span>{language === 'en' ? 'Optional extras' : 'Extras opcionales'}</span>
+                      <span className="font-semibold tabular-nums">
+                        +${extrasTotalUsd.toFixed(2)} USD
+                      </span>
+                    </div>
+                  )}
                   <div className="pt-2 border-t border-[#E2E8F0] flex justify-between text-sm font-bold text-[#0F1E36]">
                     <span>{t('bookingFlow.estimatedTotal')}</span>
-                    <span className="tabular-nums">${pricing.totalDueNow} USD</span>
+                    <span className="tabular-nums">${totalEstimatedWithExtras} USD</span>
                   </div>
                 </div>
               )}

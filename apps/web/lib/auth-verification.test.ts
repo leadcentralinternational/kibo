@@ -30,23 +30,17 @@ test('validateLoginForm rejects invalid email and short password', () => {
   assert.equal(Object.keys(ok).length, 0);
 });
 
-test('validateRegisterForm enforces matching passwords and phone digits', () => {
+test('validateRegisterForm enforces valid email and matching passwords', () => {
   const bad = validateRegisterForm({
-    fullName: 'Ma',
     email: 'bad',
-    phone: '12',
     password: 'secret',
     confirmPassword: 'other',
   });
-  assert.ok(bad.fullName);
   assert.ok(bad.email);
-  assert.ok(bad.phone);
   assert.ok(bad.confirmPassword);
 
   const ok = validateRegisterForm({
-    fullName: 'María González',
     email: 'maria@kibo.app',
-    phone: '+58 412 555 1234',
     password: 'Password123',
     confirmPassword: 'Password123',
   });

@@ -106,9 +106,9 @@ export interface LoginFormInput {
 }
 
 export interface RegisterFormInput {
-  fullName: string;
+  fullName?: string;
   email: string;
-  phone: string;
+  phone?: string;
   password: string;
   confirmPassword: string;
 }
@@ -219,17 +219,8 @@ export function validateRegisterForm(
   const errors: Record<string, string> = {};
   const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-  if (input.fullName.trim().length < 3) {
-    errors.fullName = 'Ingresa tu nombre y apellido completo.';
-  }
-
   if (!emailPattern.test(input.email.trim())) {
     errors.email = 'Ingresa un correo electrónico válido.';
-  }
-
-  const digits = input.phone.replace(/\D/g, '');
-  if (digits.length < 7) {
-    errors.phone = 'Ingresa un número de teléfono válido.';
   }
 
   if (input.password.length < 6) {

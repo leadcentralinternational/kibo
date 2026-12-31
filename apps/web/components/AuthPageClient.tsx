@@ -7,7 +7,6 @@ import { captureFirstTouchUtm } from '@/lib/utm';
 import {
   Mail,
   Lock,
-  User,
   Phone,
   ShieldCheck,
   Car,
@@ -17,7 +16,6 @@ import {
 } from 'lucide-react';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
-import PhoneInput from '@/components/PhoneInput';
 import { useAuthStore } from '@/lib/use-auth-store';
 import { useTranslation } from '@/lib/LanguageContext';
 import {
@@ -69,9 +67,7 @@ export default function AuthPageClient({ mode }: AuthPageClientProps) {
   const [loginPassword, setLoginPassword] = useState('');
 
   // Email register state
-  const [fullName, setFullName] = useState('');
   const [regEmail, setRegEmail] = useState('');
-  const [regPhone, setRegPhone] = useState('');
   const regRole: UserRole = 'conductor';
   const [regPassword, setRegPassword] = useState('');
   const [regConfirm, setRegConfirm] = useState('');
@@ -127,9 +123,7 @@ export default function AuthPageClient({ mode }: AuthPageClientProps) {
     setAuthErrorMessage(null);
     setAuthStatusMessage(null);
     const validationErrors = validateRegisterForm({
-      fullName,
       email: regEmail,
-      phone: regPhone,
       password: regPassword,
       confirmPassword: regConfirm,
     });
@@ -141,9 +135,7 @@ export default function AuthPageClient({ mode }: AuthPageClientProps) {
     setIsSubmitting(true);
     try {
       const data = await signUpWithEmail({
-        fullName,
         email: regEmail,
-        phone: regPhone,
         password: regPassword,
         role: regRole,
       });
@@ -408,63 +400,6 @@ export default function AuthPageClient({ mode }: AuthPageClientProps) {
                         noValidate
                         className="space-y-4"
                       >
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                          <div>
-                            <label
-                              htmlFor="reg-name"
-                              className="block text-xs font-medium text-[#0F1E36]"
-                            >
-                              {t('auth.nameLabel')}
-                            </label>
-                            <div className="mt-1.5 relative">
-                              <User
-                                className="w-4 h-4 text-[#64748B] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
-                                aria-hidden="true"
-                              />
-                              <input
-                                id="reg-name"
-                                type="text"
-                                value={fullName}
-                                onChange={(e) => setFullName(e.target.value)}
-                                placeholder={t('auth.namePlaceholder')}
-                                className="w-full min-h-[44px] pl-10 pr-3.5 py-2 text-sm text-[#0F1E36] border border-[#CBD5E1] rounded-lg focus:outline-none focus:border-[#2B4C7E]"
-                              />
-                            </div>
-                            {errors.fullName && (
-                              <p
-                                role="alert"
-                                className="mt-1 text-xs text-red-700"
-                              >
-                                {errors.fullName}
-                              </p>
-                            )}
-                          </div>
-
-                          <div>
-                            <label
-                              htmlFor="reg-phone"
-                              className="block text-xs font-medium text-[#0F1E36]"
-                            >
-                              {t('auth.phoneLabel')}
-                            </label>
-                            <div className="mt-1.5">
-                              <PhoneInput
-                                id="reg-phone"
-                                value={regPhone}
-                                onChange={setRegPhone}
-                              />
-                            </div>
-                            {errors.phone && (
-                              <p
-                                role="alert"
-                                className="mt-1 text-xs text-red-700"
-                              >
-                                {errors.phone}
-                              </p>
-                            )}
-                          </div>
-                        </div>
-
                         <div>
                           <label
                             htmlFor="reg-email"

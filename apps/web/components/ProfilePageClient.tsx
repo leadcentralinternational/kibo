@@ -164,7 +164,22 @@ export default function ProfilePageClient() {
   } = useAuthStore();
   const { lastEventTick } = useNotifications();
 
-  const [activeTab, setActiveTab] = useState<ProfileTab>('identidad');
+  const tabFromUrl = searchParams.get('tab') as ProfileTab | null;
+  const validTabs: ProfileTab[] = ['identidad', 'reservas', 'publicaciones', 'carros', 'datos'];
+  const [activeTab, setActiveTabState] = useState<ProfileTab>(
+    tabFromUrl && validTabs.includes(tabFromUrl) ? tabFromUrl : 'identidad'
+  );
+
+  useEffect(() => {
+    if (tabFromUrl && validTabs.includes(tabFromUrl)) {
+      setActiveTabState(tabFromUrl);
+    }
+  }, [tabFromUrl]);
+
+  const setActiveTab = (tab: ProfileTab) => {
+    setActiveTabState(tab);
+    router.replace(`/perfil?tab=${tab}`, { scroll: false });
+  };
 
   // Account edit fields (synced lazily on edit or from DB)
   const [editFirstName, setEditFirstName] = useState<string | null>(null);
@@ -715,7 +730,7 @@ export default function ProfilePageClient() {
                   {companyRecord?.verification_status === 'approved' && (
                     <span className="px-2.5 py-0.5 rounded-full bg-[#0F1E36] text-[#05D69E] text-[11px] font-bold inline-flex items-center gap-1 shrink-0">
                       <Building2 className="w-3 h-3" aria-hidden="true" />
-                      <span>Cuenta de empresa</span>
+                      <span>{t('profile.companyAccountBadge')}</span>
                     </span>
                   )}
                 </div>
@@ -891,7 +906,7 @@ export default function ProfilePageClient() {
                   }`}
               >
                 <Clock className="w-4 h-4" aria-hidden="true" />
-                <span>Mis reservas ({myBookingsCount})</span>
+                <span>{t('profile.tabBookings')} ({myBookingsCount})</span>
               </button>
             )}
 
@@ -927,22 +942,6 @@ export default function ProfilePageClient() {
               </>
             )}
 
-            {(myBookingsCount > 0 || hasHostAccess) && (
-              <button
-                type="button"
-                role="tab"
-                aria-selected={effectiveTab === 'reservas'}
-                onClick={() => setActiveTab('reservas')}
-                className={`min-h-[42px] px-4 py-2 rounded-lg text-sm font-medium inline-flex items-center gap-2 transition-colors whitespace-nowrap shrink-0 tabular-nums ${effectiveTab === 'reservas'
-                  ? 'bg-[#0F1E36] text-white'
-                  : 'bg-[#F8FAFC] text-[#64748B] hover:text-[#0F1E36]'
-                  }`}
-              >
-                <Clock className="w-4 h-4" aria-hidden="true" />
-                <span>Mis reservas ({myBookingsCount})</span>
-              </button>
-            )}
-
             {hasHostAccess && (
               <button
                 type="button"
@@ -970,7 +969,7 @@ export default function ProfilePageClient() {
                 className="min-h-[42px] px-4 py-2 rounded-lg text-sm font-semibold inline-flex items-center gap-2 transition-colors whitespace-nowrap shrink-0 bg-[#05D69E]/15 text-[#0F1E36] border border-[#05D69E]/50 hover:bg-[#05D69E]/25"
               >
                 <Car className="w-4 h-4 text-[#047857]" aria-hidden="true" />
-                <span>Publicar vehículos</span>
+                <span>{t('profile.publishVehiclesBtn')}</span>
               </button>
             )}
           </div>
@@ -978,22 +977,242 @@ export default function ProfilePageClient() {
           {/* Active tab content */}
           <div className="mt-8">
             {effectiveTab === 'identidad' && (
-              <IdentityVerificationSection
-                identity={identity}
-                dbClient={dbClient}
-                dbIdentityStatus={dbIdentityStatus}
-                hidePublishLink={!hasHostAccess || myVehicles.length > 0}
-                dbDrivingStatus={dbDrivingStatus}
-                dbDocStatuses={dbDocStatuses}
-                dbDocNotes={dbDocNotes}
-                dbDocFiles={dbDocFiles}
-                dbDocMetadata={dbDocMetadata}
-                onDocumentUploaded={() => setReloadTick((t) => t + 1)}
-                onSubmitDocument={submitIdentityDocument}
-                onSubmitSelfie={submitIdentitySelfie}
-                onSubmitLicense={submitDriverLicense}
-                onSubmitMedicalCert={submitMedicalCert}
-              />
+              <>
+                <IdentityVerificationSection
+                  identity={identity}
+                  dbClient={dbClient}
+                  dbIdentityStatus={dbIdentityStatus}
+                  hidePublishLink={!hasHostAccess || myVehicles.length > 0}
+                  dbDrivingStatus={dbDrivingStatus}
+                  dbDocStatuses={dbDocStatuses}
+                  dbDocNotes={dbDocNotes}
+                  dbDocFiles={dbDocFiles}
+                  dbDocMetadata={dbDocMetadata}
+                  onDocumentUploaded={() => setReloadTick((t) => t + 1)}
+                  onSubmitDocument={submitIdentityDocument}
+                  onSubmitSelfie={submitIdentitySelfie}
+                  onSubmitLicense={submitDriverLicense}
+                  onSubmitMedicalCert={submitMedicalCert}
+                />
+
+                <div className="mt-8 rounded-2xl border border-[#E2E8F0] bg-white p-6 space-y-4">
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div>
+                      <h2 className="font-display text-lg font-bold text-[#0F1E36] flex items-center gap-2">
+                        <Building2 className="w-5 h-5 text-[#2B4C7E]" aria-hidden="true" />
+                        <span>{t('auth.corporateToggle')}</span>
+                      </h2>
+                      <p className="text-xs text-[#64748B] mt-0.5">
+                        {t('auth.corporateNameLabel')} · {t('auth.corporateRifLabel')} · {t('auth.corporateActaLabel')}
+                      </p>
+                    </div>
+                    {companyRecord ? (
+                      <span className="px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold">
+                        {companyRecord.verification_status === 'approved'
+                          ? t('profile.approved')
+                          : companyRecord.verification_status === 'rejected'
+                            ? t('profile.needsAdjustment')
+                            : t('profile.inReview')}
+                      </span>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setShowCorporateForm((prev) => !prev)}
+                        className="min-h-[40px] px-4 py-2 rounded-xl bg-[#0F1E36] hover:bg-[#2B4C7E] text-white text-xs font-semibold transition-colors"
+                      >
+                        {showCorporateForm ? '×' : t('auth.corporateToggle')}
+                      </button>
+                    )}
+                  </div>
+
+                  {companyRecord ? (
+                    <div className="rounded-xl border border-[#CBD5E1] bg-[#F8FAFC] p-4 grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                      <div>
+                        <p className="text-[#64748B]">{t('auth.corporateNameLabel')}</p>
+                        <p className="font-semibold text-[#0F1E36] mt-0.5">{companyRecord.business_name}</p>
+                      </div>
+                      <div>
+                        <p className="text-[#64748B]">{t('auth.corporateRifLabel')}</p>
+                        <p className="font-semibold text-[#0F1E36] mt-0.5">{companyRecord.rif}</p>
+                      </div>
+                      <div>
+                        <p className="text-[#64748B]">{t('auth.corporateAddressLabel')}</p>
+                        <p className="font-semibold text-[#0F1E36] mt-0.5">{companyRecord.address}</p>
+                      </div>
+                    </div>
+                  ) : showCorporateForm ? (
+                    <form
+                      onSubmit={async (e) => {
+                        e.preventDefault();
+                        setCorpError(null);
+                        if (
+                          corpName.trim().length < 3 ||
+                          corpRif.trim().length < 6 ||
+                          corpAddress.trim().length < 8
+                        ) {
+                          setCorpError(t('auth.corporateErrorRequired'));
+                          return;
+                        }
+                        if (!corpActaFile || !corpRifFile) {
+                          setCorpError(t('auth.corporateErrorDocs'));
+                          return;
+                        }
+                        setCorpBusy(true);
+                        try {
+                          const fd = new FormData();
+                          fd.append('businessName', corpName.trim());
+                          fd.append('rif', `${corpRifPrefix}-${corpRif.replace(/[^\d]/g, '')}`);
+                          fd.append('address', corpAddress.trim());
+                          fd.append('actaFile', corpActaFile);
+                          fd.append('rifFile', corpRifFile);
+                          const res = await fetch('/api/companies/register', {
+                            method: 'POST',
+                            body: fd,
+                          });
+                          const data = (await res.json()) as {
+                            ok?: boolean;
+                            error?: string;
+                            company?: typeof companyRecord;
+                          };
+                          if (!res.ok || !data.ok) {
+                            throw new Error(data.error || 'Error registrando empresa.');
+                          }
+                          if (data.company) setCompanyRecord(data.company);
+                          setShowCorporateForm(false);
+                        } catch (err) {
+                          setCorpError(
+                            err instanceof Error ? err.message : 'Error registrando empresa.'
+                          );
+                        } finally {
+                          setCorpBusy(false);
+                        }
+                      }}
+                      className="space-y-4 pt-2 border-t border-[#E2E8F0]"
+                    >
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                          <label htmlFor="prof-corp-name" className="block text-xs font-medium text-[#0F1E36]">
+                            {t('auth.corporateNameLabel')}
+                          </label>
+                          <input
+                            id="prof-corp-name"
+                            type="text"
+                            value={corpName}
+                            onChange={(e) => setCorpName(e.target.value)}
+                            placeholder={t('auth.corporateNamePlaceholder')}
+                            className="mt-1.5 w-full min-h-[42px] px-3 py-2 text-sm text-[#0F1E36] border border-[#CBD5E1] rounded-lg focus:outline-none focus:border-[#2B4C7E]"
+                          />
+                        </div>
+                        <div>
+                          <label htmlFor="prof-corp-rif" className="block text-xs font-medium text-[#0F1E36]">
+                            {t('auth.corporateRifLabel')}
+                          </label>
+                          <div className="mt-1.5 flex min-h-[42px] rounded-lg border border-[#CBD5E1] bg-white overflow-hidden focus-within:border-[#2B4C7E]">
+                            <select
+                              aria-label="Prefijo RIF"
+                              value={corpRifPrefix}
+                              onChange={(e) => setCorpRifPrefix(e.target.value as 'J' | 'G' | 'V' | 'E')}
+                              className="border-r border-[#CBD5E1] bg-[#F8FAFC] px-2.5 py-2 text-xs font-semibold text-[#0F1E36] focus:outline-none"
+                            >
+                              <option value="J">J</option>
+                              <option value="G">G</option>
+                              <option value="V">V</option>
+                              <option value="E">E</option>
+                            </select>
+                            <input
+                              id="prof-corp-rif"
+                              type="text"
+                              inputMode="numeric"
+                              pattern="[0-9]*"
+                              value={corpRif}
+                              onChange={(e) => setCorpRif(e.target.value.replace(/[^\d]/g, ''))}
+                              placeholder="123456789"
+                              className="w-full min-w-0 px-3 py-2 text-sm text-[#0F1E36] tabular-nums focus:outline-none"
+                            />
+                          </div>
+                        </div>
+                      </div>
+
+                      <div>
+                        <label htmlFor="prof-corp-address" className="block text-xs font-medium text-[#0F1E36]">
+                          {t('auth.corporateAddressLabel')}
+                        </label>
+                        <input
+                          id="prof-corp-address"
+                          type="text"
+                          value={corpAddress}
+                          onChange={(e) => setCorpAddress(e.target.value)}
+                          placeholder={t('auth.corporateAddressPlaceholder')}
+                          className="mt-1.5 w-full min-h-[42px] px-3 py-2 text-sm text-[#0F1E36] border border-[#CBD5E1] rounded-lg focus:outline-none focus:border-[#2B4C7E]"
+                        />
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                          <span className="block text-xs font-medium text-[#0F1E36] mb-1.5">
+                            {t('auth.corporateActaLabel')}
+                          </span>
+                          <label
+                            htmlFor="prof-corp-acta"
+                            className="flex items-center gap-2 min-h-[42px] px-3 py-2 rounded-lg border border-dashed border-[#CBD5E1] bg-[#F8FAFC] hover:border-[#2B4C7E] text-xs font-medium text-[#0F1E36] cursor-pointer"
+                          >
+                            <Upload className="w-4 h-4 text-[#2B4C7E] shrink-0" aria-hidden="true" />
+                            <span className="truncate">
+                              {corpActaFile ? corpActaFile.name : t('auth.corporateUploadBtn')}
+                            </span>
+                          </label>
+                          <input
+                            id="prof-corp-acta"
+                            type="file"
+                            accept=".pdf,image/jpeg,image/png,image/webp"
+                            onChange={(e) => setCorpActaFile(e.target.files?.[0] ?? null)}
+                            className="sr-only"
+                          />
+                        </div>
+
+                        <div>
+                          <span className="block text-xs font-medium text-[#0F1E36] mb-1.5">
+                            {t('auth.corporateRifDocLabel')}
+                          </span>
+                          <label
+                            htmlFor="prof-corp-rif-file"
+                            className="flex items-center gap-2 min-h-[42px] px-3 py-2 rounded-lg border border-dashed border-[#CBD5E1] bg-[#F8FAFC] hover:border-[#2B4C7E] text-xs font-medium text-[#0F1E36] cursor-pointer"
+                          >
+                            <Upload className="w-4 h-4 text-[#2B4C7E] shrink-0" aria-hidden="true" />
+                            <span className="truncate">
+                              {corpRifFile ? corpRifFile.name : t('auth.corporateUploadBtn')}
+                            </span>
+                          </label>
+                          <input
+                            id="prof-corp-rif-file"
+                            type="file"
+                            accept=".pdf,image/jpeg,image/png,image/webp"
+                            onChange={(e) => setCorpRifFile(e.target.files?.[0] ?? null)}
+                            className="sr-only"
+                          />
+                        </div>
+                      </div>
+
+                      {corpError && (
+                        <div
+                          role="alert"
+                          className="rounded-xl bg-red-50 border border-red-200 px-4 py-3 text-xs font-medium text-red-700"
+                        >
+                          {corpError}
+                        </div>
+                      )}
+
+                      <button
+                        type="submit"
+                        disabled={corpBusy}
+                        className="min-h-[44px] px-6 py-2.5 rounded-xl bg-[#0F1E36] hover:bg-[#2B4C7E] disabled:opacity-60 text-white text-sm font-semibold transition-colors"
+                      >
+                        {corpBusy ? t('kyc.sending') : t('profile.saveChanges')}
+                      </button>
+                    </form>
+                  ) : null}
+                </div>
+              </>
             )}
 
             {(myBookingsCount > 0 || hasHostAccess) && effectiveTab === 'reservas' && (
@@ -1788,224 +2007,6 @@ export default function ProfilePageClient() {
                 )}
               </div>
             )}
-
-            <div className="mt-8 rounded-2xl border border-[#E2E8F0] bg-white p-6 space-y-4">
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div>
-                    <h2 className="font-display text-lg font-bold text-[#0F1E36] flex items-center gap-2">
-                      <Building2 className="w-5 h-5 text-[#2B4C7E]" aria-hidden="true" />
-                      <span>{t('auth.corporateToggle')}</span>
-                    </h2>
-                    <p className="text-xs text-[#64748B] mt-0.5">
-                      {t('auth.corporateNameLabel')} · {t('auth.corporateRifLabel')} · {t('auth.corporateActaLabel')}
-                    </p>
-                  </div>
-                  {companyRecord ? (
-                    <span className="px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold">
-                      {companyRecord.verification_status === 'approved'
-                        ? t('profile.approved')
-                        : companyRecord.verification_status === 'rejected'
-                          ? t('profile.needsAdjustment')
-                          : t('profile.inReview')}
-                    </span>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => setShowCorporateForm((prev) => !prev)}
-                      className="min-h-[40px] px-4 py-2 rounded-xl bg-[#0F1E36] hover:bg-[#2B4C7E] text-white text-xs font-semibold transition-colors"
-                    >
-                      {showCorporateForm ? '×' : t('auth.corporateToggle')}
-                    </button>
-                  )}
-                </div>
-
-                {companyRecord ? (
-                  <div className="rounded-xl border border-[#CBD5E1] bg-[#F8FAFC] p-4 grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-                    <div>
-                      <p className="text-[#64748B]">{t('auth.corporateNameLabel')}</p>
-                      <p className="font-semibold text-[#0F1E36] mt-0.5">{companyRecord.business_name}</p>
-                    </div>
-                    <div>
-                      <p className="text-[#64748B]">{t('auth.corporateRifLabel')}</p>
-                      <p className="font-semibold text-[#0F1E36] mt-0.5">{companyRecord.rif}</p>
-                    </div>
-                    <div>
-                      <p className="text-[#64748B]">{t('auth.corporateAddressLabel')}</p>
-                      <p className="font-semibold text-[#0F1E36] mt-0.5">{companyRecord.address}</p>
-                    </div>
-                  </div>
-                ) : showCorporateForm ? (
-                  <form
-                    onSubmit={async (e) => {
-                      e.preventDefault();
-                      setCorpError(null);
-                      if (
-                        corpName.trim().length < 3 ||
-                        corpRif.trim().length < 6 ||
-                        corpAddress.trim().length < 8
-                      ) {
-                        setCorpError(t('auth.corporateErrorRequired'));
-                        return;
-                      }
-                      if (!corpActaFile || !corpRifFile) {
-                        setCorpError(t('auth.corporateErrorDocs'));
-                        return;
-                      }
-                      setCorpBusy(true);
-                      try {
-                        const fd = new FormData();
-                        fd.append('businessName', corpName.trim());
-                        fd.append('rif', `${corpRifPrefix}-${corpRif.replace(/[^\d]/g, '')}`);
-                        fd.append('address', corpAddress.trim());
-                        fd.append('actaFile', corpActaFile);
-                        fd.append('rifFile', corpRifFile);
-                        const res = await fetch('/api/companies/register', {
-                          method: 'POST',
-                          body: fd,
-                        });
-                        const data = (await res.json()) as {
-                          ok?: boolean;
-                          error?: string;
-                          company?: typeof companyRecord;
-                        };
-                        if (!res.ok || !data.ok) {
-                          throw new Error(data.error || 'Error registrando empresa.');
-                        }
-                        if (data.company) setCompanyRecord(data.company);
-                        setShowCorporateForm(false);
-                      } catch (err) {
-                        setCorpError(
-                          err instanceof Error ? err.message : 'Error registrando empresa.'
-                        );
-                      } finally {
-                        setCorpBusy(false);
-                      }
-                    }}
-                    className="space-y-4 pt-2 border-t border-[#E2E8F0]"
-                  >
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                      <div>
-                        <label htmlFor="prof-corp-name" className="block text-xs font-medium text-[#0F1E36]">
-                          {t('auth.corporateNameLabel')}
-                        </label>
-                        <input
-                          id="prof-corp-name"
-                          type="text"
-                          value={corpName}
-                          onChange={(e) => setCorpName(e.target.value)}
-                          placeholder={t('auth.corporateNamePlaceholder')}
-                          className="mt-1.5 w-full min-h-[42px] px-3 py-2 text-sm text-[#0F1E36] border border-[#CBD5E1] rounded-lg focus:outline-none focus:border-[#2B4C7E]"
-                        />
-                      </div>
-                      <div>
-                        <label htmlFor="prof-corp-rif" className="block text-xs font-medium text-[#0F1E36]">
-                          {t('auth.corporateRifLabel')}
-                        </label>
-                        <div className="mt-1.5 flex min-h-[42px] rounded-lg border border-[#CBD5E1] bg-white overflow-hidden focus-within:border-[#2B4C7E]">
-                          <select
-                            aria-label="Prefijo RIF"
-                            value={corpRifPrefix}
-                            onChange={(e) => setCorpRifPrefix(e.target.value as 'J' | 'G' | 'V' | 'E')}
-                            className="border-r border-[#CBD5E1] bg-[#F8FAFC] px-2.5 py-2 text-xs font-semibold text-[#0F1E36] focus:outline-none"
-                          >
-                            <option value="J">J</option>
-                            <option value="G">G</option>
-                            <option value="V">V</option>
-                            <option value="E">E</option>
-                          </select>
-                          <input
-                            id="prof-corp-rif"
-                            type="text"
-                            inputMode="numeric"
-                            pattern="[0-9]*"
-                            value={corpRif}
-                            onChange={(e) => setCorpRif(e.target.value.replace(/[^\d]/g, ''))}
-                            placeholder="123456789"
-                            className="w-full min-w-0 px-3 py-2 text-sm text-[#0F1E36] tabular-nums focus:outline-none"
-                          />
-                        </div>
-                      </div>
-                    </div>
-
-                    <div>
-                      <label htmlFor="prof-corp-address" className="block text-xs font-medium text-[#0F1E36]">
-                        {t('auth.corporateAddressLabel')}
-                      </label>
-                      <input
-                        id="prof-corp-address"
-                        type="text"
-                        value={corpAddress}
-                        onChange={(e) => setCorpAddress(e.target.value)}
-                        placeholder={t('auth.corporateAddressPlaceholder')}
-                        className="mt-1.5 w-full min-h-[42px] px-3 py-2 text-sm text-[#0F1E36] border border-[#CBD5E1] rounded-lg focus:outline-none focus:border-[#2B4C7E]"
-                      />
-                    </div>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                      <div>
-                        <span className="block text-xs font-medium text-[#0F1E36] mb-1.5">
-                          {t('auth.corporateActaLabel')}
-                        </span>
-                        <label
-                          htmlFor="prof-corp-acta"
-                          className="flex items-center gap-2 min-h-[42px] px-3 py-2 rounded-lg border border-dashed border-[#CBD5E1] bg-[#F8FAFC] hover:border-[#2B4C7E] text-xs font-medium text-[#0F1E36] cursor-pointer"
-                        >
-                          <Upload className="w-4 h-4 text-[#2B4C7E] shrink-0" aria-hidden="true" />
-                          <span className="truncate">
-                            {corpActaFile ? corpActaFile.name : t('auth.corporateUploadBtn')}
-                          </span>
-                        </label>
-                        <input
-                          id="prof-corp-acta"
-                          type="file"
-                          accept=".pdf,image/jpeg,image/png,image/webp"
-                          onChange={(e) => setCorpActaFile(e.target.files?.[0] ?? null)}
-                          className="sr-only"
-                        />
-                      </div>
-
-                      <div>
-                        <span className="block text-xs font-medium text-[#0F1E36] mb-1.5">
-                          {t('auth.corporateRifDocLabel')}
-                        </span>
-                        <label
-                          htmlFor="prof-corp-rif-file"
-                          className="flex items-center gap-2 min-h-[42px] px-3 py-2 rounded-lg border border-dashed border-[#CBD5E1] bg-[#F8FAFC] hover:border-[#2B4C7E] text-xs font-medium text-[#0F1E36] cursor-pointer"
-                        >
-                          <Upload className="w-4 h-4 text-[#2B4C7E] shrink-0" aria-hidden="true" />
-                          <span className="truncate">
-                            {corpRifFile ? corpRifFile.name : t('auth.corporateUploadBtn')}
-                          </span>
-                        </label>
-                        <input
-                          id="prof-corp-rif-file"
-                          type="file"
-                          accept=".pdf,image/jpeg,image/png,image/webp"
-                          onChange={(e) => setCorpRifFile(e.target.files?.[0] ?? null)}
-                          className="sr-only"
-                        />
-                      </div>
-                    </div>
-
-                    {corpError && (
-                      <div
-                        role="alert"
-                        className="rounded-xl bg-red-50 border border-red-200 px-4 py-3 text-xs font-medium text-red-700"
-                      >
-                        {corpError}
-                      </div>
-                    )}
-
-                    <button
-                      type="submit"
-                      disabled={corpBusy}
-                      className="min-h-[44px] px-6 py-2.5 rounded-xl bg-[#0F1E36] hover:bg-[#2B4C7E] disabled:opacity-60 text-white text-sm font-semibold transition-colors"
-                    >
-                      {corpBusy ? t('kyc.sending') : t('profile.saveChanges')}
-                    </button>
-                  </form>
-                ) : null}
-              </div>
           </div>
         </div>
       </main>

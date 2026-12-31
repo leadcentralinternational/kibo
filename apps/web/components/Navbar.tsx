@@ -167,7 +167,7 @@ export default function Navbar() {
                       <div className="px-3.5 py-2 border-b border-[#E2E8F0]">
                         <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#0F1E36] text-[#05D69E] text-[10px] font-bold">
                           <Building2 className="w-3 h-3" aria-hidden="true" />
-                          <span>Cuenta de empresa</span>
+                          <span>{t('profile.companyAccountBadge')}</span>
                         </span>
                       </div>
                     )}

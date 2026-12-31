@@ -50,7 +50,7 @@ export async function GET(request: Request) {
           phone_whatsapp:
             (data.user.user_metadata?.phone_whatsapp as string | undefined) ?? null,
           user_mode:
-            (data.user.user_metadata?.user_mode as string | undefined) ?? 'ambos',
+            (data.user.user_metadata?.user_mode as string | undefined) ?? 'conductor',
         },
         { onConflict: 'id', ignoreDuplicates: true }
       );

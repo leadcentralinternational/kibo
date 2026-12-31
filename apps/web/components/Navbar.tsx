@@ -4,8 +4,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname } from 'next/navigation';
-import { Menu, X, Wallet } from 'lucide-react';
-import { createBrowserSupabaseClient } from '@kibo/db';
+import { Menu, X } from 'lucide-react';
 import NotificationBell from '@/components/NotificationBell';
 import { getInitials } from '@/lib/auth-verification';
 import { useAuthStore } from '@/lib/use-auth-store';
@@ -16,45 +15,6 @@ export default function Navbar() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const { user, authLoading } = useAuthStore();
   const { t } = useTranslation();
-  const [needsBankSetup, setNeedsBankSetup] = useState(false);
-
-  useEffect(() => {
-    let active = true;
-    if (!user?.id) {
-      setNeedsBankSetup(false);
-      return;
-    }
-    const checkHostBank = async () => {
-      try {
-        const supabase = createBrowserSupabaseClient();
-        const [vehRes, clientRes] = await Promise.all([
-          supabase
-            .from('vehicles')
-            .select('id', { count: 'exact', head: true })
-            .eq('host_id', user.id),
-          supabase
-            .from('clients')
-            .select('payout_method_json')
-            .eq('id', user.id)
-            .maybeSingle(),
-        ]);
-        if (!active) return;
-        const hasVehicles = (vehRes.count ?? 0) > 0;
-        const hasPayout = Boolean(
-          clientRes.data?.payout_method_json &&
-            typeof clientRes.data.payout_method_json === 'object' &&
-            (clientRes.data.payout_method_json as { method_name?: string }).method_name
-        );
-        setNeedsBankSetup(hasVehicles && !hasPayout);
-      } catch {
-        // Ignore non-blocking check errors
-      }
-    };
-    void checkHostBank();
-    return () => {
-      active = false;
-    };
-  }, [user?.id, pathname]);
 
   const navItems = [
     { href: '/explorar', label: t('nav.explore') },
@@ -224,26 +184,6 @@ export default function Navbar() {
                 {t('nav.loginMobile')}
               </Link>
             )}
-          </div>
-        </div>
-      )}
-
-      {needsBankSetup && (
-        <div
-          role="status"
-          className="bg-amber-50 border-t border-amber-200 px-4 py-2 text-xs text-amber-950"
-        >
-          <div className="max-w-[1200px] mx-auto flex items-center justify-between gap-3">
-            <span className="inline-flex items-center gap-2 font-medium">
-              <Wallet className="w-3.5 h-3.5 text-amber-700 shrink-0" aria-hidden="true" />
-              <span>{t('profile.navBankBanner')}</span>
-            </span>
-            <Link
-              href="/perfil?tab=datos"
-              className="font-bold text-amber-900 underline underline-offset-2 whitespace-nowrap shrink-0 hover:text-amber-700"
-            >
-              {t('profile.navBankCta')}
-            </Link>
           </div>
         </div>
       )}

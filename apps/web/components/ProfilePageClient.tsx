@@ -203,6 +203,12 @@ export default function ProfilePageClient() {
   const [corpError, setCorpError] = useState<string | null>(null);
   const [corpBusy, setCorpBusy] = useState(false);
 
+  // Host activation modal state ("Publicar vehículos")
+  const [showHostModal, setShowHostModal] = useState(false);
+  const [hostTermsAccepted, setHostTermsAccepted] = useState(false);
+  const [hostActivating, setHostActivating] = useState(false);
+  const [hostActivateError, setHostActivateError] = useState<string | null>(null);
+
   useEffect(() => {
     if (!user?.id) return;
     fetch('/api/companies/register')
@@ -510,6 +516,12 @@ export default function ProfilePageClient() {
   const currentPhone = editPhone ?? user.phone;
   const currentCity = editCity ?? user.city;
   const currentRole = editRole ?? user.role;
+  const hasHostAccess =
+    user.role === 'anfitrion' || user.role === 'ambos' || myVehicles.length > 0;
+  const effectiveTab: ProfileTab =
+    !hasHostAccess && (activeTab === 'publicaciones' || activeTab === 'carros')
+      ? 'identidad'
+      : activeTab;
 
   const handleVehicleStatusChange = async (
     vehicleId: string,
@@ -717,7 +729,37 @@ export default function ProfilePageClient() {
             </div>
           )}
 
-          {dbIdentityStatus === 'approved' && dbDrivingStatus !== 'approved' && (
+          {/* Persistent bank/Pago Móvil reminder for hosts with registered vehicles (above menu) */}
+          {myVehicles.length > 0 && !savedPayoutMethod && (
+            <div
+              role="alert"
+              className="mt-6 rounded-2xl border border-amber-300 bg-amber-50 px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+            >
+              <div className="flex items-start gap-3">
+                <Wallet className="w-5 h-5 text-amber-700 shrink-0 mt-0.5" aria-hidden="true" />
+                <div>
+                  <p className="text-sm font-bold text-amber-950">
+                    {t('profile.bankBannerTitle')}
+                  </p>
+                  <p className="text-xs text-amber-800 mt-0.5">
+                    {t('profile.bankBannerDesc')}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setActiveTab('datos')}
+                className="min-h-[40px] px-4 py-2 rounded-xl bg-amber-900 hover:bg-amber-950 text-white text-xs font-semibold whitespace-nowrap shrink-0 transition-colors"
+              >
+                {t('profile.bankBannerCta')}
+              </button>
+            </div>
+          )}
+
+          {hasHostAccess &&
+            myVehicles.length === 0 &&
+            dbIdentityStatus === 'approved' &&
+            dbDrivingStatus !== 'approved' && (
             <div className="mt-6 rounded-xl border border-[#00B4D8]/40 bg-[#F0FDFA] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="flex items-start gap-3">
                 <CheckCircle2 className="w-5 h-5 text-[#0086A8] shrink-0 mt-0.5" aria-hidden="true" />
@@ -787,9 +829,9 @@ export default function ProfilePageClient() {
             <button
               type="button"
               role="tab"
-              aria-selected={activeTab === 'identidad'}
+              aria-selected={effectiveTab === 'identidad'}
               onClick={() => setActiveTab('identidad')}
-              className={`min-h-[42px] px-4 py-2 rounded-lg text-sm font-medium inline-flex items-center gap-2 transition-colors whitespace-nowrap shrink-0 tabular-nums ${activeTab === 'identidad'
+              className={`min-h-[42px] px-4 py-2 rounded-lg text-sm font-medium inline-flex items-center gap-2 transition-colors whitespace-nowrap shrink-0 tabular-nums ${effectiveTab === 'identidad'
                 ? 'bg-[#0F1E36] text-white'
                 : 'bg-[#F8FAFC] text-[#64748B] hover:text-[#0F1E36]'
                 }`}
@@ -801,40 +843,44 @@ export default function ProfilePageClient() {
               </span>
             </button>
 
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeTab === 'publicaciones'}
-              onClick={() => setActiveTab('publicaciones')}
-              className={`min-h-[42px] px-4 py-2 rounded-lg text-sm font-medium inline-flex items-center gap-2 transition-colors whitespace-nowrap shrink-0 tabular-nums ${activeTab === 'publicaciones'
-                ? 'bg-[#0F1E36] text-white'
-                : 'bg-[#F8FAFC] text-[#64748B] hover:text-[#0F1E36]'
-                }`}
-            >
-              <Car className="w-4 h-4" aria-hidden="true" />
-              <span>{t('profile.tabPublications')} ({myVehicles.length})</span>
-            </button>
+            {hasHostAccess && (
+              <>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={effectiveTab === 'publicaciones'}
+                  onClick={() => setActiveTab('publicaciones')}
+                  className={`min-h-[42px] px-4 py-2 rounded-lg text-sm font-medium inline-flex items-center gap-2 transition-colors whitespace-nowrap shrink-0 tabular-nums ${effectiveTab === 'publicaciones'
+                    ? 'bg-[#0F1E36] text-white'
+                    : 'bg-[#F8FAFC] text-[#64748B] hover:text-[#0F1E36]'
+                    }`}
+                >
+                  <Car className="w-4 h-4" aria-hidden="true" />
+                  <span>{t('profile.tabPublications')} ({myVehicles.length})</span>
+                </button>
+
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={effectiveTab === 'carros'}
+                  onClick={() => setActiveTab('carros')}
+                  className={`min-h-[42px] px-4 py-2 rounded-lg text-sm font-medium inline-flex items-center gap-2 transition-colors whitespace-nowrap shrink-0 tabular-nums ${effectiveTab === 'carros'
+                    ? 'bg-[#0F1E36] text-white'
+                    : 'bg-[#F8FAFC] text-[#64748B] hover:text-[#0F1E36]'
+                    }`}
+                >
+                  <Car className="w-4 h-4" aria-hidden="true" />
+                  <span>{t('profile.tabCars')} ({myVehicles.length})</span>
+                </button>
+              </>
+            )}
 
             <button
               type="button"
               role="tab"
-              aria-selected={activeTab === 'carros'}
-              onClick={() => setActiveTab('carros')}
-              className={`min-h-[42px] px-4 py-2 rounded-lg text-sm font-medium inline-flex items-center gap-2 transition-colors whitespace-nowrap shrink-0 tabular-nums ${activeTab === 'carros'
-                ? 'bg-[#0F1E36] text-white'
-                : 'bg-[#F8FAFC] text-[#64748B] hover:text-[#0F1E36]'
-                }`}
-            >
-              <Car className="w-4 h-4" aria-hidden="true" />
-              <span>{t('profile.tabCars')} ({myVehicles.length})</span>
-            </button>
-
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeTab === 'datos'}
+              aria-selected={effectiveTab === 'datos'}
               onClick={() => setActiveTab('datos')}
-              className={`min-h-[42px] px-4 py-2 rounded-lg text-sm font-medium inline-flex items-center gap-2 transition-colors whitespace-nowrap shrink-0 ${activeTab === 'datos'
+              className={`min-h-[42px] px-4 py-2 rounded-lg text-sm font-medium inline-flex items-center gap-2 transition-colors whitespace-nowrap shrink-0 ${effectiveTab === 'datos'
                 ? 'bg-[#0F1E36] text-white'
                 : 'bg-[#F8FAFC] text-[#64748B] hover:text-[#0F1E36]'
                 }`}
@@ -842,42 +888,31 @@ export default function ProfilePageClient() {
               <User className="w-4 h-4" aria-hidden="true" />
               <span>{t('profile.tabAccount')}</span>
             </button>
-          </div>
 
-          {/* Persistent bank/Pago Móvil reminder for hosts with registered vehicles */}
-          {myVehicles.length > 0 && !savedPayoutMethod && (
-            <div
-              role="alert"
-              className="mt-6 rounded-2xl border border-amber-300 bg-amber-50 px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-            >
-              <div className="flex items-start gap-3">
-                <Wallet className="w-5 h-5 text-amber-700 shrink-0 mt-0.5" aria-hidden="true" />
-                <div>
-                  <p className="text-sm font-bold text-amber-950">
-                    {t('profile.bankBannerTitle')}
-                  </p>
-                  <p className="text-xs text-amber-800 mt-0.5">
-                    {t('profile.bankBannerDesc')}
-                  </p>
-                </div>
-              </div>
+            {!hasHostAccess && (
               <button
                 type="button"
-                onClick={() => setActiveTab('datos')}
-                className="min-h-[40px] px-4 py-2 rounded-xl bg-amber-900 hover:bg-amber-950 text-white text-xs font-semibold whitespace-nowrap shrink-0 transition-colors"
+                onClick={() => {
+                  setHostTermsAccepted(false);
+                  setHostActivateError(null);
+                  setShowHostModal(true);
+                }}
+                className="min-h-[42px] px-4 py-2 rounded-lg text-sm font-semibold inline-flex items-center gap-2 transition-colors whitespace-nowrap shrink-0 bg-[#05D69E]/15 text-[#0F1E36] border border-[#05D69E]/50 hover:bg-[#05D69E]/25"
               >
-                {t('profile.bankBannerCta')}
+                <Car className="w-4 h-4 text-[#047857]" aria-hidden="true" />
+                <span>Publicar vehículos</span>
               </button>
-            </div>
-          )}
+            )}
+          </div>
 
           {/* Active tab content */}
           <div className="mt-8">
-            {activeTab === 'identidad' && (
+            {effectiveTab === 'identidad' && (
               <IdentityVerificationSection
                 identity={identity}
                 dbClient={dbClient}
                 dbIdentityStatus={dbIdentityStatus}
+                hidePublishLink={!hasHostAccess || myVehicles.length > 0}
                 dbDrivingStatus={dbDrivingStatus}
                 dbDocStatuses={dbDocStatuses}
                 dbDocNotes={dbDocNotes}
@@ -891,7 +926,7 @@ export default function ProfilePageClient() {
               />
             )}
 
-            {activeTab === 'publicaciones' && (
+            {hasHostAccess && effectiveTab === 'publicaciones' && (
               <div className="space-y-4">
                 <div className="flex items-center justify-between gap-4">
                   <div>
@@ -1085,7 +1120,7 @@ export default function ProfilePageClient() {
               </div>
             )}
 
-            {activeTab === 'carros' && (
+            {hasHostAccess && effectiveTab === 'carros' && (
               <div className="space-y-4">
                 <div className="flex items-center justify-between gap-4">
                   <div>
@@ -1305,7 +1340,7 @@ export default function ProfilePageClient() {
               </div>
             )}
 
-            {activeTab === 'datos' && (
+            {effectiveTab === 'datos' && (
               <form
                 onSubmit={handleSaveProfile}
                 className="max-w-2xl rounded-2xl border border-[#E2E8F0] bg-white p-6 sm:p-7 space-y-5"
@@ -1417,27 +1452,29 @@ export default function ProfilePageClient() {
                     />
                   </div>
 
-                  <div>
-                    <label
-                      htmlFor="prof-role"
-                      className="block text-xs font-medium text-[#0F1E36]"
-                    >
-                      {t('profile.roleLabel')}
-                    </label>
-                    <select
-                      id="prof-role"
-                      value={currentRole}
-                      onChange={(e) => {
-                        setEditRole(e.target.value as UserRole);
-                        setSavedNotice(false);
-                      }}
-                      className="mt-1.5 w-full min-h-[44px] px-3.5 py-2 text-sm text-[#0F1E36] bg-white border border-[#CBD5E1] rounded-lg focus:outline-none focus:border-[#2B4C7E]"
-                    >
-                      <option value="conductor">{t('profile.roleDriver')}</option>
-                      <option value="anfitrion">{t('profile.roleHost')}</option>
-                      <option value="ambos">{t('profile.roleBoth')}</option>
-                    </select>
-                  </div>
+                  {hasHostAccess && (
+                    <div>
+                      <label
+                        htmlFor="prof-role"
+                        className="block text-xs font-medium text-[#0F1E36]"
+                      >
+                        {t('profile.roleLabel')}
+                      </label>
+                      <select
+                        id="prof-role"
+                        value={currentRole}
+                        onChange={(e) => {
+                          setEditRole(e.target.value as UserRole);
+                          setSavedNotice(false);
+                        }}
+                        className="mt-1.5 w-full min-h-[44px] px-3.5 py-2 text-sm text-[#0F1E36] bg-white border border-[#CBD5E1] rounded-lg focus:outline-none focus:border-[#2B4C7E]"
+                      >
+                        <option value="conductor">{t('profile.roleDriver')}</option>
+                        <option value="anfitrion">{t('profile.roleHost')}</option>
+                        <option value="ambos">{t('profile.roleBoth')}</option>
+                      </select>
+                    </div>
+                  )}
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -1514,7 +1551,7 @@ export default function ProfilePageClient() {
               </form>
             )}
 
-            {activeTab === 'datos' && (
+            {effectiveTab === 'datos' && hasHostAccess && (
               <div className="mt-6 rounded-2xl border border-[#E2E8F0] bg-white p-6 space-y-5">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
@@ -1765,9 +1802,8 @@ export default function ProfilePageClient() {
               </div>
             )}
 
-            {activeTab === 'datos' && (
-              <div className="mt-6 rounded-2xl border border-[#E2E8F0] bg-white p-6 space-y-4">
-                <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="mt-8 rounded-2xl border border-[#E2E8F0] bg-white p-6 space-y-4">
+              <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
                     <h2 className="font-display text-lg font-bold text-[#0F1E36] flex items-center gap-2">
                       <Building2 className="w-5 h-5 text-[#2B4C7E]" aria-hidden="true" />
@@ -1968,10 +2004,114 @@ export default function ProfilePageClient() {
                   </form>
                 ) : null}
               </div>
-            )}
           </div>
         </div>
       </main>
+
+      {showHostModal && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="host-activate-title"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+        >
+          <div className="w-full max-w-md rounded-2xl bg-white border border-[#E2E8F0] p-6 shadow-2xl space-y-4">
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-center gap-2.5">
+                <div className="w-10 h-10 rounded-xl bg-[#05D69E]/15 flex items-center justify-center shrink-0">
+                  <Car className="w-5 h-5 text-[#047857]" aria-hidden="true" />
+                </div>
+                <div>
+                  <h2 id="host-activate-title" className="font-display text-lg font-bold text-[#0F1E36]">
+                    Activar publicación de vehículos
+                  </h2>
+                  <p className="text-xs text-[#64748B]">
+                    Modo Conductor y Anfitrión en KIBO
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                aria-label="Cerrar"
+                onClick={() => setShowHostModal(false)}
+                className="p-1.5 rounded-lg text-[#64748B] hover:text-[#0F1E36] hover:bg-[#F8FAFC]"
+              >
+                ×
+              </button>
+            </div>
+
+            <p className="text-sm text-[#334155] leading-relaxed">
+              ¿Deseas habilitar la publicación de vehículos en tu cuenta? Al aceptarlo, tu perfil pasará a ser <strong>Conductor y anfitrión</strong> y se activarán tus secciones de publicaciones, vehículos y cobros.
+            </p>
+
+            <label className="flex items-start gap-2.5 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-3.5 text-xs text-[#0F1E36] cursor-pointer">
+              <input
+                type="checkbox"
+                checked={hostTermsAccepted}
+                onChange={(e) => {
+                  setHostTermsAccepted(e.target.checked);
+                  setHostActivateError(null);
+                }}
+                className="mt-0.5 h-4 w-4 rounded border-[#CBD5E1] text-[#0F1E36] focus:ring-[#00B4D8]"
+              />
+              <span>
+                Acepto los{' '}
+                <Link
+                  href="/terminos"
+                  target="_blank"
+                  className="font-semibold text-[#0086A8] underline underline-offset-2"
+                >
+                  Términos y Condiciones para anfitriones de KIBO
+                </Link>
+                .
+              </span>
+            </label>
+
+            {hostActivateError && (
+              <p role="alert" className="text-xs font-medium text-red-700">
+                {hostActivateError}
+              </p>
+            )}
+
+            <div className="flex items-center justify-end gap-2.5 pt-2">
+              <button
+                type="button"
+                onClick={() => setShowHostModal(false)}
+                className="min-h-[42px] px-4 py-2 rounded-xl border border-[#CBD5E1] text-xs font-semibold text-[#475569] hover:text-[#0F1E36]"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                disabled={hostActivating}
+                onClick={async () => {
+                  if (!hostTermsAccepted) {
+                    setHostActivateError('Debes aceptar los Términos y Condiciones para continuar.');
+                    return;
+                  }
+                  setHostActivating(true);
+                  setHostActivateError(null);
+                  try {
+                    await updateProfile({ role: 'ambos' });
+                    setEditRole('ambos');
+                    setShowHostModal(false);
+                    setActiveTab('publicaciones');
+                  } catch (err) {
+                    setHostActivateError(
+                      err instanceof Error ? err.message : 'No se pudo activar el modo anfitrión.'
+                    );
+                  } finally {
+                    setHostActivating(false);
+                  }
+                }}
+                className="min-h-[42px] px-5 py-2 rounded-xl bg-[#0F1E36] hover:bg-[#2B4C7E] disabled:opacity-60 text-white text-xs font-semibold transition-colors"
+              >
+                {hostActivating ? 'Activando...' : 'Activar y continuar'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {editingVehicle && (
         <VehicleEditModal

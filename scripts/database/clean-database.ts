@@ -519,6 +519,8 @@ function buildGlobalCleanupSql(plan: ExecutionPlan): string | null {
         driver_license_number = NULL,
         driver_license_grade = NULL,
         driver_license_expires_at = NULL,
+        is_international_license = false,
+        license_country = NULL,
         medical_cert_number = NULL,
         medical_cert_expires_at = NULL,
         updated_at = now();
@@ -624,6 +626,9 @@ function buildTargetedUserCleanupSql(plan: ExecutionPlan, userId: string): strin
       case 'kyc_documents':
         statements.push(`DELETE FROM public.kyc_documents WHERE user_id = ${uid};`);
         break;
+      case 'companies':
+        statements.push(`DELETE FROM public.companies WHERE owner_id = ${uid};`);
+        break;
       case 'clients':
         statements.push(`DELETE FROM public.clients WHERE id = ${uid};`);
         break;
@@ -651,6 +656,8 @@ function buildTargetedUserCleanupSql(plan: ExecutionPlan, userId: string): strin
         driver_license_number = NULL,
         driver_license_grade = NULL,
         driver_license_expires_at = NULL,
+        is_international_license = false,
+        license_country = NULL,
         medical_cert_number = NULL,
         medical_cert_expires_at = NULL,
         updated_at = now()

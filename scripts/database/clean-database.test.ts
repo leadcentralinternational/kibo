@@ -60,7 +60,7 @@ test('buildExecutionPlan para 0 (All) vacía toda la BD operativa, R2 y Storage 
 
 test('buildExecutionPlan para 1 (KYC) no borra clients y activa resetClientKyc', () => {
   const plan = buildExecutionPlan(parseSelectionInput('1'));
-  assert.deepEqual(plan.tablesToDelete, ['kyc_documents']);
+  assert.deepEqual(plan.tablesToDelete, ['kyc_documents', 'companies']);
   assert.equal(plan.resetClientKyc, true);
   assert.equal(plan.deleteNonAdminAuthUsers, false);
   assert.deepEqual(plan.supabaseBuckets, ['kyc-documents']);
